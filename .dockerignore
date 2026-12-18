@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+_quarantine/
+docs/
+racoon-data/
+spike/
+__pycache__/
+*.pyc
+*.log
+*.zip
+*.sqlite3
+*.sqlite3-*
+*.local.json
+*.bak-*

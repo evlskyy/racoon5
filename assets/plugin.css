@@ -1,0 +1,154 @@
+/* Plugin registry page */
+.page-wide {
+  max-width: 1240px;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.page-head h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.page-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.plugin-grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.plugin-list,
+.plugin-detail {
+  min-width: 0;
+}
+
+.plugin-list {
+  position: sticky;
+  top: 16px;
+}
+
+.card-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.plugin-nav {
+  display: grid;
+  gap: 6px;
+}
+
+.plugin-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+  background: #101319;
+}
+
+.plugin-nav-item:hover {
+  border-color: #3a4150;
+}
+
+.plugin-nav-item.active {
+  border-color: rgba(97, 132, 219, 0.65);
+  box-shadow: inset 2px 0 0 #6184db;
+}
+
+.plugin-nav-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.plugin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.plugin-head h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+
+.sep {
+  padding: 0 6px;
+  color: var(--muted);
+}
+
+.plugin-meta {
+  margin-top: 14px;
+}
+
+.plugin-meta .lbl {
+  margin-bottom: 6px;
+}
+
+.pill {
+  display: inline-block;
+  margin: 0 6px 6px 0;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #101319;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  max-height: 340px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b0e13;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.plugin-settings {
+  max-height: 220px;
+  color: var(--muted);
+}
+
+.plugin-log {
+  max-height: 420px;
+  color: #b9c2d0;
+}
+
+@media (max-width: 860px) {
+  .plugin-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .plugin-list {
+    position: static;
+  }
+
+  .page-head {
+    flex-direction: column;
+  }
+}

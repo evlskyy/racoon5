@@ -1,0 +1,46 @@
+TAHAP TERMUDAH DULU — hardening domainkamu.com (sekitar 5-10 menit)
+Jalankan blok ini di terminal Anda sendiri. Password sudo diketik di terminal Anda, BUKAN di chat.
+
+# 1) Backup vhost aktif, lalu pasang versi hardened
+sudo cp /etc/apache2/sites-available/domainkamu.com.conf /etc/apache2/sites-available/domainkamu.com.conf.bak-20261213
+sudo cp /opt/racoon/docs/ecosystem-audit-2026-12-13/hardening/domainkamu.com.hardened.conf.txt /etc/apache2/sites-available/domainkamu.com.conf
+
+# 2) Uji konfigurasi. Kalau Syntax OK muncul, lanjut reload. Kalau gagal, STOP dan rollback di bawah.
+sudo apache2ctl configtest
+
+# 3) Reload Apache (tanpa restart total, tanpa menyentuh vhost ezXSS)
+sudo systemctl reload apache2
+
+# 4) Verifikasi header dari lokal dan dari domain publik
+curl -sI -H 'Host: domainkamu.com' http://127.0.0.1/ | head -15
+curl -sI https://domainkamu.com/ | grep -iE '^(server|cf-ray|x-content-type-options|referrer-policy|x-frame-options):'
+
+# ROLLBACK bila ada masalah
+sudo cp /etc/apache2/sites-available/domainkamu.com.conf.bak-20261213 /etc/apache2/sites-available/domainkamu.com.conf
+sudo apache2ctl configtest
+sudo systemctl reload apache2
+
+======================================================================
+CLOUDFLARE UNTUK domainkamu.com — TANPA TOKEN DI CHAT
+Pilihan A (paling mudah, klik dashboard oleh Anda):
+1. Buka dash.cloudflare.com untuk zone domainkamu.com.
+2. Security > WAF: aktifkan managed ruleset gratis/OWASP yang tersedia.
+3. Security > Settings: naikkan Security Level bila lalu lintasnya memang dari pengunjung Indonesia saja.
+4. Buat custom rule rate-limit untuk path login/admin bila situsnya dinamis nanti.
+   Situs statis saat ini tidak wajib rule login.
+5. Jangan ubah rule untuk hostname xss.domainkamu.com / public.domainkamu.com di tahap ini.
+
+Pilihan B (token API lokal, bila mau saya yang memasang lewat API dari sini):
+1. Di dashboard Cloudflare buat API token scoped: Zone > Zone WAF > Edit, Zone > Zone > Read, hanya untuk zone domainkamu.com.
+2. Simpan tokennya SENDIRI di file lokal ini (jangan tempel ke chat):
+   mkdir -p ~/.config/cloudflare && printf 'CF_API_TOKEN=%s\n' 'TOKEN_BARU_ANDA' > ~/.config/cloudflare/racoon-api.env && chmod 600 ~/.config/cloudflare/racoon-api.env
+3. Beri tahu saya hanya path filenya sudah dibuat. Saya akan membaca env itu
+   dari shell tanpa mencetak tokennya, memverifikasi zone, lalu memasang rule.
+
+======================================================================
+TAHAP TERLAMA (JANGAN DULUAN)
+Aktivasi racoonwan/SafeLine khusus admin + kampanye audit/exploit lab.
+Butuh: pemetaan port WAF alternatif (bukan 80), env asli (image tag,
+password Postgres lokal), tunnel ingress khusus racoon, lalu uji
+login/dashboard/beacon. Estimasi pekerjaan orde jam, bukan menit, dan
+setiap langkah harus diverifikasi sebelum lanjut ke langkah berikutnya.

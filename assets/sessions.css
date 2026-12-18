@@ -1,0 +1,60 @@
+/* Sessions grouping view */
+.session-list {
+  display: grid;
+  gap: 10px;
+}
+
+.session-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--panel, #101319) 92%, transparent);
+}
+
+.session-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.session-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.session-ua {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ez-host {
+  font-weight: 600;
+}
+
+.ez-path {
+  display: inline-block;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}.session-console-form { display: flex; gap: 10px; align-items: flex-start; }
+.session-console-form textarea { flex: 1 1 auto; font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; }
+.console-log { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); padding: 6px 12px; max-height: 320px; overflow: auto; }
+.console-row { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.console-row:first-child { border-top: 0; }
+.console-row pre { margin: 0; flex: 1 1 auto; min-width: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }

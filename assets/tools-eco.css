@@ -1,0 +1,152 @@
+/* Tools ecosystem diagram + detail panel + changelog.
+   Every colour comes from the active theme variables so the page
+   follows theme switches without extra rules. */
+.eco-scroll { overflow-x: auto; padding-bottom: 4px; }
+.eco-map {
+  position: relative;
+  min-width: 760px;
+  aspect-ratio: 16 / 8.4;
+}
+.eco-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.eco-map svg line {
+  stroke: var(--line);
+  stroke-width: 1.6;
+}
+.eco-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 132px;
+  max-width: 22%;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+.eco-node:hover { border-color: var(--accent); }
+.eco-node.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--card));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.eco-node-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.eco-node-sub {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.eco-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.eco-dot.on { background: var(--ok); }
+.eco-dot.off { background: var(--err); }
+.eco-detail {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card-2);
+}
+.eco-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.eco-detail-head h3 { margin: 0; font-size: 17px; }
+.eco-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.eco-badge {
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.eco-detail-body { margin: 12px 0 0; font-size: 13.5px; line-height: 1.65; }
+.eco-detail-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 14px;
+}
+.eco-detail-cols h4 {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  color: var(--muted);
+}
+.eco-detail-cols ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.eco-connect { display: flex; gap: 6px; flex-wrap: wrap; }
+.eco-connect button {
+  padding: 3px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.eco-connect button:hover { border-color: var(--accent); }
+@media (max-width: 720px) {
+  .eco-detail-cols { grid-template-columns: 1fr; }
+}
+.eco-log-item {
+  display: grid;
+  grid-template-columns: 92px 64px minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.eco-log-item:first-of-type { border-top: 0; }
+.eco-log-date {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.eco-log-tag {
+  align-self: start;
+  justify-self: start;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--accent);
+}
+.eco-log-item h3 { margin: 0 0 3px; font-size: 13.5px; }
+.eco-log-item p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
+@media (max-width: 720px) {
+  .eco-log-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .eco-log-item h3,
+  .eco-log-item p { overflow-wrap: anywhere; }
+}

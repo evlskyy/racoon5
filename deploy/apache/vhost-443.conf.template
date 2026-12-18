@@ -1,0 +1,27 @@
+# racoon⁵ — VirtualHost HTTPS dengan sertifikat Lets Encrypt.
+# Porting ssl/ezXSS#156; token __DOMAIN__ diganti build arg DOMAIN di Dockerfile.
+# Entrypoint Container menyalin sertifikat self-signed ke path ini bila
+# certbot belum berhasil, agar Apache tidak gagal start.
+<VirtualHost *:443>
+    ServerName __DOMAIN__
+    ServerAdmin webmaster@__DOMAIN__
+    DocumentRoot /var/www/html
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/__DOMAIN__/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/__DOMAIN__/privkey.pem
+
+    <Directory /var/www/html>
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+    # File sensitif/operasional tidak boleh disajikan dari docroot.
+    <FilesMatch "(?i)(^skyProxy.*\.json$|\.local\.json$|\.sqlite3|\.bak-|^\.env|^docker-compose\.|^Dockerfile|\.(py|sh|md|log|pem|key)$)">
+        Require all denied
+    </FilesMatch>
+
+    ErrorLog ${APACHE_LOG_DIR}/error.log
+    CustomLog ${APACHE_LOG_DIR}/access.log combined
+</VirtualHost>

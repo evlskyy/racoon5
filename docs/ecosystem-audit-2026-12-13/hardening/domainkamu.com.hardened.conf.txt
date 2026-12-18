@@ -1,0 +1,39 @@
+# Contoh hardening vhost domainkamu.com — BELUM DIPASANG
+# Pasang manual dengan sudo setelah menguji di editor, lalu:
+#   sudo cp domainkamu.com.conf /etc/apache2/sites-enabled/domainkamu.com.conf
+#   sudo apache2ctl configtest && sudo systemctl reload apache2
+# Prasyarat modul: headers (biasanya sudah ada di Ubuntu; verifikasi dengan
+# `apache2ctl -M | grep headers`). Jangan pasang ServerTokens di vhost saja
+# bila ingin berlaku global; nilai itu aman ditaruh di konfigurasi server.
+# File ini sengaja hanya menyentuh vhost domainkamu.com. Vhost ezXSS (default
+# :80) tidak diubah oleh contoh ini.
+
+<VirtualHost *:80>
+    ServerAdmin webmaster@localhost
+    ServerName domainkamu.com
+    DocumentRoot /var/www/domainkamu.com/html
+
+    # Situs statis: tidak perlu directory listing atau override .htaccess.
+    <Directory /var/www/domainkamu.com/html>
+        Options -Indexes -FollowSymLinks
+        AllowOverride None
+        Require all granted
+
+        # Hanya method yang dibutuhkan situs statis.
+        <LimitExcept GET HEAD POST OPTIONS>
+            Require all denied
+        </LimitExcept>
+    </Directory>
+
+    # Header keamanan respon (perlu mod_headers aktif: sudo a2enmod headers).
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "DENY"
+    Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+
+    # Jangan bocorkan versi server lewat error page/header contoh.
+    ServerSignature Off
+
+    ErrorLog ${APACHE_LOG_DIR}/racoon_error.log
+    CustomLog ${APACHE_LOG_DIR}/racoon_access.log combined
+</VirtualHost>

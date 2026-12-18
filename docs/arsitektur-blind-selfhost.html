@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Selfhost Blind Architecture — Animated UI/UX & Interactive Bubble Map</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #6184db;
+      --cyan: #22d3ee;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(97, 132, 219, 0.18), transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(34, 211, 238, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(167, 139, 250, 0.14), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    body.is-anomaly {
+      --cyan: #fb7185;
+      --violet: #fda4af;
+    }
+
+    .lab-banner {
+      max-width: 1280px;
+      margin: 14px auto 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    header {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      background: linear-gradient(90deg, var(--blue), var(--cyan), var(--violet));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 680px;
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    button.active {
+      background: linear-gradient(135deg, rgba(97, 132, 219, 0.35), rgba(34, 211, 238, 0.25));
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px 24px 56px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Animated Architecture Flow */
+    .flow-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      padding: 10px;
+    }
+
+    svg.arch-diagram {
+      width: 100%;
+      min-width: 920px;
+      height: 330px;
+      display: block;
+    }
+
+    .flow-line {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-dasharray: 8 8;
+      animation: dashMove 1.4s linear infinite;
+      opacity: 0.85;
+    }
+
+    .flow-line.paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes dashMove {
+      to { stroke-dashoffset: -16; }
+    }
+
+    .node-box {
+      cursor: pointer;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+
+    .node-box:hover {
+      filter: brightness(1.15);
+    }
+
+    .node-card {
+      fill: #0f172a;
+      stroke-width: 1.8;
+      rx: 14;
+      ry: 14;
+    }
+
+    .node-glow {
+      animation: nodePulse 3s ease-in-out infinite;
+    }
+
+    @keyframes nodePulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.85; }
+    }
+
+    .node-box.live .node-card {
+      filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.9));
+    }
+
+    .node-box.anomaly .node-card {
+      stroke: #fb7185 !important;
+    }
+
+    .stage-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stage-pill {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .stage-pill:hover, .stage-pill.selected {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .stage-pill strong {
+      display: block;
+      color: #fff;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .stage-pill span {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    /* Interactive Bubble Grid + Inspector */
+    .bubble-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .bubble-layout { grid-template-columns: 1fr; }
+    }
+
+    .bubble-stage {
+      position: relative;
+      min-height: 450px;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(97, 132, 219, 0.08), transparent 65%),
+        rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      cursor: grab;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 0 22px rgba(255, 255, 255, 0.08),
+        0 12px 28px rgba(0, 0, 0, 0.45);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+      will-change: transform;
+    }
+
+    .bubble:active { cursor: grabbing; }
+
+    .bubble:hover, .bubble.active {
+      border-color: #fff;
+      box-shadow:
+        inset 0 0 26px rgba(255, 255, 255, 0.18),
+        0 0 28px rgba(34, 211, 238, 0.35);
+      z-index: 10;
+    }
+
+    .bubble.dimmed {
+      opacity: 0.22;
+    }
+
+    .bubble .b-title {
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .bubble .b-tag {
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.82);
+      margin-top: 3px;
+    }
+
+    .inspector {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .inspector-layer {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .inspector h3 {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+    }
+
+    .inspector p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    .meta-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .meta-list li {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .meta-list strong {
+      color: var(--cyan);
+      display: block;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+
+    .wild-box {
+      margin-top: 8px;
+      padding: 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.14), rgba(34, 211, 238, 0.1));
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      font-size: 0.84rem;
+    }
+
+    .wild-box strong {
+      color: var(--violet);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* Autopilot lab / activity recorder */
+    .lab-banner-sim {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+
+    .lab-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .lab-controls button,
+    .lab-controls select {
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+
+    .lab-controls label {
+      font-size: 12px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lab-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stat-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.2rem;
+      margin-top: 2px;
+    }
+
+    .feed-wrap,
+    .timeline-wrap {
+      background: rgba(2, 6, 23, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px;
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .feed-head,
+    .timeline-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    #recordState.on { color: var(--emerald); }
+    #recordState.off { color: var(--rose); }
+
+    .event-feed {
+      max-height: 285px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .event-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+    }
+
+    .event-row.status-anomaly {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(127, 29, 44, 0.22);
+    }
+
+    .event-row.status-blocked {
+      border-color: rgba(251, 191, 36, 0.35);
+      background: rgba(120, 53, 15, 0.18);
+    }
+
+    .ev-time {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ev-main {
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 8px;
+      align-items: center;
+    }
+
+    .ev-stage {
+      color: #bfdbfe;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .ev-slug {
+      color: #e5e7eb;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 250px;
+    }
+
+    .ev-status {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      color: #6ee7b7;
+    }
+
+    .event-row.status-anomaly .ev-status {
+      background: rgba(251, 113, 133, 0.16);
+      color: #fda4af;
+    }
+
+    .event-row.status-blocked .ev-status {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+    }
+
+    .ev-lat {
+      color: var(--muted);
+      font-size: 10.5px;
+    }
+
+    .ev-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .ev-actions button {
+      padding: 3px 6px;
+      font-size: 10px;
+      border-radius: 7px;
+    }
+
+    .empty-feed {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 18px 10px;
+      text-align: center;
+      border: 1px dashed rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      margin: 6px 0 10px;
+    }
+
+    .timeline-detail {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .timeline-detail strong {
+      color: #fff;
+    }
+
+    .timeline-detail .now {
+      margin-top: 8px;
+      font-size: 11px;
+    }
+
+    .ideas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .idea-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .idea-card strong {
+      display: block;
+      color: #fff;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .idea-card em {
+      color: var(--violet);
+      font-style: normal;
+    }
+
+    @media (max-width: 640px) {
+      .lab-stats { grid-template-columns: repeat(2, 1fr); }
+      .event-row { grid-template-columns: 64px minmax(0, 1fr); }
+      .ev-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lab-banner">LAB SIMULATION · 0 target nyata · semua event lokal · tanpa jaringan</div>
+
+  <header>
+    <div>
+      <div class="badge"><span class="pulse-dot"></span> Selfhost Blind &amp; Proxy Lab Blueprint</div>
+      <h1>Arsitektur <span>Selfhost Blind</span> &amp; Peta Bubble Interaktif</h1>
+      <p class="subtitle">
+        Visualisasi alur telemetri <em>blind</em>, <em>reverse proxy</em>, <em>worker queue</em>, dan peta <em>bubble</em> interaktif yang terinspirasi dari ekosistem <code>racoon-clone</code>.
+      </p>
+    </div>
+    <div class="controls">
+      <button id="toggleAnimBtn" class="active">Animasi: Jalan</button>
+      <button id="burstBtn">Pantulkan Bubble</button>
+      <button id="resetFilterBtn" class="active">Semua Layer</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- BAGIAN 1: ALUR ARSITEKTUR SELFHOST BLIND BERANIMASI -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">1. Alur Arsitektur Selfhost Blind (UI/UX Animasi Gerak)</div>
+        <div class="panel-hint">Klik node atau tahap di bawah untuk menyorot alur &amp; melihat peran tiap komponen</div>
+      </div>
+
+      <div class="flow-svg-wrap">
+        <svg class="arch-diagram" viewBox="0 0 1160 330" aria-label="Diagram Alur Selfhost Blind">
+          <defs>
+            <marker id="arrowCyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+            </marker>
+            <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6184db" />
+            </marker>
+            <marker id="arrowViolet" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa" />
+            </marker>
+            <marker id="arrowEmerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+            </marker>
+          </defs>
+
+          <!-- Jalur Animasi -->
+          <path id="edge-1" class="flow-line" stroke="#6184db" marker-end="url(#arrowBlue)" d="M 185 95 L 265 95" />
+          <path id="edge-2" class="flow-line" stroke="#22d3ee" marker-end="url(#arrowCyan)" d="M 445 95 L 525 95" />
+          <path id="edge-3" class="flow-line" stroke="#34d399" marker-end="url(#arrowEmerald)" d="M 615 140 L 615 205" />
+          <path id="edge-4" class="flow-line" stroke="#a78bfa" marker-end="url(#arrowViolet)" d="M 705 245 L 785 245" />
+          <path id="edge-5" class="flow-line" stroke="#22d3ee" marker-end="url(#arrowCyan)" d="M 705 95 L 785 95" />
+          <path id="edge-6" class="flow-line" stroke="#a78bfa" marker-end="url(#arrowViolet)" d="M 965 95 L 1020 95 L 1020 245 L 965 245" />
+          <path id="edge-7" class="flow-line" stroke="#fbbf24" marker-end="url(#arrowCyan)" d="M 965 245 L 985 245" />
+
+          <!-- Partikel Berjalan di Jalur -->
+          <circle r="4.5" fill="#22d3ee">
+            <animateMotion dur="2.2s" repeatCount="indefinite" path="M 185 95 L 265 95 L 445 95 L 525 95" />
+          </circle>
+          <circle r="4.5" fill="#34d399">
+            <animateMotion dur="2.6s" repeatCount="indefinite" path="M 615 140 L 615 205 L 785 245" />
+          </circle>
+          <circle r="4.5" fill="#a78bfa">
+            <animateMotion dur="2.8s" repeatCount="indefinite" path="M 705 95 L 785 95 L 965 95" />
+          </circle>
+
+          <!-- Node 1: Target Browser -->
+          <g class="node-box" data-bubble="target" transform="translate(25, 50)">
+            <rect class="node-card node-glow" width="160" height="90" stroke="#6184db" />
+            <text x="80" y="36" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">1. Target DOM</text>
+            <text x="80" y="56" text-anchor="middle" fill="#93c5fd" font-size="11">Payload (p.php)</text>
+            <text x="80" y="74" text-anchor="middle" fill="#94a3b8" font-size="10">DOM · Storage · UA</text>
+          </g>
+
+          <!-- Node 2: Edge / Tunnel & Proxy -->
+          <g class="node-box" data-bubble="proxy" transform="translate(265, 50)">
+            <rect class="node-card" width="180" height="90" stroke="#22d3ee" />
+            <text x="90" y="36" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">2. Tunnel &amp; skyProxy</text>
+            <text x="90" y="56" text-anchor="middle" fill="#67e8f9" font-size="11">Public Ingress · Route</text>
+            <text x="90" y="74" text-anchor="middle" fill="#94a3b8" font-size="10">Filter · Redact · Cache</text>
+          </g>
+
+          <!-- Node 3: Beacon Collector -->
+          <g class="node-box" data-bubble="beacon" transform="translate(525, 50)">
+            <rect class="node-card" width="180" height="90" stroke="#22d3ee" />
+            <text x="90" y="36" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">3. Beacon Collector</text>
+            <text x="90" y="56" text-anchor="middle" fill="#67e8f9" font-size="11">POST JSON · Slug Check</text>
+            <text x="90" y="74" text-anchor="middle" fill="#94a3b8" font-size="10">Allow/Deny · Body Cap</text>
+          </g>
+
+          <!-- Node 4: Store & Queue -->
+          <g class="node-box" data-bubble="queue" transform="translate(525, 205)">
+            <rect class="node-card" width="180" height="85" stroke="#34d399" />
+            <text x="90" y="34" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">4. Store &amp; skyX Queue</text>
+            <text x="90" y="53" text-anchor="middle" fill="#6ee7b7" font-size="11">Reports · SQLite/JSON</text>
+            <text x="90" y="71" text-anchor="middle" fill="#94a3b8" font-size="10">Lock · Retry · Worker</text>
+          </g>
+
+          <!-- Node 5: Nexus & Correlation -->
+          <g class="node-box" data-bubble="nexus" transform="translate(785, 50)">
+            <rect class="node-card" width="180" height="90" stroke="#a78bfa" />
+            <text x="90" y="36" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">5. Nexus &amp; Enrichment</text>
+            <text x="90" y="56" text-anchor="middle" fill="#ddd6fe" font-size="11">Attack Surface · Diff</text>
+            <text x="90" y="74" text-anchor="middle" fill="#94a3b8" font-size="10">Alert · Webhook · TOTP</text>
+          </g>
+
+          <!-- Node 6: Dashboard, TUI & Parity -->
+          <g class="node-box" data-bubble="ui" transform="translate(785, 205)">
+            <rect class="node-card" width="180" height="85" stroke="#fbbf24" />
+            <text x="90" y="34" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">6. Web UI &amp; TUI Parity</text>
+            <text x="90" y="53" text-anchor="middle" fill="#fde68a" font-size="11">Report · Flows · Cases</text>
+            <text x="90" y="71" text-anchor="middle" fill="#94a3b8" font-size="10">Replay · Mock · Notes</text>
+          </g>
+
+          <!-- Node 7: Flight Recorder -->
+          <g class="node-box" data-bubble="flight" transform="translate(985, 205)">
+            <rect class="node-card" width="160" height="85" stroke="#38bdf8" />
+            <text x="80" y="34" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">7. Flight Recorder</text>
+            <text x="80" y="53" text-anchor="middle" fill="#7dd3fc" font-size="11">Delta · Snapshot</text>
+            <text x="80" y="71" text-anchor="middle" fill="#94a3b8" font-size="10">Cap · Redact · Replay</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="stage-pills" id="stagePills"></div>
+    </section>
+
+    <!-- BAGIAN 2: DIAGRAM BUBBLE INTERAKTIF -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">2. Diagram Bubble Interaktif (Klik, Drag &amp; Filter)</div>
+        <div class="panel-hint">Seret gelembung secara bebas atau klik untuk membedah detail &amp; ide liar tiap modul</div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;" id="layerFilters"></div>
+
+      <div class="bubble-layout">
+        <div class="bubble-stage" id="bubbleStage"></div>
+        <aside class="inspector" id="inspector"></aside>
+      </div>
+    </section>
+
+    <!-- BAGIAN 3: AUTOPILOT LAB & ACTIVITY RECORDER -->
+    <section class="panel" id="autopilotPanel">
+      <div class="panel-header">
+        <div class="panel-title">
+          3. Autopilot Lab &amp; Activity Recorder
+          <span class="lab-banner-sim">Simulasi lokal · tanpa target nyata</span>
+        </div>
+        <div class="panel-hint">Autopilot memancar kejadian paling lewat pipeline; rekam, jelajahi timeline, ekspor, lalu uji aksi Mock/Block/Replay</div>
+      </div>
+
+      <div class="lab-grid">
+        <div class="lab-controls">
+          <button id="startBtn">Mulai Autopilot</button>
+          <button id="stopBtn" disabled>Stop</button>
+          <button id="recordBtn" class="active">Rekam Aktivitas: ON</button>
+          <label>Kecepatan
+            <select id="speedSel">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+            </select>
+          </label>
+          <button id="exportJsonBtn">Ekspor JSON</button>
+          <button id="exportCsvBtn">Ekspor CSV</button>
+          <button id="clearBtn">Kosongkan</button>
+        </div>
+        <div class="lab-stats" id="labStats"></div>
+      </div>
+
+      <div class="lab-grid" style="margin-top:14px;">
+        <div class="feed-wrap">
+          <div class="feed-head">
+            <span>Rekam Aktivitas</span>
+            <span id="recordState" class="on">ON</span>
+          </div>
+          <div class="event-feed" id="eventFeed"></div>
+        </div>
+        <div class="timeline-wrap">
+          <div class="timeline-head">
+            <span>Timeline / Time Travel</span>
+            <span id="timelineLabel">0 / 0</span>
+          </div>
+          <input id="timeline" type="range" min="0" max="0" value="0" />
+          <div class="timeline-detail" id="timelineDetail">Belum ada kejadian. Mulai autopilot untuk merekam simulasi.</div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button id="nowBtn">Sekarang</button>
+            <button id="pauseTimelineBtn">Hentikan Scrub</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ideas-grid">
+        <div class="idea-card">
+          <strong>Flight Recorder / Time Capsule</strong>
+          Simulasi rekam delta state per sesi, dengan cap ukuran, redaksi, dan replay kronologis. Jangan simpan cookie/secret mentah.
+        </div>
+        <div class="idea-card">
+          <em>Self-Healing Canary</em>
+          Rotasi token canarì unik di respons lab untuk membedakan hit valid vs pemindaian acak; beri batas retensi.
+        </div>
+        <div class="idea-card">
+          <em>Living Attack-Surface Graph</em>
+          Hubungkan endpoint Nexus, alur proxy, dan hit blind dalam satu relasi; highlight saat korelasi terbentuk.
+        </div>
+        <div class="idea-card">
+          <em>Anomaly-Reactive UI</em>
+          Aksen & kepadatan informasi berubah saat lonjakan anomaly; tapi jangan jadikan alert terlapis tanpa agregasi.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BUBBLES = [
+      {
+        id: "target",
+        title: "Payload & Target",
+        tag: "p.php · Blind DOM",
+        layer: "ingress",
+        color: "rgba(97, 132, 219, 0.34)",
+        size: 136,
+        x: 75, y: 85,
+        desc: "Skrip blind yang ter-render di konteks target dan mengirim telemetri aman (DOM, storage, metadata browser) ke endpoint koleksi.",
+        strength: "Ringan, independen dari konteks halaman target, mudah dibedakan per slug payload.",
+        risk: "Payload statis mudah terdeteksi filter atau mengirim data berlebih jika tidak dibatasi.",
+        wildIdea: "Time-Capsule Delta Recorder: merekam perubahan state/DOM berkala dalam sesi panjang agar alur pemicu terlihat seperti rekaman kronologis."
+      },
+      {
+        id: "proxy",
+        title: "skyProxy Core",
+        tag: "Routing · Cache · Replay",
+        layer: "proxy",
+        color: "rgba(34, 211, 238, 0.30)",
+        size: 148,
+        x: 245, y: 60,
+        desc: "Gerbang proxy dan lab routing yang mengatur alur trafik, redaksi header sensitif, caching, serta replay terarah.",
+        strength: "Menyatukan observabilitas trafik dan kontrol replay/mock dalam satu jalur.",
+        risk: "Mencampur cache respons dengan flow store bisa bikin state debugging membingungkan.",
+        wildIdea: "Shadow Traffic Mirroring: menyalin pola trafik lab secara non-destruktif untuk menguji aturan filter sebelum diaktifkan."
+      },
+      {
+        id: "beacon",
+        title: "Beacon Gate",
+        tag: "beacon.php · Filters",
+        layer: "ingress",
+        color: "rgba(56, 189, 248, 0.30)",
+        size: 126,
+        x: 425, y: 95,
+        desc: "Endpoint penerima POST JSON publik dengan validasi slug payload, aturan allow/deny origin, dan batas ukuran body.",
+        strength: "Terpisah dari dashboard admin dan menyaring origin yang tidak diizinkan sejak awal.",
+        risk: "Rawan banjir request/noise jika rate limit dan validasi skema belum berlapis.",
+        wildIdea: "Smart Honeypot Canary: menyisipkan penanda unik pada respons tertentu untuk membedakan hit valid vs pemindaian acak."
+      },
+      {
+        id: "queue",
+        title: "skyX Queue",
+        tag: "Worker · Lock · Retry",
+        layer: "engine",
+        color: "rgba(52, 211, 153, 0.30)",
+        size: 134,
+        x: 280, y: 245,
+        desc: "Supervisor antrean & worker asinkron dengan lock file, pengecekan proses aktif, serta percobaan ulang saat error transien.",
+        strength: "Tahan restart/crash dan tidak membuang tugas saat upstream sementara down.",
+        risk: "File lock dan status berbasis JSON perlu dijaga ketat agar tidak ada zombie job.",
+        wildIdea: "Self-Tuning Backoff Scheduler: menyesuaikan jeda retry dan paralelisme worker secara otomatis berdasarkan latensi target lab."
+      },
+      {
+        id: "nexus",
+        title: "Nexus Recon",
+        tag: "Attack Surface · Diff",
+        layer: "engine",
+        color: "rgba(167, 139, 250, 0.32)",
+        size: 142,
+        x: 465, y: 235,
+        desc: "Pipeline pemetaan permukaan serangan, ekstraksi endpoint JS, kalibrasi target, dan perbandingan perubahan (diff).",
+        strength: "Memberikan konteks peta target yang kaya sebelum maupun sesudah event terjadi.",
+        risk: "Output recon bisa cepat membesar tanpa deduplikasi dan diff yang rapi.",
+        wildIdea: "Living Correlation Graph: mengaitkan temuan JS endpoint, jalur proxy, dan hit blind menjadi peta relasi yang menyala saat ada korelasi."
+      },
+      {
+        id: "ui",
+        title: "Web & TUI Parity",
+        tag: "Dashboard · Textual",
+        layer: "ui",
+        color: "rgba(251, 191, 36, 0.30)",
+        size: 130,
+        x: 110, y: 255,
+        desc: "Antarmuka web dan terminal (TUI) yang menyelaraskan tampilan flow, case, payload, catatan, dan aksi operasional.",
+        strength: "Bisa dipantau cepat dari browser maupun terminal tanpa kehilangan konteks state.",
+        risk: "Dua klien berisiko punya perilaku berbeda jika tidak bertumpu pada satu API & store.",
+        wildIdea: "Anomaly-Reactive UI: antarmuka yang mengubah aksen & kepadatan informasi secara adaptif saat terdeteksi lonjakan anomali atau drift."
+      },
+      {
+        id: "flight",
+        title: "Flight Recorder",
+        tag: "Delta · Snapshot · Replay",
+        layer: "engine",
+        color: "rgba(56, 189, 248, 0.24)",
+        size: 120,
+        x: 590, y: 315,
+        desc: "Rekam delta ringan per sesi (state, DOM, alert) dengan cap ukuran dan redaksi, lalu tampilkan ulang kronologinya.",
+        strength: "Membuat alur pemicu dapat ditelusuri seperti flight recorder, bukan sekadar snapshot sesaat.",
+        risk: "Data state bisa membesar atau bocor kalau tanpa cap, redaksi, dan batas retensi.",
+        wildIdea: "Time-Capsule Scrubber: geser timeline untuk melihat sistem pada detik tertentu dan bandingkan dengan kondisi sekarang."
+      }
+    ];
+
+    const LAYERS = [
+      { id: "all", label: "Semua Layer" },
+      { id: "ingress", label: "Ingress & Payload" },
+      { id: "proxy", label: "Proxy & Flow" },
+      { id: "engine", label: "Queue & Nexus" },
+      { id: "ui", label: "Web & TUI" }
+    ];
+
+    const LAYER_BADGE = {
+      ingress: { text: "Ingress & Payload", bg: "rgba(97, 132, 219, 0.2)", color: "#93c5fd" },
+      proxy: { text: "Proxy & Flow", bg: "rgba(34, 211, 238, 0.2)", color: "#67e8f9" },
+      engine: { text: "Queue & Nexus", bg: "rgba(167, 139, 250, 0.2)", color: "#ddd6fe" },
+      ui: { text: "Web & TUI", bg: "rgba(251, 191, 36, 0.2)", color: "#fde68a" }
+    };
+
+    const stageEl = document.getElementById("bubbleStage");
+    const inspectorEl = document.getElementById("inspector");
+    const layerFiltersEl = document.getElementById("layerFilters");
+    const stagePillsEl = document.getElementById("stagePills");
+    const eventFeedEl = document.getElementById("eventFeed");
+    const labStatsEl = document.getElementById("labStats");
+    const timelineEl = document.getElementById("timeline");
+    const timelineDetailEl = document.getElementById("timelineDetail");
+    const timelineLabelEl = document.getElementById("timelineLabel");
+    const recordStateEl = document.getElementById("recordState");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const recordBtn = document.getElementById("recordBtn");
+    const speedSel = document.getElementById("speedSel");
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const nowBtn = document.getElementById("nowBtn");
+    const pauseTimelineBtn = document.getElementById("pauseTimelineBtn");
+
+    let activeId = "target";
+    let activeLayer = "all";
+    let animRunning = true;
+    let draggedBubble = null;
+    let dragOffset = { x: 0, y: 0 };
+
+    let events = [];
+    let recording = true;
+    let autopilotRunning = false;
+    let autopilotTimer = null;
+    let speed = 1;
+    let pausedTimeline = false;
+    let currentTimelineIndex = -1;
+
+    const state = BUBBLES.map((b, idx) => ({
+      ...b,
+      vx: (idx % 2 === 0 ? 1 : -1) * (0.35 + (idx % 3) * 0.12),
+      vy: (idx % 3 === 0 ? -1 : 1) * (0.28 + (idx % 2) * 0.14),
+      el: null
+    }));
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtTime(ts) {
+      return new Date(ts).toLocaleTimeString("id-ID", { hour12: false });
+    }
+
+    function stageForBubble(id) {
+      const map = {
+        target: "target",
+        proxy: "proxy",
+        beacon: "beacon",
+        queue: "queue",
+        nexus: "nexus",
+        ui: "ui",
+        flight: "flight"
+      };
+      return map[id] || "system";
+    }
+
+    function pulseNode(id, status) {
+      if (!id || id === "system") return;
+      const node = document.querySelector(`[data-bubble="${id}"]`);
+      if (!node) return;
+      node.classList.add("live");
+      if (status === "anomaly") node.classList.add("anomaly");
+      window.setTimeout(() => {
+        node.classList.remove("live");
+        node.classList.remove("anomaly");
+      }, 900);
+    }
+
+    function addEvent({ stage, slug, status = "ok", latency = 0, action = "—", note = "", type = "sim" }) {
+      if (!recording) return;
+      const ev = {
+        id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `ev-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        ts: Date.now(),
+        stage,
+        slug: String(slug || "").slice(0, 160),
+        status,
+        latency: Number(latency) || 0,
+        action,
+        note: String(note || "").slice(0, 240),
+        type
+      };
+      events.push(ev);
+      if (events.length > 400) events = events.slice(-400);
+
+      renderFeed();
+      updateStats();
+      updateTimeline();
+
+      const bubbleId = stage === "system" ? null : stage;
+      pulseNode(bubbleId, status);
+      if (status === "anomaly") {
+        document.body.classList.add("is-anomaly");
+      }
+      if (ev.status !== "anomaly") {
+        document.body.classList.remove("is-anomaly");
+      }
+    }
+
+    function renderFeed() {
+      if (!events.length) {
+        eventFeedEl.innerHTML = '<div class="empty-feed">Belum ada kejadian. Tekan “Mulai Autopilot” atau klik gelembung untuk mulai merekam.</div>';
+        return;
+      }
+      const recent = events.slice(-120).reverse();
+      eventFeedEl.innerHTML = recent.map(ev => `
+        <div class="event-row status-${escapeHtml(ev.status)}" data-id="${escapeHtml(ev.id)}">
+          <div class="ev-time">${escapeHtml(fmtTime(ev.ts))}</div>
+          <div class="ev-main">
+            <span class="ev-stage">${escapeHtml(ev.stage)}</span>
+            <span class="ev-slug" title="${escapeHtml(ev.slug)}">${escapeHtml(ev.slug || "—")}</span>
+            <span class="ev-status">${escapeHtml(ev.status)}</span>
+            <span class="ev-lat">${Number(ev.latency)} ms</span>
+            ${ev.action && ev.action !== "—" ? `<span class="ev-lat">aksi: ${escapeHtml(ev.action)}</span>` : ""}
+          </div>
+          <div class="ev-actions">
+            <button data-action="mock" title="Simulasi mock">Mock</button>
+            <button data-action="block" title="Simulasi block">Block</button>
+            <button data-action="replay" title="Simulasi replay">Replay</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateStats() {
+      const anomalies = events.filter(e => e.status === "anomaly").length;
+      const blocked = events.filter(e => e.status === "blocked").length;
+      const avg = events.length
+        ? Math.round(events.reduce((sum, e) => sum + Number(e.latency || 0), 0) / events.length)
+        : 0;
+      const last = events.length ? events[events.length - 1] : null;
+      labStatsEl.innerHTML = `
+        <div class="stat-card"><span>Kejadian</span><strong>${events.length}</strong></div>
+        <div class="stat-card"><span>Anomaly</span><strong>${anomalies}</strong></div>
+        <div class="stat-card"><span>Blocked</span><strong>${blocked}</strong></div>
+        <div class="stat-card"><span>Rata-rata latency</span><strong>${avg} <small>ms</small></strong></div>
+        <div class="stat-card" style="grid-column: 1 / -1;"><span>Terakhir</span><strong>${last ? escapeHtml(last.stage) + " · " + escapeHtml(last.status) : "—"}</strong></div>
+      `;
+    }
+
+    function updateTimeline() {
+      timelineEl.max = String(events.length);
+      if (events.length === 0) {
+        timelineEl.value = "0";
+        timelineLabelEl.textContent = "0 / 0";
+        timelineDetailEl.textContent = "Belum ada kejadian. Mulai autopilot untuk merekam simulasi.";
+        currentTimelineIndex = -1;
+        return;
+      }
+      if (pausedTimeline) {
+        timelineEl.value = String(Math.min(Math.max(currentTimelineIndex, 0), events.length));
+      } else {
+        currentTimelineIndex = events.length - 1;
+        timelineEl.value = String(currentTimelineIndex);
+      }
+      timelineLabelEl.textContent = `${currentTimelineIndex + 1} / ${events.length}`;
+      renderTimelineDetail();
+    }
+
+    function renderTimelineDetail() {
+      if (!events.length) {
+        timelineDetailEl.textContent = "Belum ada kejadian. Mulai autopilot untuk merekam simulasi.";
+        return;
+      }
+      const index = Math.min(Math.max(currentTimelineIndex, 0), events.length - 1);
+      const ev = events[index];
+      const upTo = events.slice(0, index + 1);
+      const anomalies = upTo.filter(e => e.status === "anomaly").length;
+      const blocked = upTo.filter(e => e.status === "blocked").length;
+      const avg = Math.round(upTo.reduce((sum, e) => sum + Number(e.latency || 0), 0) / Math.max(upTo.length, 1));
+      timelineDetailEl.innerHTML = `
+        <strong>${escapeHtml(ev.stage)} · ${escapeHtml(ev.status)}</strong>
+        <div>${escapeHtml(ev.slug || "—")} · ${Number(ev.latency)} ms · ${escapeHtml(fmtTime(ev.ts))}</div>
+        <div>Kejadian sampai sini: <strong>${upTo.length}</strong> · anomaly: <strong>${anomalies}</strong> · blocked: <strong>${blocked}</strong> · avg: <strong>${avg} ms</strong></div>
+        <div class="now">Geser slider untuk mundur/majur; “Sekarang” kembali ke kejadian terakhir.</div>
+      `;
+      timelineLabelEl.textContent = `${index + 1} / ${events.length}`;
+    }
+
+    function selectBubble(id) {
+      activeId = id;
+      state.forEach(s => s.el.classList.toggle("active", s.id === id));
+      renderStagePills();
+
+      const item = BUBBLES.find(b => b.id === id) || BUBBLES[0];
+      const badge = LAYER_BADGE[item.layer];
+
+      inspectorEl.innerHTML = `
+        <div>
+          <span class="inspector-layer" style="background:${badge.bg};color:${badge.color};">${badge.text}</span>
+          <h3>${item.title}</h3>
+          <p>${item.desc}</p>
+          <ul class="meta-list">
+            <li><strong>Kekuatan Utama</strong>${item.strength}</li>
+            <li><strong>Titik Rawan / Catatan Pedas</strong>${item.risk}</li>
+          </ul>
+          <div class="wild-box">
+            <strong>Ide Liar Brainstorming AI</strong>
+            ${item.wildIdea}
+          </div>
+        </div>
+        <div class="panel-hint">Tips: Seret gelembung di area kiri untuk menguji tata letak spasial.</div>
+      `;
+
+      if (recording && id !== "target") {
+        addEvent({
+          stage: "ui",
+          slug: `ui:bubble:${id}`,
+          status: "ok",
+          latency: 0,
+          note: "Inspeksi gelembung"
+        });
+      }
+    }
+
+    function renderStagePills() {
+      stagePillsEl.innerHTML = BUBBLES.map((b, i) => `
+        <div class="stage-pill ${b.id === activeId ? "selected" : ""}" data-id="${b.id}">
+          <strong>${i + 1}. ${b.title}</strong>
+          <span>${b.tag}</span>
+        </div>
+      `).join("");
+
+      stagePillsEl.querySelectorAll(".stage-pill").forEach(pill => {
+        pill.addEventListener("click", () => selectBubble(pill.dataset.id));
+      });
+    }
+
+    function renderLayerFilters() {
+      layerFiltersEl.innerHTML = LAYERS.map(l => `
+        <button data-layer="${l.id}" class="${l.id === activeLayer ? "active" : ""}">${l.label}</button>
+      `).join("");
+
+      layerFiltersEl.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeLayer = btn.dataset.layer;
+          renderLayerFilters();
+          syncBubbleVisibility();
+          if (recording) {
+            addEvent({
+              stage: "ui",
+              slug: `ui:filter:${activeLayer}`,
+              status: "ok",
+              latency: 0,
+              note: "Filter lapisan"
+            });
+          }
+        });
+      });
+    }
+
+    function syncBubbleVisibility() {
+      state.forEach(s => {
+        const match = activeLayer === "all" || s.layer === activeLayer;
+        s.el.classList.toggle("dimmed", !match);
+      });
+    }
+
+    function createBubbles() {
+      stageEl.innerHTML = "";
+      state.forEach(s => {
+        const el = document.createElement("div");
+        el.className = "bubble" + (s.id === activeId ? " active" : "");
+        el.style.width = `${s.size}px`;
+        el.style.height = `${s.size}px`;
+        el.style.background = `radial-gradient(circle at 30% 28%, rgba(255,255,255,0.18), ${s.color})`;
+        el.innerHTML = `<div class="b-title">${escapeHtml(s.title)}</div><div class="b-tag">${escapeHtml(s.tag)}</div>`;
+
+        el.addEventListener("pointerdown", (e) => {
+          draggedBubble = s;
+          const rect = el.getBoundingClientRect();
+          dragOffset.x = e.clientX - rect.left;
+          dragOffset.y = e.clientY - rect.top;
+          el.setPointerCapture(e.pointerId);
+          selectBubble(s.id);
+        });
+
+        el.addEventListener("pointermove", (e) => {
+          if (!draggedBubble || draggedBubble.id !== s.id) return;
+          const stageRect = stageEl.getBoundingClientRect();
+          const maxX = Math.max(0, stageRect.width - s.size);
+          const maxY = Math.max(0, stageRect.height - s.size);
+          s.x = Math.min(Math.max(0, e.clientX - stageRect.left - dragOffset.x), maxX);
+          s.y = Math.min(Math.max(0, e.clientY - stageRect.top - dragOffset.y), maxY);
+          s.el.style.transform = `translate3d(${s.x}px, ${s.y}px, 0)`;
+        });
+
+        el.addEventListener("pointerup", () => {
+          draggedBubble = null;
+        });
+
+        stageEl.appendChild(el);
+        s.el = el;
+      });
+      syncBubbleVisibility();
+    }
+
+    function stepBubbles() {
+      const w = stageEl.clientWidth || 680;
+      const h = stageEl.clientHeight || 450;
+
+      if (animRunning) {
+        state.forEach(s => {
+          if (draggedBubble && draggedBubble.id === s.id) return;
+          s.x += s.vx;
+          s.y += s.vy;
+
+          if (s.x <= 6) { s.x = 6; s.vx = Math.abs(s.vx); }
+          if (s.x >= w - s.size - 6) { s.x = w - s.size - 6; s.vx = -Math.abs(s.vx); }
+          if (s.y <= 6) { s.y = 6; s.vy = Math.abs(s.vy); }
+          if (s.y >= h - s.size - 6) { s.y = h - s.size - 6; s.vy = -Math.abs(s.vy); }
+        });
+      }
+
+      state.forEach(s => {
+        s.el.style.transform = `translate3d(${s.x}px, ${s.y}px, 0)`;
+      });
+
+      requestAnimationFrame(stepBubbles);
+    }
+
+    function tickAutopilot() {
+      const stages = ["target", "proxy", "beacon", "queue", "nexus", "ui", "flight"];
+      const stage = stages[Math.floor(Math.random() * stages.length)];
+      const roll = Math.random();
+      const status = roll < 0.78 ? "ok" : roll < 0.93 ? "anomaly" : "blocked";
+      const latency = Math.round(18 + Math.random() * 260);
+      const slug = `canary-${Math.random().toString(16).slice(2, 8)}`;
+      addEvent({
+        stage,
+        slug,
+        status,
+        latency,
+        note: status === "ok" ? "Simulasi pipeline lab" : status === "anomaly" ? "Anomali simulasi" : "Dibatasi simulasi"
+      });
+    }
+
+    function updateAutopilotUI() {
+      startBtn.disabled = autopilotRunning;
+      stopBtn.disabled = !autopilotRunning;
+      startBtn.textContent = autopilotRunning ? "Autopilot Berjalan" : "Mulai Autopilot";
+    }
+
+    function startAutopilot() {
+      if (autopilotRunning) return;
+      autopilotRunning = true;
+      updateAutopilotUI();
+      addEvent({
+        stage: "system",
+        slug: "lab://autopilot/start",
+        status: "ok",
+        latency: 0,
+        note: "Autopilot simulasi dimulai"
+      });
+      autopilotTimer = window.setInterval(tickAutopilot, Math.round(1300 / speed));
+    }
+
+    function stopAutopilot() {
+      if (!autopilotRunning) return;
+      autopilotRunning = false;
+      if (autopilotTimer) window.clearInterval(autopilotTimer);
+      autopilotTimer = null;
+      updateAutopilotUI();
+      addEvent({
+        stage: "system",
+        slug: "lab://autopilot/stop",
+        status: "ok",
+        latency: 0,
+        note: "Autopilot simulasi dihentikan"
+      });
+    }
+
+    function download(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportJson() {
+      const payload = {
+        generatedAt: new Date().toISOString(),
+        mode: "lab-simulation",
+        realTargets: 0,
+        events,
+        bubbles: state.map(s => ({ id: s.id, x: Math.round(s.x), y: Math.round(s.y), size: s.size }))
+      };
+      download(
+        `racoon-autopilot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`,
+        JSON.stringify(payload, null, 2),
+        "application/json"
+      );
+    }
+
+    function csvCell(value) {
+      return '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    }
+
+    function exportCsv() {
+      const header = ["timestamp", "stage", "slug", "status", "latency_ms", "action", "note", "type"];
+      const rows = events.map(e => [
+        new Date(e.ts).toISOString(),
+        e.stage,
+        e.slug,
+        e.status,
+        e.latency,
+        e.action,
+        e.note,
+        e.type
+      ]);
+      const csv = [header, ...rows].map(row => row.map(csvCell).join(",")).join("\n");
+      download(
+        `racoon-autopilot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`,
+        csv,
+        "text/csv;charset=utf-8;"
+      );
+    }
+
+    function clearEvents() {
+      events = [];
+      currentTimelineIndex = -1;
+      pausedTimeline = false;
+      timelineEl.value = "0";
+      renderFeed();
+      updateStats();
+      updateTimeline();
+      addEvent({
+        stage: "system",
+        slug: "lab://activity/clear",
+        status: "ok",
+        latency: 0,
+        note: "Rekam aktivitas dikosongkan"
+      });
+    }
+
+    startBtn.addEventListener("click", startAutopilot);
+    stopBtn.addEventListener("click", stopAutopilot);
+    recordBtn.addEventListener("click", () => {
+      recording = !recording;
+      recordBtn.textContent = `Rekam Aktivitas: ${recording ? "ON" : "OFF"}`;
+      recordBtn.classList.toggle("active", recording);
+      recordStateEl.textContent = recording ? "ON" : "OFF";
+      recordStateEl.className = recording ? "on" : "off";
+      if (recording) {
+        addEvent({ stage: "system", slug: "lab://recorder/on", status: "ok", latency: 0, note: "Rekam aktivitas diaktifkan" });
+      }
+    });
+
+    speedSel.addEventListener("change", () => {
+      speed = Number(speedSel.value) || 1;
+      if (autopilotRunning) {
+        window.clearInterval(autopilotTimer);
+        autopilotTimer = window.setInterval(tickAutopilot, Math.round(1300 / speed));
+      }
+    });
+
+    exportJsonBtn.addEventListener("click", exportJson);
+    exportCsvBtn.addEventListener("click", exportCsv);
+    clearBtn.addEventListener("click", clearEvents);
+
+    timelineEl.addEventListener("input", () => {
+      currentTimelineIndex = Number(timelineEl.value);
+      pausedTimeline = true;
+      renderTimelineDetail();
+    });
+
+    nowBtn.addEventListener("click", () => {
+      pausedTimeline = false;
+      updateTimeline();
+    });
+
+    pauseTimelineBtn.addEventListener("click", () => {
+      pausedTimeline = !pausedTimeline;
+      if (!pausedTimeline) updateTimeline();
+    });
+
+    eventFeedEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const row = btn.closest(".event-row");
+      if (!row) return;
+      const ev = events.find(x => x.id === row.dataset.id);
+      if (!ev) return;
+      ev.action = btn.dataset.action;
+      renderFeed();
+      updateStats();
+      addEvent({
+        stage: "ui",
+        slug: `ui:action:${ev.stage}:${btn.dataset.action}`,
+        status: "ok",
+        latency: 0,
+        note: `Aksi ${btn.dataset.action} pada kejadian ${ev.id.slice(0, 8)}`
+      });
+    });
+
+    document.querySelectorAll(".node-box").forEach(node => {
+      node.addEventListener("click", () => {
+        const target = node.dataset.bubble;
+        if (target) selectBubble(target);
+      });
+    });
+
+    const toggleAnimBtn = document.getElementById("toggleAnimBtn");
+    toggleAnimBtn.addEventListener("click", () => {
+      animRunning = !animRunning;
+      toggleAnimBtn.textContent = `Animasi: ${animRunning ? "Jalan" : "Jeda"}`;
+      toggleAnimBtn.classList.toggle("active", animRunning);
+      document.querySelectorAll(".flow-line").forEach(line => {
+        line.classList.toggle("paused", !animRunning);
+      });
+    });
+
+    document.getElementById("burstBtn").addEventListener("click", () => {
+      state.forEach(s => {
+        s.vx = (Math.random() > 0.5 ? 1 : -1) * (0.9 + Math.random() * 1.1);
+        s.vy = (Math.random() > 0.5 ? 1 : -1) * (0.8 + Math.random() * 1.0);
+      });
+    });
+
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      activeLayer = "all";
+      renderLayerFilters();
+      syncBubbleVisibility();
+      if (recording) {
+        addEvent({ stage: "ui", slug: "ui:filter:all", status: "ok", latency: 0, note: "Reset lapisan" });
+      }
+    });
+
+    renderLayerFilters();
+    renderStagePills();
+    createBubbles();
+    selectBubble(activeId);
+    updateStats();
+    updateTimeline();
+    requestAnimationFrame(stepBubbles);
+  </script>
+</body>
+</html>

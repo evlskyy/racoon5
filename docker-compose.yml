@@ -1,0 +1,114 @@
+# racoon⁵ — stack Docker satu paket (porting ssl/ezXSS#156, tanpa MySQL:
+# aplikasi memakai penyimpanan berkas JSON di volume racoon-data).
+# Satu `docker compose up -d --build` menjalankan origin (dashboard +
+# collector), jalur blind racoon_skyProxy, dan racoonwanWAF sekaligus.
+# Profil opsional: tunnel (cloudflared, butuh TUNNEL_TOKEN) dan lab
+# (skyProxy lab :18080 untuk pengembangan plugin/cache).
+services:
+  racoon:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      args:
+        DOMAIN: ${domain:-racoon.domainkamu.com}
+    restart: unless-stopped
+    ports:
+      # Loopback saja secara default supaya tidak bentrok dengan layanan
+      # host lain (mis. ezXSS di :80) dan tidak terekspos LAN. Di VPS bersih
+      # set dockerHttpPort=80 / dockerHttpsPort=443 di .env dan hapus
+      # prefix 127.0.0.1: bila perlu bind semua interface.
+      - "127.0.0.1:${dockerHttpPort:-8080}:80"
+      - "127.0.0.1:${dockerHttpsPort:-8443}:443"
+    environment:
+      DOMAIN: ${domain:-racoon.domainkamu.com}
+      CERTBOT_EMAIL: ${certbotEmail:-}
+      CERTBOT_ENABLED: ${certbotEnabled:-1}
+      CERTBOT_STAGING: ${certbotStaging:-0}
+      APP_URL: https://${domain:-racoon.domainkamu.com}
+      WAF_RUNTIME_CONFIG: /var/www/racoon-data/waf/skyProxy-waf.runtime.json
+      # HOME yang bisa ditulis www-data: nuclei menyimpan template/konfigurasi
+      # di sini (persisten di volume data, bukan di /var/www yang read-only).
+      HOME: /var/www/racoon-data/skyx-home
+    volumes:
+      - ./racoon-data:/var/www/racoon-data
+      - letsencrypt-certs:/etc/letsencrypt
+      - letsencrypt-data:/data/letsencrypt
+
+  blind:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      args:
+        DOMAIN: ${domain:-racoon.domainkamu.com}
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "CFG=$$(python3 /var/www/html/deploy/docker-prep.py /var/www/html/skyProxy_racoon.json) && exec python3 /var/www/html/skyProxy_racoon.py serve-local --config \"$$CFG\""]
+    environment:
+      DOMAIN: ${domain:-racoon.domainkamu.com}
+      RACOON_PLUGIN_DIR: /var/www/racoon-data/plugins
+      # Bind 0.0.0.0 hanya di dalam jaringan compose yang terisolasi;
+      # port jalur ini tidak diterbitkan ke host selain lewat tunnel.
+      SKYPROXY_ALLOW_INSECURE_BIND: "1"
+      # skyProxy_racoon.json tidak punya auth; untuk lab internal di container
+      # ini cukup set flag (trusted local lab) seperti di layar lab.
+      SKYPROXY_LAB_ALLOW_NO_AUTH: "1"
+    volumes:
+      - ./racoon-data:/var/www/racoon-data
+
+  waf:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      args:
+        DOMAIN: ${domain:-racoon.domainkamu.com}
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "CFG=$$(python3 /var/www/html/deploy/docker-prep.py /var/www/html/skyProxy-waf.json /var/www/racoon-data/waf/skyProxy-waf.runtime.json) && exec python3 /var/www/html/skyProxy_WAF.py serve-local --config \"$$CFG\""]
+    environment:
+      DOMAIN: ${domain:-racoon.domainkamu.com}
+      RACOON_PLUGIN_DIR: /var/www/racoon-data/plugins
+      SKYPROXY_ALLOW_INSECURE_BIND: "1"
+      # skyProxy-waf.json tidak punya auth; untuk lab internal di container
+      # ini cukup set flag (trusted local lab) seperti di layar lab.
+      SKYPROXY_LAB_ALLOW_NO_AUTH: "1"
+    volumes:
+      - ./racoon-data:/var/www/racoon-data
+    ports:
+      # Konsol + jalur dashboard terinspeksi, loopback host saja.
+      - "127.0.0.1:${dockerWafPort:-18082}:18082"
+    depends_on:
+      - racoon
+
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel run --token ${TUNNEL_TOKEN:-}
+    restart: unless-stopped
+    depends_on:
+      - blind
+      - waf
+    # Rute tunnel (remotely managed) diatur otomatis oleh install.py --wizard
+    # via deploy/setup_tunnel.py: collector -> http://blind:18081, sisanya 404.
+    # Token tunnel milik akun kamu ditulis ke TUNNEL_TOKEN di .env.
+
+  lab:
+    profiles: ["lab"]
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      args:
+        DOMAIN: ${domain:-racoon.domainkamu.com}
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "CFG=$$(python3 /var/www/html/deploy/docker-prep.py /var/www/html/skyProxy-lab.local.json) && exec python3 /var/www/html/skyProxy.py serve-local --config \"$$CFG\""]
+    environment:
+      DOMAIN: ${domain:-racoon.domainkamu.com}
+      RACOON_PLUGIN_DIR: /var/www/racoon-data/plugins
+      SKYPROXY_ALLOW_INSECURE_BIND: "1"
+    volumes:
+      - ./racoon-data:/var/www/racoon-data
+      # Config ber-kredensial tidak lagi ikut ke image; mount hanya ke service lab.
+      - ./skyProxy-lab.local.json:/var/www/html/skyProxy-lab.local.json
+    ports:
+      - "127.0.0.1:${dockerLabPort:-18080}:18080"
+
+volumes:
+  letsencrypt-certs:
+  letsencrypt-data:

@@ -1,0 +1,107 @@
+{
+    "schema_version": "1.0",
+    "id": "racoonwan-skyproxy-waf",
+    "name": "racoonwanWAF",
+    "version": "1.0.0",
+    "author": {
+        "name": "racoon",
+        "url": "https://domainkamu.com"
+    },
+    "description": "Request inspection for the racoon dashboard lane: blocks common SQLi/XSS/traversal/scanner patterns and rate-limits per client IP. Collector paths (/p.php, /beacon.php) are excluded so blind-XSS callback traffic is never blocked.",
+    "license": "MIT",
+    "host": "skyproxy",
+    "api_version": "1.0",
+    "entry_point": "plugin.py",
+    "tags": [
+        "skyproxy",
+        "security",
+        "waf"
+    ],
+    "hooks": {
+        "skyproxy.request.before": "on_request_before"
+    },
+    "permissions": [],
+    "config": {
+        "type": "object",
+        "properties": {
+            "mode": {
+                "type": "string",
+                "enum": [
+                    "enforce",
+                    "log"
+                ],
+                "default": "enforce"
+            },
+            "block_status": {
+                "type": "integer",
+                "minimum": 400,
+                "maximum": 599,
+                "default": 403
+            },
+            "exclude_paths": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "default": [
+                    "^/p\\.php",
+                    "^/beacon\\.php",
+                    "^/__sky/",
+                    "^/assets/",
+                    "^/favicon",
+                    "^/waf\\.php",
+                    "^/racoonwan\\.php"
+                ]
+            },
+            "rate_max": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 300
+            },
+            "rate_window": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 60
+            },
+            "deny_ips": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "default": []
+            },
+            "allow_ips": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "default": []
+            },
+            "deny_hosts": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "default": []
+            }
+        }
+    },
+    "settings": {
+        "mode": "enforce",
+        "block_status": 403,
+        "exclude_paths": [
+            "^/p\\.php",
+            "^/beacon\\.php",
+            "^/__sky/",
+            "^/assets/",
+            "^/favicon",
+            "^/waf\\.php",
+            "^/racoonwan\\.php"
+        ],
+        "rate_max": 300,
+        "rate_window": 60,
+        "deny_ips": [],
+        "allow_ips": [],
+        "deny_hosts": []
+    }
+}

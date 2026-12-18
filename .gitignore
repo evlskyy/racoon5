@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+racoon-data/
+.env
+.env.*
+!.env.example
+*.local.json
+*.sqlite3
+*.sqlite3-*
+*.bak-*
+.agents/
+.claude/
+render-tmp/
+scope-audit.jsonl
+replica/

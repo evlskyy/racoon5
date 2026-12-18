@@ -1,0 +1,27 @@
+# racoon⁵ — VirtualHost HTTP: serving aplikasi + ACME challenge.
+# Porting ssl/ezXSS#156; token __DOMAIN__ diganti build arg DOMAIN di Dockerfile.
+<VirtualHost *:80>
+    ServerName __DOMAIN__
+    ServerAdmin webmaster@__DOMAIN__
+    DocumentRoot /var/www/html
+
+    # Token ACME HTTP-01 untuk perpanjangan certbot webroot.
+    Alias /.well-known/acme-challenge /data/letsencrypt/.well-known/acme-challenge
+    <Directory /data/letsencrypt/.well-known/acme-challenge>
+        Require all granted
+    </Directory>
+
+    <Directory /var/www/html>
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+    # File sensitif/operasional tidak boleh disajikan dari docroot.
+    <FilesMatch "(?i)(^skyProxy.*\.json$|\.local\.json$|\.sqlite3|\.bak-|^\.env|^docker-compose\.|^Dockerfile|\.(py|sh|md|log|pem|key)$)">
+        Require all denied
+    </FilesMatch>
+
+    ErrorLog ${APACHE_LOG_DIR}/error.log
+    CustomLog ${APACHE_LOG_DIR}/access.log combined
+</VirtualHost>

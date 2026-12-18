@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Nettacker CLI wrapper: runs the official OWASP Nettacker Docker image and
+# copies the report back to the host path requested by skyX.
+# The image is pinned by NETTACKER_IMAGE (default: latest).
+
+IMAGE="${NETTACKER_IMAGE:-owasp/nettacker:latest}"
+out=""
+args=()
+
+while (($#)); do
+  case "$1" in
+    -o|--output)
+      if (($# < 2)); then
+        echo "nettacker wrapper: $1 requires a value" >&2
+        exit 2
+      fi
+      out="$2"
+      args+=("$1" "/out/$(basename -- "$2")")
+      shift 2
+      ;;
+    --output=*)
+      out="${1#--output=}"
+      args+=("--output" "/out/$(basename -- "$out")")
+      shift
+      ;;
+    *)
+      args+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if [ -z "$out" ]; then
+  echo "nettacker wrapper: -o/--output is required" >&2
+  exit 2
+fi
+
+outdir="$(cd -- "$(dirname -- "$out")" && pwd -P)"
+if [ ! -d "$outdir" ]; then
+  echo "nettacker wrapper: output directory does not exist: $outdir" >&2
+  exit 2
+fi
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "nettacker wrapper: docker tidak ditemukan" >&2
+  exit 127
+fi
+
+base="$(basename -- "$out")"
+tmp="$(mktemp "${outdir}/.nettacker.XXXXXX")"
+cleanup() { rm -f -- "$tmp"; }
+trap cleanup EXIT
+
+set +e
+docker run --rm --network host -v "${outdir}:/out" "$IMAGE" "${args[@]}"
+rc=$?
+set -e
+
+if [ "$rc" -ne 0 ]; then
+  exit "$rc"
+fi
+
+if [ ! -f "${outdir}/${base}" ]; then
+  echo "nettacker wrapper: Nettacker tidak menghasilkan ${base}" >&2
+  exit 1
+fi
+
+cp -- "${outdir}/${base}" "$tmp"
+mv -- "$tmp" "${outdir}/${base}"
+trap - EXIT

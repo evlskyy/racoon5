@@ -1,0 +1,85 @@
+<svg xmlns="http://w3.org" viewBox="0 0 60 54" width="600" height="540" shape-rendering="crispEdges">
+  <!-- IKON RAKUN TERMINAL PIXEL -->
+  <g id="raccoon-icon">
+    <!-- Bayangan / Outline Gelap Bawah & Samping -->
+    <path fill="#1E6B8C" d="
+      M17,12 h1 v2 h-1 z
+      M41,4 h1 v5 h-1 z
+      M42,9 h1 v12 h-1 z
+      M41,21 h1 v2 h-1 z
+      M40,23 h1 v2 h-1 z
+      M38,25 h2 v1 h-2 z
+      M36,26 h2 v1 h-2 z
+      M24,27 h12 v1 h-12 z
+      M21,26 h3 v1 h-3 z
+      M19,25 h2 v1 h-2 z
+      M18,23 h1 v2 h-1 z
+      M17,21 h1 v2 h-1 z
+      M16,9 h1 v12 h-1 z
+      M17,4 h1 v5 h-1 z
+    "/>
+    <!-- Badan / Kepala Rakun Biru Muda -->
+    <path fill="#7EC8E8" d="
+      M18,2 h4 v1 h2 v1 h1 v1 h1 v1 h7 v-1 h1 v-1 h1 v-1 h2 v-1 h4 v7 h1 v12 h-1 v2 h-1 v2 h-2 v1 h-2 v1 h-12 v-1 h-3 v-1 h-2 v-2 h-1 v-2 h-1 v-12 h1 z
+    "/>
+    <!-- Mata Kiri Rakun -->
+    <rect x="20" y="11" width="5" height="6" fill="#061E2E"/>
+    <rect x="21" y="12" width="3" height="4" fill="#7EC8E8"/>
+    <!-- Mulut / Hidung Kecil -->
+    <rect x="25" y="23" width="3" height="1" fill="#061E2E"/>
+    
+    <!-- Jendela Terminal (Mata Kanan) -->
+    <rect x="27" y="9" width="14" height="13" fill="#061E2E"/>
+    <!-- Bar Atas Terminal -->
+    <rect x="28" y="10" width="12" height="2" fill="#7EC8E8"/>
+    <rect x="29" y="11" width="6" height="1" fill="#061E2E"/>
+    <!-- Layar Terminal -->
+    <rect x="28" y="13" width="12" height="8" fill="#7EC8E8"/>
+    <rect x="29" y="14" width="10" height="6" fill="#061E2E"/>
+    <!-- Simbol >_ -->
+    <path fill="#7EC8E8" d="
+      M30,15 h1 v1 h1 v1 h1 v1 h-1 v1 h-1 v1 h-1 v-1 h1 v-1 h1 v-1 h-1 v-1 h-1 z
+      M34,19 h3 v1 h-3 z
+    "/>
+  </g>
+
+  <!-- TEKS PIXEL: racoon⁵ -->
+  <g id="pixel-text" transform="translate(0, 32)">
+    <!-- Bayangan / Efek 3D Gelap (#185A77) -->
+    <g fill="#185A77" transform="translate(1, 1)">
+      <!-- r -->
+      <path d="M5,6 h5 v2 h-3 v8 h-2 z"/>
+      <!-- a -->
+      <path d="M13,6 h5 v1 h1 v9 h-6 v-1 h-1 v-3 h1 v-1 h4 v-3 h-4 z M14,12 v2 h3 v-2 z"/>
+      <!-- c -->
+      <path d="M22,6 h5 v2 h-4 v6 h4 v2 h-5 v-1 h-1 v-8 h1 z"/>
+      <!-- o -->
+      <path d="M30,6 h5 v1 h1 v8 h-1 v1 h-5 v-1 h-1 v-8 h1 z M31,8 v6 h3 v-6 z"/>
+      <!-- o -->
+      <path d="M39,6 h5 v1 h1 v8 h-1 v1 h-5 v-1 h-1 v-8 h1 z M40,8 v6 h3 v-6 z"/>
+      <!-- n -->
+      <path d="M47,6 h6 v1 h1 v9 h-2 v-8 h-3 v8 h-2 z"/>
+      <!-- ⁵ (Superscript 5) -->
+      <path d="M55,0 h4 v1.5 h-2.5 v1.5 h2 v1 h0.5 v2.5 h-0.5 v1 h-3.5 v-1.5 h2.5 v-1.5 h-2.5 z"/>
+    </g>
+
+    <!-- Warna Utama Teks (#42A5D5) -->
+    <g fill="#42A5D5">
+      <!-- r -->
+      <path d="M5,6 h5 v2 h-3 v8 h-2 z"/>
+      <!-- a -->
+      <path d="M13,6 h5 v1 h1 v9 h-6 v-1 h-1 v-3 h1 v-1 h4 v-3 h-4 z M14,12 v2 h3 v-2 z"/>
+      <!-- c -->
+      <path d="M22,6 h5 v2 h-4 v6 h4 v2 h-5 v-1 h-1 v-8 h1 z"/>
+      <!-- o -->
+      <path d="M30,6 h5 v1 h1 v8 h-1 v1 h-5 v-1 h-1 v-8 h1 z M31,8 v6 h3 v-6 z"/>
+      <!-- o -->
+      <path d="M39,6 h5 v1 h1 v8 h-1 v1 h-5 v-1 h-1 v-8 h1 z M40,8 v6 h3 v-6 z"/>
+      <!-- n -->
+      <path d="M47,6 h6 v1 h1 v9 h-2 v-8 h-3 v8 h-2 z"/>
+      <!-- ⁵ (Superscript 5) -->
+      <path d="M55,0 h4 v1.5 h-2.5 v1.5 h2 v1 h0.5 v2.5 h-0.5 v1 h-3.5 v-1.5 h2.5 v-1.5 h-2.5 z"/>
+    </g>
+  </g>
+</svg>
+

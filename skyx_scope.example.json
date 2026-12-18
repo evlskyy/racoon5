@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "_note": "Template default-deny. Isi authorization.reference/owner, targets, tools, dan actions; lalu jadikan scope_policy di settings.json. Job tidak boleh memilih policy sendiri. Kosong = semua ditolak.",
+  "authorization": {
+    "reference": "REPLACE-WITH-SCOPE-OR-CONTRACT",
+    "owner": "REPLACE-WITH-OWNER",
+    "expires_at": ""
+  },
+  "targets": {
+    "mode": "allowlist",
+    "domains": [],
+    "ip_cidrs": [],
+    "allow_subdomains": false
+  },
+  "tools": {
+    "mode": "allowlist",
+    "allow": [],
+    "deny": []
+  },
+  "actions": {
+    "mode": "allowlist",
+    "allow": [],
+    "deny": []
+  },
+  "limits": {
+    "max_requests": 100,
+    "max_runtime_sec": 300,
+    "max_parallel": 1
+  },
+  "approval": {
+    "required": [],
+    "mode": "human"
+  },
+  "audit": {
+    "path": "scope-audit.jsonl"
+  }
+}

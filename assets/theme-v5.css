@@ -1,0 +1,906 @@
+/* spa1XSS^5 dashboard themes
+   Dracula = the existing dashboard look (default).
+   Cobra = hack-it.be inspired: near-black #020203, white text, indigo #6366f1.
+   Ares = war-god: charcoal/bronze base, crimson accent, bronze highlights.
+   The theme is applied with <html data-theme="..."> and persisted by the
+   theme switcher in the topbar (cookie + localStorage). */
+
+html[data-theme="dracula"] {
+  --bg: #020203;
+  --card: #0b0d12;
+  --card-2: #101319;
+  --line: #1f2430;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #6366f1;
+  --accent-2: #a5b4fc;
+  --on-accent: #ffffff;
+  --err: #fca5a5;
+  --ok: #86efac;
+}
+
+html[data-theme="dracula"] body {
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background:
+    radial-gradient(1100px 620px at 78% -12%, rgba(99, 102, 241, .14), transparent 62%),
+    var(--bg);
+  color: var(--text);
+}
+
+html[data-theme="dracula"] a {
+  color: var(--accent-2);
+}
+
+html[data-theme="dracula"] .topbar {
+  background: rgba(2, 2, 3, .9);
+  border-bottom-color: var(--line);
+}
+
+html[data-theme="dracula"] .brand-primary,
+html[data-theme="dracula"] .login-brand .brand-primary {
+  color: #a5b4fc;
+}
+
+html[data-theme="dracula"] .card,
+html[data-theme="dracula"] .note-card,
+html[data-theme="dracula"] .profile-stat {
+  background: linear-gradient(180deg, #101319, #0b0d12);
+  border-color: var(--line);
+}
+
+html[data-theme="dracula"] .btn {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+html[data-theme="dracula"] .btn.ghost {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+
+html[data-theme="dracula"] input,
+html[data-theme="dracula"] textarea,
+html[data-theme="dracula"] select {
+  background: var(--card-2);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+html[data-theme="dracula"] input:focus,
+html[data-theme="dracula"] textarea:focus,
+html[data-theme="dracula"] select:focus {
+  border-color: var(--accent-2);
+  outline: 1px solid var(--accent);
+}
+
+html[data-theme="dracula"] .code,
+html[data-theme="dracula"] .code-box,
+html[data-theme="dracula"] .ascii-art,
+html[data-theme="dracula"] .preview-box {
+  background: #080a0e;
+  color: #dbeafe;
+}
+
+html[data-theme="dracula"] .tbl td {
+  border-bottom-color: rgba(31, 36, 48, .78);
+}
+
+html[data-theme="dracula"] .host {
+  color: #c7d2fe;
+}
+
+html[data-theme="dracula"] .pill {
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, .12);
+  border-color: rgba(99, 102, 241, .35);
+}
+
+html[data-theme="dracula"] .icon-btn:hover {
+  color: var(--accent-2);
+  border-color: rgba(99, 102, 241, .5);
+}
+
+html[data-theme="dracula"] .hour-bar i {
+  background: linear-gradient(180deg, rgba(99, 102, 241, .92), rgba(99, 102, 241, .16));
+}
+
+html[data-theme="dracula"] .proxy-kpi,
+html[data-theme="dracula"] .proxy-form select,
+html[data-theme="dracula"] .instance-form select,
+html[data-theme="dracula"] .profile-stat {
+  background: #0b0d12;
+}
+
+html[data-theme="dracula"] .avatar-fallback {
+  background: linear-gradient(145deg, #312e81, #1e1b4b);
+  border-color: #4338ca;
+}
+
+html[data-theme="dracula"] .theme-switch select {
+  background: #0b0d12;
+}
+
+html[data-theme="dracula"] .flows-shell {
+  --flows-bg: #020203;
+  --flows-panel: #0b0d12;
+  --flows-panel-2: #101319;
+  --flows-line: #1f2430;
+  --flows-line-2: #2b3140;
+  --flows-text: #f8fafc;
+  --flows-muted: #94a3b8;
+  --flows-faint: #64748b;
+  --flows-accent: #6366f1;
+  --flows-accent-2: #a5b4fc;
+}
+
+/* Theme switcher */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.theme-switch select {
+  min-height: 34px;
+  background: #101319;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.theme-switch select:focus {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 720px) {
+  .theme-switch-label {
+    display: none;
+  }
+}
+/* ===== Cobra coverage: every hardcoded Dracula value in the base CSS ===== */
+html[data-theme="dracula"] h2,
+html[data-theme="dracula"] .card-head h2,
+html[data-theme="dracula"] .settings-card h2 {
+  color: #cbd5e1;
+}
+
+html[data-theme="dracula"] .brand-primary,
+html[data-theme="dracula"] .login-brand .brand-primary {
+  color: #a5b4fc;
+}
+
+html[data-theme="dracula"] .topbar nav a.active,
+html[data-theme="dracula"] .topbar nav a:hover {
+  background: #101319;
+  color: var(--text);
+}
+
+html[data-theme="dracula"] .kpi::before {
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, .9), transparent);
+}
+
+html[data-theme="dracula"] .fill {
+  background: linear-gradient(90deg, #4f46e5, #6366f1);
+}
+
+html[data-theme="dracula"] .fill.alt {
+  background: linear-gradient(90deg, #6d28d9, #a78bfa);
+}
+
+html[data-theme="dracula"] .pw-toggle {
+  color: var(--accent-2);
+}
+
+html[data-theme="dracula"] .pw-toggle:hover {
+  background: rgba(99, 102, 241, .12);
+  color: var(--text);
+}
+
+html[data-theme="dracula"] .chip {
+  background: rgba(99, 102, 241, .12);
+  border-color: rgba(99, 102, 241, .4);
+  color: var(--text);
+}
+
+html[data-theme="dracula"] .chip.deny {
+  background: rgba(255, 107, 107, .12);
+  border-color: rgba(255, 107, 107, .4);
+}
+
+html[data-theme="dracula"] .note-card:hover {
+  border-color: rgba(99, 102, 241, .55);
+}
+
+html[data-theme="dracula"] .avatar {
+  background: #1b2230;
+}
+
+html[data-theme="dracula"] .avatar-fallback {
+  background: linear-gradient(145deg, #312e81, #1e1b4b);
+  border-color: #4338ca;
+}
+
+html[data-theme="dracula"] .ascii-art,
+html[data-theme="dracula"] .preview-box,
+html[data-theme="dracula"] .code-box,
+html[data-theme="dracula"] .secret-box {
+  background: #080a0e;
+  color: #dbeafe;
+}
+
+html[data-theme="dracula"] .recovery-codes code,
+html[data-theme="dracula"] .avatar-preview {
+  background: #0b0d12;
+}
+
+html[data-theme="dracula"] .avatar-preview {
+  background: #080a0e;
+}
+
+html[data-theme="dracula"] .lang-trigger,
+html[data-theme="dracula"] .profile-trigger {
+  background: #0b0d12;
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+html[data-theme="dracula"] .lang-trigger:hover,
+html[data-theme="dracula"] .profile-trigger:hover,
+html[data-theme="dracula"] .lang-trigger[aria-expanded="true"],
+html[data-theme="dracula"] .profile-trigger[aria-expanded="true"] {
+  color: var(--text);
+  border-color: #3a4150;
+}
+
+html[data-theme="dracula"] .lang-dropdown,
+html[data-theme="dracula"] .profile-dropdown {
+  background: #0b0d12;
+}
+
+html[data-theme="dracula"] .lang-dropdown a:hover,
+html[data-theme="dracula"] .profile-dropdown > a:hover {
+  background: #101319;
+}
+
+html[data-theme="dracula"] .dropdown-logout:hover {
+  background: rgba(255, 107, 107, .1);
+}
+
+html[data-theme="dracula"] .profile-stat {
+  background: #0b0d12;
+}
+
+html[data-theme="dracula"] .proxy-kpi,
+html[data-theme="dracula"] .proxy-form select,
+html[data-theme="dracula"] .instance-form select {
+  background: #0b0d12;
+}
+
+html[data-theme="dracula"] .kv,
+html[data-theme="dracula"] .webhook-row {
+  border-bottom-color: rgba(31, 36, 48, .85);
+}
+
+html[data-theme="dracula"] .status-pill.warn {
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, .35);
+  background: rgba(252, 211, 77, .08);
+}
+
+html[data-theme="dracula"] .tbl,
+html[data-theme="dracula"] .tbl th,
+html[data-theme="dracula"] .tbl td {
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+html[data-theme="dracula"] .tbl td {
+  border-bottom-color: rgba(31, 36, 48, .78);
+}
+
+html[data-theme="dracula"] .host {
+  color: #c7d2fe;
+}
+
+html[data-theme="dracula"] .path {
+  color: var(--muted);
+}
+
+html[data-theme="dracula"] .pill {
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, .12);
+  border-color: rgba(99, 102, 241, .35);
+}
+
+html[data-theme="dracula"] .icon-btn {
+  color: var(--muted);
+}
+
+html[data-theme="dracula"] .icon-btn:hover {
+  color: var(--accent-2);
+  border-color: rgba(99, 102, 241, .5);
+}
+
+html[data-theme="dracula"] .code,
+html[data-theme="dracula"] pre.dom {
+  background: #080a0e;
+  color: #dbeafe;
+}
+
+html[data-theme="dracula"] input,
+html[data-theme="dracula"] textarea,
+html[data-theme="dracula"] select {
+  background: var(--card-2);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+html[data-theme="dracula"] .proxy-form textarea {
+  color: var(--text);
+}
+
+html[data-theme="dracula"] .subsection,
+html[data-theme="dracula"] .lbl,
+html[data-theme="dracula"] .kpi-label,
+html[data-theme="dracula"] .kpi-foot,
+html[data-theme="dracula"] .muted,
+html[data-theme="dracula"] .small {
+  color: var(--muted);
+}
+
+html[data-theme="dracula"] .stat .num,
+html[data-theme="dracula"] .num,
+html[data-theme="dracula"] .profile-stat strong {
+  color: var(--text);
+}
+
+html[data-theme="dracula"] .profile-stat span {
+  color: var(--muted);
+}
+
+html[data-theme="dracula"] .note-title,
+html[data-theme="dracula"] .note-card-title,
+html[data-theme="dracula"] .note-preview,
+html[data-theme="dracula"] .note-meta {
+  color: var(--text);
+}
+
+html[data-theme="dracula"] .note-preview,
+html[data-theme="dracula"] .note-meta {
+  color: var(--muted);
+}
+
+/* ===== Racoon theme tokens (brand cyan palette from :root) ===== */
+html[data-theme="racoon"] {
+  --bg: #0f1115;
+  --card: #161a21;
+  --card-2: #1b1f27;
+  --line: #262b34;
+  --text: #e6e8ec;
+  --muted: #8b93a1;
+  --accent: #58c4dd;
+  --accent-2: #3f9fbf;
+  --on-accent: #08131a;
+  --err: #ff6b6b;
+  --ok: #83c167;
+}
+html[data-theme="racoon"] body {
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+/* ===== Racoon flows-page tokens: the full UI must follow the dashboard theme ===== */
+html[data-theme="racoon"] .flows-shell {
+  --flows-bg: #0f1115;
+  --flows-panel: #161a21;
+  --flows-panel-2: #1b1f27;
+  --flows-line: #262b34;
+  --flows-line-2: #3a4150;
+  --flows-text: #e6e8ec;
+  --flows-muted: #8b93a1;
+  --flows-faint: #6b7280;
+  --flows-accent: #58c4dd;
+  --flows-accent-2: #a5f3fc;
+  --flows-green: #83c167;
+  --flows-green-soft: #10210f;
+  --flows-red: #ff6b6b;
+  --flows-red-soft: #2a1212;
+  --flows-amber: #e7af42;
+  --flows-amber-soft: #3a2a10;
+}
+
+html[data-theme="racoon"] .flows-pill.ok,
+html[data-theme="racoon"] .flows-badge.ok {
+  color: var(--flows-green);
+  border-color: #275c2b;
+  background: #10210f;
+}
+
+html[data-theme="racoon"] .flows-pill.err,
+html[data-theme="racoon"] .flows-badge.err {
+  color: var(--flows-red);
+  border-color: #7f1d1d;
+  background: #2a1212;
+}
+
+html[data-theme="racoon"] .flows-btn:not(.ghost) {
+  background: #1b1f27;
+  color: #e6e8ec;
+}
+
+html[data-theme="racoon"] .flows-instance-form select,
+html[data-theme="racoon"] .flows-filters select,
+html[data-theme="racoon"] .flows-filters input[type="search"] {
+  background: #101319;
+  color: var(--flows-text);
+}
+
+/* ===== Dracula flows-page surfaces (proxy-flow.css has hard Cobrapy values) ===== */
+html[data-theme="racoon"] .flows-table td {
+  border-bottom-color: #262b34;
+}
+
+html[data-theme="racoon"] .flows-table tbody tr:hover {
+  background: #1b1f27;
+}
+
+html[data-theme="racoon"] .flows-table-compact td {
+  border-bottom-color: #262b34;
+}
+
+html[data-theme="racoon"] .flows-hvalue {
+  color: #e6e8ec;
+}
+
+html[data-theme="racoon"] .flows-target-text code,
+html[data-theme="racoon"] .flows-detail-head h1 code,
+html[data-theme="racoon"] .flows-meta-grid code,
+html[data-theme="racoon"] .flows-rule-card summary code {
+  color: #a5f3fc;
+}
+
+html[data-theme="racoon"] .flows-code,
+html[data-theme="racoon"] .flows-code-inline {
+  background: #0b0f14;
+  color: #e6e8ec;
+}
+
+html[data-theme="racoon"] .flows-code-inline {
+  color: #a5f3fc;
+}
+
+html[data-theme="racoon"] .flows-badge {
+  background: #10212a;
+  color: #a5f3fc;
+}
+
+html[data-theme="racoon"] .flows-method.get {
+  background: #10210f;
+  color: #83c167;
+}
+
+html[data-theme="racoon"] .flows-method.post {
+  background: #101a2e;
+  color: #a5f3fc;
+}
+
+html[data-theme="racoon"] .flows-method.put {
+  background: #241b3d;
+  color: #d8b4fe;
+}
+
+html[data-theme="racoon"] .flows-method.patch {
+  background: #3a2a10;
+  color: #e7af42;
+}
+
+html[data-theme="racoon"] .flows-method.delete {
+  background: #2a1212;
+  color: #ff6b6b;
+}
+
+html[data-theme="racoon"] .flows-rule-kind.mock {
+  background: #10212a;
+  color: #a5f3fc;
+}
+
+html[data-theme="racoon"] .flows-rule-kind.block {
+  background: #2a1212;
+  color: #ff6b6b;
+}
+
+/* ===== Ares: war-god — crimson and bronze ===== */
+html[data-theme="ares"] {
+  --bg: #0a0605;
+  --card: #140c09;
+  --card-2: #1b100c;
+  --line: #3b241b;
+  --text: #f6e9db;
+  --muted: #bd9f86;
+  --accent: #d14b3f;
+  --accent-2: #e7b36a;
+  --on-accent: #fff8f2;
+  --err: #ff8a7a;
+  --ok: #d9b36a;
+  --bronze: #b08d57;
+  --bronze-2: #e0a458;
+  --crimson: #b3202c;
+}
+
+html[data-theme="ares"] body {
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 82% -12%, rgba(209, 75, 63, .18), transparent 62%),
+    radial-gradient(900px 540px at 4% 108%, rgba(176, 141, 87, .14), transparent 64%),
+    repeating-linear-gradient(90deg, rgba(176, 141, 87, .035) 0 1px, transparent 1px 140px);
+  color: var(--text);
+}
+
+html[data-theme="ares"] a {
+  color: var(--accent-2);
+}
+
+html[data-theme="ares"] .topbar {
+  background: linear-gradient(90deg, rgba(10, 6, 5, .97), rgba(24, 14, 10, .92));
+  border-bottom-color: #4a2d20;
+  box-shadow: 0 1px 0 rgba(224, 164, 88, .12);
+}
+
+html[data-theme="ares"] .brand-primary,
+html[data-theme="ares"] .login-brand .brand-primary {
+  color: #e7b36a;
+}
+
+html[data-theme="ares"] .card,
+html[data-theme="ares"] .note-card,
+html[data-theme="ares"] .profile-stat,
+html[data-theme="ares"] .proxy-kpi {
+  background: linear-gradient(180deg, #1c110c, #140c09);
+  border-color: #3b241b;
+}
+
+html[data-theme="ares"] .note-card:hover {
+  border-color: rgba(224, 164, 88, .55);
+}
+
+html[data-theme="ares"] .btn {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+html[data-theme="ares"] .btn:hover {
+  filter: brightness(1.08);
+}
+
+html[data-theme="ares"] .btn.ghost {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+
+html[data-theme="ares"] .btn.ghost:hover {
+  background: var(--card-2);
+  border-color: transparent;
+}
+
+html[data-theme="ares"] .btn.danger {
+  background: #7a171c;
+  border-color: #9b1f26;
+}
+
+html[data-theme="ares"] input,
+html[data-theme="ares"] textarea,
+html[data-theme="ares"] select {
+  background: var(--card-2);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+html[data-theme="ares"] input:focus,
+html[data-theme="ares"] textarea:focus,
+html[data-theme="ares"] select:focus {
+  border-color: var(--accent-2);
+  outline: 1px solid rgba(209, 75, 63, .55);
+  box-shadow: 0 0 0 1px rgba(209, 75, 63, .22);
+}
+
+html[data-theme="ares"] .code,
+html[data-theme="ares"] pre.dom,
+html[data-theme="ares"] .ascii-art,
+html[data-theme="ares"] .preview-box,
+html[data-theme="ares"] .secret-box,
+html[data-theme="ares"] .code-box {
+  background: #0b0705;
+  color: #f1dfc9;
+  border-color: #3b241b;
+}
+
+html[data-theme="ares"] .tbl th {
+  color: var(--muted);
+  border-bottom-color: #3b241b;
+}
+
+html[data-theme="ares"] .tbl td {
+  border-bottom-color: rgba(59, 36, 27, .78);
+}
+
+html[data-theme="ares"] .tbl tbody tr:hover {
+  background: rgba(224, 164, 88, .06);
+}
+
+html[data-theme="ares"] .host {
+  color: #f0c9a0;
+}
+
+html[data-theme="ares"] .path {
+  color: var(--muted);
+}
+
+html[data-theme="ares"] .pill {
+  color: #f0c9a0;
+  background: rgba(176, 141, 87, .14);
+  border-color: rgba(176, 141, 87, .4);
+}
+
+html[data-theme="ares"] .chip {
+  background: rgba(209, 75, 63, .14);
+  border-color: rgba(209, 75, 63, .4);
+  color: var(--text);
+}
+
+html[data-theme="ares"] .chip.deny {
+  background: rgba(255, 122, 106, .12);
+  border-color: rgba(255, 122, 106, .4);
+}
+
+html[data-theme="ares"] .kpi::before {
+  background: linear-gradient(90deg, transparent, rgba(224, 164, 88, .9), transparent);
+}
+
+html[data-theme="ares"] .fill {
+  background: linear-gradient(90deg, #a31f29, #d14b3f);
+}
+
+html[data-theme="ares"] .fill.alt {
+  background: linear-gradient(90deg, #7a5a35, #c99a5b);
+}
+
+html[data-theme="ares"] .hour-bar i {
+  background: linear-gradient(180deg, rgba(209, 75, 63, .95), rgba(176, 141, 87, .25));
+}
+
+html[data-theme="ares"] .avatar-fallback {
+  background: linear-gradient(145deg, #6b1f24, #3a2417);
+  border-color: #8a5a35;
+}
+
+html[data-theme="ares"] .theme-switch select {
+  background: #120b08;
+  color: var(--text);
+  border-color: #3b241b;
+}
+
+html[data-theme="ares"] .lang-trigger,
+html[data-theme="ares"] .profile-trigger {
+  background: #120b08;
+  color: var(--muted);
+  border-color: #3b241b;
+}
+
+html[data-theme="ares"] .lang-dropdown,
+html[data-theme="ares"] .profile-dropdown {
+  background: #140c09;
+  border-color: #3b241b;
+}
+
+html[data-theme="ares"] .lang-dropdown a:hover,
+html[data-theme="ares"] .profile-dropdown > a:hover {
+  background: #1c110c;
+}
+
+html[data-theme="ares"] .dropdown-logout:hover {
+  background: rgba(255, 122, 106, .12);
+}
+
+html[data-theme="ares"] .subsection,
+html[data-theme="ares"] .lbl,
+html[data-theme="ares"] .kpi-label,
+html[data-theme="ares"] .kpi-foot,
+html[data-theme="ares"] .muted,
+html[data-theme="ares"] .small {
+  color: var(--muted);
+}
+
+html[data-theme="ares"] .stat .num,
+html[data-theme="ares"] .num,
+html[data-theme="ares"] .profile-stat strong {
+  color: var(--text);
+}
+
+html[data-theme="ares"] .profile-stat span {
+  color: var(--muted);
+}
+
+html[data-theme="ares"] .note-title,
+html[data-theme="ares"] .note-card-title,
+html[data-theme="ares"] .note-preview,
+html[data-theme="ares"] .note-meta {
+  color: var(--text);
+}
+
+html[data-theme="ares"] .note-preview,
+html[data-theme="ares"] .note-meta {
+  color: var(--muted);
+}
+
+html[data-theme="ares"] .flows-shell {
+  --flows-bg: #0a0605;
+  --flows-panel: #140c09;
+  --flows-panel-2: #1b100c;
+  --flows-line: #3b241b;
+  --flows-line-2: #5a3a26;
+  --flows-text: #f6e9db;
+  --flows-muted: #bd9f86;
+  --flows-faint: #8a6f58;
+  --flows-accent: #d14b3f;
+  --flows-accent-2: #e7b36a;
+  --flows-green: #d9b36a;
+  --flows-green-soft: #241a0d;
+  --flows-red: #ff8a7a;
+  --flows-red-soft: #2a100d;
+  --flows-amber: #e7b36a;
+  --flows-amber-soft: #33220f;
+}
+
+html[data-theme="ares"] .flows-pill.ok,
+html[data-theme="ares"] .flows-badge.ok {
+  color: var(--flows-green);
+  border-color: #6b4a26;
+  background: var(--flows-green-soft);
+}
+
+html[data-theme="ares"] .flows-pill.err,
+html[data-theme="ares"] .flows-badge.err {
+  color: var(--flows-red);
+  border-color: #7a2a20;
+  background: var(--flows-red-soft);
+}
+
+html[data-theme="ares"] .flows-btn:not(.ghost) {
+  background: linear-gradient(180deg, #b33a30, #7a1f26);
+  color: #fff8f2;
+}
+
+html[data-theme="ares"] .flows-instance-form select,
+html[data-theme="ares"] .flows-filters select,
+html[data-theme="ares"] .flows-filters input[type="search"] {
+  background: #120b08;
+  color: var(--flows-text);
+  border-color: #3b241b;
+}
+
+html[data-theme="ares"] .flows-table td {
+  border-bottom-color: #3b241b;
+}
+
+html[data-theme="ares"] .flows-table tbody tr:hover {
+  background: rgba(224, 164, 88, .06);
+}
+
+html[data-theme="ares"] .flows-table-compact td {
+  border-bottom-color: #3b241b;
+}
+
+html[data-theme="ares"] .flows-hvalue {
+  color: var(--flows-text);
+}
+
+html[data-theme="ares"] .flows-target-text code,
+html[data-theme="ares"] .flows-detail-head h1 code,
+html[data-theme="ares"] .flows-meta-grid code,
+html[data-theme="ares"] .flows-rule-card summary code {
+  color: var(--flows-accent-2);
+}
+
+html[data-theme="ares"] .flows-code,
+html[data-theme="ares"] .flows-code-inline {
+  background: #0b0705;
+  color: var(--flows-text);
+}
+
+html[data-theme="ares"] .flows-code-inline {
+  color: var(--flows-accent-2);
+}
+
+html[data-theme="ares"] .flows-badge {
+  background: rgba(176, 141, 87, .14);
+  color: var(--flows-accent-2);
+}
+
+html[data-theme="ares"] .flows-method.get {
+  background: var(--flows-green-soft);
+  color: var(--flows-green);
+}
+
+html[data-theme="ares"] .flows-method.post {
+  background: rgba(209, 75, 63, .14);
+  color: var(--flows-accent-2);
+}
+
+html[data-theme="ares"] .flows-method.put {
+  background: #241b2e;
+  color: #d8b4fe;
+}
+
+html[data-theme="ares"] .flows-method.patch {
+  background: var(--flows-amber-soft);
+  color: var(--flows-amber);
+}
+
+html[data-theme="ares"] .flows-method.delete {
+  background: var(--flows-red-soft);
+  color: var(--flows-red);
+}
+
+html[data-theme="ares"] .flows-rule-kind.mock {
+  background: rgba(176, 141, 87, .14);
+  color: var(--flows-accent-2);
+}
+
+html[data-theme="ares"] .flows-rule-kind.block {
+  background: var(--flows-red-soft);
+  color: var(--flows-red);
+}
+
+/* ===== ezXSS.ui: fallback palette before/after the ezXSS stylesheet ===== */
+html[data-theme="ezXSS.ui"] {
+  --bg: #23284b;
+  --card: #2b3157;
+  --card-2: #343a60;
+  --line: #4a5080;
+  --text: #ffffff;
+  --muted: #c4c8e0;
+  --accent: #3d7fd6;
+  --accent-2: #5591e0;
+  --on-accent: #ffffff;
+  --err: #f98f87;
+  --ok: #31b131;
+}
+
+/* Flows (skyProxy) memakai palet --flows-* sendiri; petakan ke variabel
+   tema ini agar tidak terjebak palet dracula hitam di tema ezXSS.ui. */
+html[data-theme="ezXSS.ui"] .flows-shell {
+  --flows-bg: var(--bg);
+  --flows-panel: var(--card);
+  --flows-panel-2: var(--card-2);
+  --flows-line: var(--line);
+  --flows-line-2: color-mix(in srgb, var(--line) 65%, var(--text));
+  --flows-text: var(--text);
+  --flows-muted: var(--muted);
+  --flows-faint: color-mix(in srgb, var(--muted) 75%, var(--bg));
+  --flows-accent: var(--accent);
+  --flows-accent-2: var(--accent-2);
+  --flows-green: var(--ok);
+  --flows-green-soft: color-mix(in srgb, var(--ok) 16%, var(--bg));
+  --flows-red: var(--err);
+  --flows-red-soft: color-mix(in srgb, var(--err) 16%, var(--bg));
+  --flows-amber: #fde68a;
+  --flows-amber-soft: color-mix(in srgb, #fde68a 18%, var(--bg));
+}
+
+html[data-theme="ezXSS.ui"] body {
+  background:
+    radial-gradient(1100px 620px at 78% -12%, rgba(61, 127, 214, .18), transparent 62%),
+    radial-gradient(900px 520px at 8% 110%, rgba(138, 106, 211, .16), transparent 60%),
+    #23284b;
+  color: var(--text);
+}
