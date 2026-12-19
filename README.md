@@ -1,7 +1,7 @@
 # racoon⁵
 
 <p align="center">
-  <img src="app/assets/racoon-header.png" alt="Logo racoon⁵" width="1000">
+  <img src="app/assets/racoon-header-hero.png" alt="Logo racoon⁵" width="1000">
 </p>
 
 <p align="center">
