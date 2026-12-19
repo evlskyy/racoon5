@@ -1,5 +1,14 @@
 # racoon⁵
 
+<p align="center">
+  <img src="app/assets/racoon-header.png" alt="Logo racoon⁵" width="1000">
+</p>
+
+<p align="center">
+  <strong>Blind XSS, collector, WAF, Lab, dan skyX — semuanya self-hosted.</strong><br>
+  Dashboard tidak dipublikasikan lewat tunnel; data tetap lokal.
+</p>
+
 racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan di mesin kamu: aplikasi, collector, proxy, dan dashboard. Laporan, sesi, dan screenshot disimpan di mesin itu. Kalau dipakai lewat Cloudflare Tunnel, tunnel hanya meneruskan request ke origin kamu; dashboard tidak ikut rute publik. Setiap instalasi milik penggunanya sendiri: lokalhost, tunnel Cloudflare, username, sandi, dan domain selalu milikmu, bukan milik racoon. Tunnel dan domain racoon bersifat privat dan tidak dipakai publik.
 
 ## Fitur utama
