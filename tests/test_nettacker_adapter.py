@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-WORKER = Path(__file__).resolve().parents[1] / "skyx_worker.py"
+WORKER = Path(__file__).resolve().parents[1] / "skyx-engine" / "skyx_worker.py"
 ROOT = WORKER.parent
 sys.path.insert(0, str(ROOT))
 
@@ -73,6 +73,27 @@ class NettackerAdapterTest(unittest.TestCase):
         self.fake = self.base / "bin" / "nettacker"
         self.fake.write_text(FAKE)
         self.fake.chmod(0o755)
+        # Scope policy lab eksplisit: target loopback/privat hanya boleh lewat
+        # opt-in policy, sesuai perilaku worker yang di-hardening.
+        policy = {
+            "version": 1,
+            "authorization": {"reference": "test-scope", "owner": "test-owner", "expires_at": ""},
+            "targets": {
+                "mode": "allowlist",
+                "domains": ["example.com", "localhost"],
+                "ip_cidrs": ["127.0.0.0/8", "192.168.0.0/24"],
+                "allow_subdomains": True,
+            },
+            "tools": {"mode": "allowlist", "allow": ["nettacker"], "deny": []},
+            "actions": {"mode": "allowlist", "allow": ["command_run"], "deny": []},
+            "limits": {"max_requests": 100, "max_runtime_sec": 300, "max_parallel": 1},
+            "approval": {"required": [], "mode": "human"},
+            "audit": {"path": str(self.base / "audit.jsonl")},
+        }
+        (self.base / "scope.json").write_text(json.dumps(policy))
+        (self.base / "settings.json").write_text(
+            json.dumps({"scope_policy": str(self.base / "scope.json")})
+        )
 
     def tearDown(self):
         self.tmp.cleanup()

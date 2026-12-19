@@ -34,22 +34,31 @@ cleanup() {
 trap cleanup EXIT
 
 log "RESTORE DRILL start: $SRC"
-mkdir -p "$STAGE/app" "$STAGE/racoon-data"
+mkdir -p "$STAGE/racoon-data"
 
 # Current app code + restored data/config. The restored config.php keeps its
 # relative DATA_DIR, so it points at the temp data dir, not production.
-tar -cf - -C "$ROOT" . | tar -xf - -C "$STAGE/app"
+# .env, the repo's own data dir and git metadata are not needed by the drill
+# and would otherwise be served unauthenticated by the temporary web server.
+tar -cf - -C "$ROOT" \
+    --exclude='./.git' --exclude='./.env' --exclude='./.env.*' \
+    --exclude='./racoon-data' --exclude='./_quarantine' \
+    --exclude='*.local.json' --exclude='*.sqlite3' \
+    --exclude='./.agents' --exclude='./.claude' --exclude='__pycache__' \
+    . | tar -xf - -C "$STAGE"
 cp -a "$SRC/data/." "$STAGE/racoon-data/"
 if [ -f "$SRC/config/config.php" ]; then
     cp "$SRC/config/config.php" "$STAGE/app/config.php"
 else
-    cp "$ROOT/config.php" "$STAGE/app/config.php"
+    cp "$ROOT/app/config.php" "$STAGE/app/config.php"
 fi
 chmod 700 "$STAGE/racoon-data"
 find "$STAGE/racoon-data" -maxdepth 1 -name '*.json' -exec chmod 600 {} + 2>/dev/null || true
 
 DRILL_USER="drill$(date +%s)"
-printf 'DrillPass123\n' | php "$STAGE/app/bin/init.php" "$DRILL_USER" >/dev/null \
+# Sandi acak per run, tidak pernah masuk argv (hanya stdin init.php/env python).
+DRILL_PASS="$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')"
+printf '%s\n' "$DRILL_PASS" | php "$STAGE/bin/init.php" "$DRILL_USER" >/dev/null \
     || fail "tidak bisa membuat user uji"
 
 PORT="${PORT:-}"
@@ -83,14 +92,16 @@ if [ "$READY" != 1 ]; then
     fail "server uji tidak menyala"
 fi
 
-if ! python3 - "$PORT" "$DRILL_USER" "$STAGE/after.html" <<'PY'
+if ! DRILL_PASS="$DRILL_PASS" python3 - "$PORT" "$DRILL_USER" "$STAGE/after.html" <<'PY'
 import http.cookiejar
+import os
 import re
 import sys
 import urllib.parse
 import urllib.request
 
 port, user, out = sys.argv[1], sys.argv[2], sys.argv[3]
+password = os.environ["DRILL_PASS"]
 base = f"http://127.0.0.1:{port}"
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -101,7 +112,7 @@ if not match:
     sys.exit(2)
 data = urllib.parse.urlencode({
     "username": user,
-    "password": "DrillPass123",
+    "password": password,
     "csrf": match.group(1),
 }).encode()
 req = urllib.request.Request(base + "/login.php", data=data, method="POST")
@@ -115,6 +126,11 @@ PY
 then
     fail "login uji gagal"
 fi
+
+# Login check selesai: matikan server uji sebelum pemeriksaan berikutnya.
+kill "$SERVER_PID" 2>/dev/null || true
+wait "$SERVER_PID" 2>/dev/null || true
+SERVER_PID=""
 
 python3 - "$STAGE/racoon-data/users.json" "$DRILL_USER" <<'PY' || fail "user uji tidak ada di users.json"
 import json

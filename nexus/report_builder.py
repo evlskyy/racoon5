@@ -3,6 +3,7 @@
 import argparse
 import html
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -78,14 +79,24 @@ def normalize(item, index):
     }
 
 
+def inline_code(value: str) -> str:
+    """Code span Markdown yang aman walau isinya mengandung backtick."""
+    value = str(value)
+    longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if value.startswith("`") or value.endswith("`") else ""
+    return f"{fence}{pad}{value}{pad}{fence}"
+
+
 def markdown(title, severity, affected, findings, author, program):
+    esc = html.escape
     lines = [
-        f"# {title}",
+        f"# {esc(str(title))}",
         "",
-        f"- **Severity:** {severity}",
-        f"- **Affected:** {affected}",
-        f"- **Program:** {program or '-'}",
-        f"- **Author:** {author or '-'}",
+        f"- **Severity:** {esc(str(severity))}",
+        f"- **Affected:** {esc(str(affected))}",
+        f"- **Program:** {esc(str(program or '-'))}",
+        f"- **Author:** {esc(str(author or '-'))}",
         f"- **Generated:** {now()}",
         "",
         "> Scope/Authorization: only test systems you are authorized to test. Keep evidence within the program's rules.",
@@ -99,20 +110,20 @@ def markdown(title, severity, affected, findings, author, program):
     ]
     for index, item in enumerate(findings, 1):
         lines.extend([
-            f"### {index}. {item['title']}",
+            f"### {index}. {esc(str(item['title']))}",
             "",
-            f"- **Severity:** {item['severity']}",
-            f"- **URL:** {item['url']}",
-            f"- **Parameter:** {item['param']}",
-            f"- **Payload:** `{item['payload']}`",
+            f"- **Severity:** {esc(str(item['severity']))}",
+            f"- **URL:** {esc(str(item['url']))}",
+            f"- **Parameter:** {esc(str(item['param']))}",
+            f"- **Payload:** {inline_code(item['payload'])}",
             "",
-            f"**Detail:** {item['detail']}",
+            f"**Detail:** {esc(str(item['detail']))}",
             "",
-            f"**Evidence:** {item['evidence']}",
+            f"**Evidence:** {esc(str(item['evidence']))}",
             "",
-            f"**Impact:** {item['impact']}",
+            f"**Impact:** {esc(str(item['impact']))}",
             "",
-            f"**Remediation:** {item['remediation']}",
+            f"**Remediation:** {esc(str(item['remediation']))}",
             "",
         ])
     lines.extend([

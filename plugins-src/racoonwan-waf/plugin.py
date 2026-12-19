@@ -11,13 +11,14 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import posixpath
 import re
 import sqlite3
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote_plus
+from urllib.parse import unquote, unquote_plus
 
 from runtime import PluginBase
 
@@ -35,6 +36,43 @@ RULES: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 DEFAULT_EXCLUDE = [r"^/p\.php", r"^/beacon\.php", r"^/__sky/", r"^/assets/", r"^/favicon"]
+
+# Upper bound for the per-client rate-limit buckets kept in memory.
+RATE_BUCKETS_MAX = 4096
+
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_ENCODED_SEPARATOR_RE = re.compile(r"%2f|%5c", re.I)
+
+
+def _log_value(value: Any) -> str:
+    """Escape control bytes so log lines cannot inject terminal sequences."""
+    return _CONTROL_RE.sub(lambda m: "\\x%02x" % ord(m.group()), str(value))
+
+
+def _parse_ip(value: str) -> Any:
+    try:
+        return ipaddress.ip_address(str(value).strip())
+    except ValueError:
+        return None
+
+
+def _canonical_path(path: str) -> str | None:
+    """Return the path the origin will act on, or None when it is ambiguous."""
+    if _CONTROL_RE.search(path) or _ENCODED_SEPARATOR_RE.search(path):
+        return None
+    try:
+        decoded = unquote(path, errors="strict")
+    except UnicodeDecodeError:
+        return None
+    if _CONTROL_RE.search(decoded) or "\\" in decoded:
+        return None
+    trailing = decoded.endswith("/")
+    normalized = posixpath.normpath(decoded or "/")
+    if not normalized.startswith("/"):
+        normalized = "/" + normalized
+    if trailing and normalized != "/" and not normalized.endswith("/"):
+        normalized += "/"
+    return normalized
 
 
 def _header_value(headers: Any, name: str) -> str:
@@ -87,7 +125,7 @@ class RacoonwanWaf(PluginBase):
         except Exception:
             self._manifest_path = None
         self._manifest_mtime_seen = self._manifest_mtime()
-        self._hits: dict[str, deque[float]] = {}
+        self._hits: OrderedDict[str, deque[float]] = OrderedDict()
         self._db = None
         try:
             context.data_dir.mkdir(parents=True, exist_ok=True)
@@ -116,10 +154,13 @@ class RacoonwanWaf(PluginBase):
                   allowed: bool, reason: str, status: int) -> dict[str, Any]:
         if allowed:
             self._remember(ip, host, path, "allow", reason)
-            self.logger.debug("waf allow %s %s (%s)", host, path, reason)
+            self.logger.debug("waf allow %s %s (%s)", _log_value(host), _log_value(path), reason)
             data["racoonwan_waf"] = {"decision": "allow", "reason": reason, "mode": self.mode}
             return data
-        self.logger.warning("waf block %s %s ip=%s (%s)", host, path, ip, reason)
+        self.logger.warning(
+            "waf block %s %s ip=%s (%s)",
+            _log_value(host), _log_value(path), _log_value(ip), reason,
+        )
         if self.mode == "log":
             self._remember(ip, host, path, "would_block", reason)
             data["racoonwan_waf"] = {"decision": "would_block", "reason": reason, "mode": self.mode}
@@ -175,11 +216,23 @@ class RacoonwanWaf(PluginBase):
             pass
 
     def _client_ip(self, data: dict[str, Any]) -> str:
-        for name in ("cf-connecting-ip", "x-forwarded-for"):
-            value = _header_value(data.get("headers"), name).strip()
-            if value:
-                return value.split(",")[0].strip()
-        return str(data.get("remote_addr") or "unknown")
+        peer = str(data.get("remote_addr") or "").strip()
+        addr = _parse_ip(peer.split("%")[0])
+        # Forwarding headers are only trusted when the connection comes from
+        # the local edge (the tunnel / docker gateway): a direct remote client
+        # must not be able to choose its allow/deny/rate-limit identity.
+        if addr is None or not (addr.is_loopback or addr.is_private):
+            return peer or "unknown"
+        cf = _header_value(data.get("headers"), "cf-connecting-ip").strip()
+        if _parse_ip(cf) is not None:
+            return cf
+        xff = _header_value(data.get("headers"), "x-forwarded-for")
+        if xff:
+            # The edge appends the real client address last.
+            last = xff.split(",")[-1].strip()
+            if _parse_ip(last) is not None:
+                return last
+        return peer or "unknown"
 
     def _ip_in(self, ip: str, nets: list) -> bool:
         try:
@@ -200,10 +253,14 @@ class RacoonwanWaf(PluginBase):
         host = str(data.get("host") or "")
         ip = self._client_ip(data)
         host_l = host.split(":")[0].lower()
+        canonical = _canonical_path(path)
 
-        for pattern in self._exclude:
-            if pattern.search(path):
-                return data
+        # Match exclusions against the path the origin will resolve, not the
+        # raw request target: /assets/../login.php must not skip inspection.
+        if canonical is not None:
+            for pattern in self._exclude:
+                if pattern.search(canonical):
+                    return data
 
         self._maybe_reload_lists()
 
@@ -215,15 +272,23 @@ class RacoonwanWaf(PluginBase):
             return self._decision(data, ip, host, path, False, "host_blocked", self.block_status)
 
         now = time.time()
-        hits = self._hits.setdefault(ip, deque())
-        while hits and hits[0] <= now - self.rate_window:
-            hits.popleft()
+        hits = self._hits.get(ip)
+        if hits is None:
+            hits = self._hits[ip] = deque()
+        else:
+            self._hits.move_to_end(ip)
+            while hits and hits[0] <= now - self.rate_window:
+                hits.popleft()
         hits.append(now)
+        while len(self._hits) > RATE_BUCKETS_MAX:
+            self._hits.popitem(last=False)
         if len(hits) > self.rate_max:
             return self._decision(data, ip, host, path, False, "rate_limit", 429)
 
         ua = _header_value(data.get("headers"), "user-agent")
         haystack = unquote_plus(f"{path}?{data.get('query') or ''}\n{ua}\n{data.get('body_text') or ''}")
+        if canonical is not None and canonical != path:
+            haystack += "\n" + canonical
         haystack += "\n" + unquote_plus(haystack)
         for name, rx in RULES:
             if rx.search(haystack):

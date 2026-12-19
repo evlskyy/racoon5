@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "skyx-engine"))
 os.environ["SKYX_DATA"] = tempfile.mkdtemp(prefix="skyx-worker-")
 
 import skyx_worker  # noqa: E402

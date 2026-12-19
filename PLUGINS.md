@@ -1,4 +1,4 @@
-# Plugins — racoon⁵ clone
+# Plugins — racoon⁵
 
 Plugin code lives outside the PHP docroot (default:
 `/var/lib/racoon/plugins`). PHP only reads manifests and the tiny
@@ -97,7 +97,7 @@ permissions, hooks, errors, and the last 120 log lines. Enable/disable writes
 Persistent relay:
 
 ```bash
-python3 skyProxy.py serve \
+python3 proxy/skyProxy.py serve \
   --cert cert.pem --key key.pem \
   --plugins --plugin-dir /var/lib/racoon/plugins
 ```
@@ -113,8 +113,8 @@ Lab proxy (config file):
 }
 ```
 
-`skyProxy.py` calls `skyproxy.request.before` before every proxied request and
-adds `X-SkyProxy-Plugin` when a plugin blocks. `skyproxy_lab.py` does the same
+`proxy/skyProxy.py` calls `skyproxy.request.before` before every proxied request and
+adds `X-SkyProxy-Plugin` when a plugin blocks. `proxy/skyproxy_lab.py` does the same
 and records `plugin_blocked` events when an audit log is enabled.
 
 Useful hardening flags on `serve`:

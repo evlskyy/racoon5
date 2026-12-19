@@ -1,18 +1,25 @@
 # racoon⁵ — Image Apache + PHP untuk origin dashboard/collector.
-# Porting ssl/ezXSS#156 (generate ssl certificate + configure apache in Docker),
+# Porting #156 dari proyek asal (generate ssl certificate + configure apache in Docker),
 # diadaptasi: certbot jalan di entrypoint (bukan build), domain dari build
 # arg/env, rewrite host-agnostic dari httpd.conf, data berkas (tanpa MySQL).
 FROM php:8-apache
 
 ARG DOMAIN=racoon.domainkamu.com
+# Alamat proxy yang boleh mengisi X-Forwarded-For lewat mod_remoteip.
+# Default hanya loopback. Jangan memakai rentang privat luas (mis.
+# 172.16.0.0/12): sumber mana pun di rentang itu (gateway docker dari
+# port publish, container lain) bisa memalsukan REMOTE_ADDR yang dipakai
+# throttle login dan limit beacon. Deployment yang memang berada di balik
+# proxy container dapat mengisi argumen ini dengan alamat/subnet proxy itu.
+ARG TRUSTED_PROXY="127.0.0.1 ::1"
 
 # PHP production + modul Apache: rewrite untuk clean URL, ssl untuk 443,
-# headers/remoteip mengikuti pola ezXSS untuk di balik proxy tunnel.
+# headers/remoteip mengikuti pola asal untuk di balik proxy tunnel.
 RUN mv /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini \
     && a2enmod rewrite headers ssl remoteip \
     && { \
       echo "RemoteIPHeader X-Forwarded-For"; \
-      echo "RemoteIPInternalProxy 172.16.0.0/12"; \
+      echo "RemoteIPInternalProxy ${TRUSTED_PROXY}"; \
     } >> /etc/apache2/conf-enabled/remoteip.conf
 
 # Ekstensi yang dipakai aplikasi: curl (lib/telegram.php, lib/alerts.php)
@@ -75,7 +82,10 @@ COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 COPY . /var/www/html
-RUN mkdir -p /var/www/racoon-data /data/letsencrypt/.well-known/acme-challenge \
+# tests/ adalah harness pengembangan dengan entry point PHP sendiri; Apache
+# mengeksekusinya tanpa autentikasi bila ikut ke docroot. Jangan disajikan.
+RUN rm -rf /var/www/html/tests \
+    && mkdir -p /var/www/racoon-data /data/letsencrypt/.well-known/acme-challenge \
     && chown -R www-data:www-data /var/www/html /var/www/racoon-data /data/letsencrypt
 
 ENTRYPOINT ["docker-entrypoint.sh"]

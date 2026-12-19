@@ -7,8 +7,8 @@ declare(strict_types=1);
 // Run: php tests/test_shortboost.php
 
 $root = dirname(__DIR__);
-$dataFile = $root . '/lib/shortboost-data.php';
-$libFile = $root . '/lib/shortboost.php';
+$dataFile = $root . '/app/lib/shortboost-data.php';
+$libFile = $root . '/app/lib/shortboost.php';
 
 $failed = 0;
 function check(bool $condition, string $message): void

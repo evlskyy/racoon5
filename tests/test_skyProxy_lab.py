@@ -16,6 +16,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = str(Path(__file__).resolve().parents[1])
+PROXY_DIR = str(Path(ROOT) / "proxy")
+PROXY = str(Path(PROXY_DIR) / "skyProxy.py")
 PY = sys.executable
 PROXY_PORT = 18090
 API_PORT = 19011
@@ -243,9 +245,9 @@ def main():
     log_path = "/tmp/skyproxy-test-proxy.log"
     log_file = open(log_path, "w+")
     proxy = subprocess.Popen(
-        [PY, "skyProxy.py", "serve-local", "--config", CONFIG,
+        [PY, PROXY, "serve-local", "--config", CONFIG,
          "--host", "127.0.0.1", "--port", str(PROXY_PORT)],
-        cwd=ROOT, stdout=log_file, stderr=subprocess.STDOUT, env=env,
+        cwd=PROXY_DIR, stdout=log_file, stderr=subprocess.STDOUT, env=env,
     )
     try:
         if not wait_port(PROXY_PORT):
@@ -340,16 +342,16 @@ def main():
 
         # 10. Cache replay CLI
         listed = subprocess.run(
-            [PY, "skyProxy.py", "replay", "--db", CACHE_DB, "--list", "--json"],
-            cwd=ROOT, capture_output=True, text=True,
+            [PY, PROXY, "replay", "--db", CACHE_DB, "--list", "--json"],
+            cwd=PROXY_DIR, capture_output=True, text=True,
         )
         check("replay list", listed.returncode == 0, listed.stderr)
         entries = json.loads(listed.stdout)
         check("replay list has entries", len(entries) >= 1, entries)
         key = entries[0]["key"]
         replayed = subprocess.run(
-            [PY, "skyProxy.py", "replay", "--db", CACHE_DB, "--key", key],
-            cwd=ROOT, capture_output=True, text=True,
+            [PY, PROXY, "replay", "--db", CACHE_DB, "--key", key],
+            cwd=PROXY_DIR, capture_output=True, text=True,
         )
         check("replay key", replayed.returncode == 0, replayed.stderr)
         check("replay body", "hello=world" in replayed.stdout or "api" in replayed.stdout,

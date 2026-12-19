@@ -6,8 +6,8 @@ if (PHP_SAPI !== 'cli') {
     exit('CLI only\n');
 }
 
-require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../lib/store.php';
+require_once __DIR__ . '/../app/config.php';
+require_once __DIR__ . '/../app/lib/store.php';
 
 function hiddenLine(string $prompt): string
 {
@@ -95,7 +95,7 @@ switch ($command) {
                 fwrite(STDERR, "User sudah ada: $username\nPakai reset untuk mengganti sandi.\n");
                 exit(1);
             }
-            $users->add(['username' => $username, 'pass' => $pass]);
+            $users->add(['username' => $username, 'pass' => $pass, 'role' => 'admin']);
             echo "Admin '$username' dibuat.\n";
         }
         break;

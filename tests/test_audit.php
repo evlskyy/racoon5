@@ -7,7 +7,7 @@ $root = dirname(__DIR__);
 $testDir = sys_get_temp_dir() . '/racoon-audit-' . getmypid();
 @mkdir($testDir, 0700, true);
 define('DATA_DIR', $testDir);
-require_once $root . '/lib/audit.php';
+require_once $root . '/app/lib/audit.php';
 
 $failed = 0;
 function check(bool $condition, string $message): void

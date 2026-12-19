@@ -82,7 +82,7 @@ PY
 fi
 
 # Configs may contain proxy credentials; keep them private.
-for f in "$ROOT"/skyProxy-*.json "$ROOT"/config.php; do
+for f in "$ROOT"/proxy/skyProxy-*.json "$ROOT"/app/config.php; do
     [ -f "$f" ] && cp -a "$f" "$DEST/config/"
 done
 chmod 600 "$DEST/config/"* 2>/dev/null || true

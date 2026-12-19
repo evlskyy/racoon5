@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Generate/approve/reject Nexus test plans. Active work requires approval."""
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import subprocess
@@ -15,7 +17,7 @@ DATA = _DATA_HOME / "nexus" / "agent"
 PLANS = DATA / "plans.json"
 CLONE_ROOT = _ROOT
 SKYX_JOBS = _DATA_HOME / "skyx" / "jobs"
-WORKER = CLONE_ROOT / "skyx_worker.py"
+WORKER = CLONE_ROOT / "skyx-engine" / "skyx_worker.py"
 
 
 def now():
@@ -36,6 +38,52 @@ def save(plans):
     tmp = PLANS.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(plans, indent=2, ensure_ascii=False))
     tmp.replace(PLANS)
+
+
+@contextlib.contextmanager
+def plans_lock():
+    """Lock eksklusif untuk setiap read-modify-write plans.json."""
+    DATA.mkdir(parents=True, exist_ok=True)
+    with open(PLANS.with_suffix(".json.lock"), "a+") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+def transition(plan_id, allowed, new_status):
+    """Ubah status hanya bila status saat ini ada di allowed, di bawah lock.
+
+    Mengembalikan (plan, error): plan None + error bila plan tidak ada atau
+    statusnya tidak mengizinkan transisi.
+    """
+    with plans_lock():
+        plans = load()
+        plan = next((pp for pp in plans if pp.get("id") == plan_id), None)
+        if plan is None:
+            return None, "plan not found"
+        if plan.get("status") not in allowed:
+            return None, f"plan status is {plan.get('status')}, expected {' or '.join(allowed)}"
+        plan["status"] = new_status
+        stamp = {"approved": "approved_at", "rejected": "rejected_at", "executing": "executing_at"}.get(new_status)
+        if stamp:
+            plan[stamp] = now()
+        save(plans)
+        return plan, None
+
+
+def save_plan(plan):
+    """Simpan satu plan hasil eksekusi tanpa menimpa plan lain."""
+    with plans_lock():
+        plans = load()
+        for i, pp in enumerate(plans):
+            if pp.get("id") == plan.get("id"):
+                plans[i] = plan
+                break
+        else:
+            plans.insert(0, plan)
+        save(plans)
 
 
 def make_plan(attack_path, note=""):
@@ -72,9 +120,10 @@ def make_plan(attack_path, note=""):
         "attack": str(attack_path),
         "actions": actions,
     }
-    plans = load()
-    plans.insert(0, plan)
-    save(plans)
+    with plans_lock():
+        plans = load()
+        plans.insert(0, plan)
+        save(plans)
     return plan
 
 
@@ -128,18 +177,11 @@ def spawn_recon_job(target, plan_id, action_type):
 
 
 def execute_plan(plan_id, spawn_detached=True):
-    plans = load()
-    plan = next((pp for pp in plans if pp.get("id") == plan_id), None)
-    if not plan:
-        return {"ok": False, "error": "plan not found"}
-    if spawn_detached and plan.get("status") != "approved":
-        return {"ok": False, "error": f"plan status is {plan.get('status')}, expected approved"}
-    if not spawn_detached and plan.get("status") not in ("approved", "executing"):
-        return {"ok": False, "error": f"plan status is {plan.get('status')}, expected approved or executing"}
+    allowed = ("approved",) if spawn_detached else ("approved", "executing")
+    plan, error = transition(plan_id, allowed, "executing")
+    if plan is None:
+        return {"ok": False, "error": error}
     if spawn_detached:
-        plan["status"] = "executing"
-        plan["executing_at"] = now()
-        save(plans)
         DATA.mkdir(parents=True, exist_ok=True)
         with open(DATA / f"run-{plan_id}.log", "ab") as logfh:
             subprocess.Popen(
@@ -148,8 +190,6 @@ def execute_plan(plan_id, spawn_detached=True):
                 start_new_session=True,
             )
         return {"ok": True, "plan": plan}
-    plan["status"] = "executing"
-    save(plans)
     results = []
     recon_jobs = {}
     for action in plan.get("actions") or []:
@@ -177,12 +217,12 @@ def execute_plan(plan_id, spawn_detached=True):
         res["finished_at"] = now()
         results.append(res)
         plan["results"] = results
-        save(plans)
+        save_plan(plan)
     failed = any(r.get("status") == "failed" for r in results)
     plan["status"] = "failed" if failed else "executed"
     plan["executed_at"] = now()
     plan["recon_jobs"] = recon_jobs
-    save(plans)
+    save_plan(plan)
     return {"ok": not failed, "plan": plan}
 
 
@@ -223,25 +263,17 @@ def main():
             print(json.dumps(result, ensure_ascii=False))
             return 0 if result.get("ok") else 1
         if args.command == "approve":
-            plans = load()
-            plan = next((p for p in plans if p.get("id") == args.id), None)
-            if not plan:
-                print(json.dumps({"ok": False, "error": "plan not found"}))
+            plan, error = transition(args.id, ("pending",), "approved")
+            if plan is None:
+                print(json.dumps({"ok": False, "error": error}))
                 return 2
-            plan["status"] = "approved"
-            plan["approved_at"] = now()
-            save(plans)
             print(json.dumps({"ok": True, "plan": plan}, ensure_ascii=False))
             return 0
         if args.command == "reject":
-            plans = load()
-            plan = next((p for p in plans if p.get("id") == args.id), None)
-            if not plan:
-                print(json.dumps({"ok": False, "error": "plan not found"}))
+            plan, error = transition(args.id, ("pending", "approved"), "rejected")
+            if plan is None:
+                print(json.dumps({"ok": False, "error": error}))
                 return 2
-            plan["status"] = "rejected"
-            plan["rejected_at"] = now()
-            save(plans)
             print(json.dumps({"ok": True, "plan": plan}, ensure_ascii=False))
             return 0
         print(json.dumps({"ok": True, "plans": load()}, ensure_ascii=False))

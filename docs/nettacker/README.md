@@ -13,11 +13,6 @@ Yang dibawa ke dalam clone:
 - `skyx_download.php`: endpoint unduh `type=findings` dengan cek path.
 - `tests/test_nettacker_adapter.py`: 12 test dengan fake binary dan skema
   per-event (tidak scan nyata).
-- `docs/nettacker/replica/`: artefak rebuild/recon Nettacker dari
-  `~/replica` (arsitektur, backend, schema Postgres sebagai referensi,
-  fitur, bug, build log, test plan, recon, dan diagram interaktif).
-  Schema itu referensi desain; adapter ini memakai JSON temuan, bukan database
-  Postgres.
 
 ## Alur
 
@@ -89,6 +84,24 @@ yang sesuai. Jangan jalankan scan tanpa izin.
 Atau set env `NETTACKER_BIN` untuk unit systemd/worker. Worker membaca konfigurasi
 setiap kali job dijalankan, jadi tidak perlu restart PHP/Apache hanya untuk mengubah
 path binary. Pastikan user web bisa membaca/menjalankan file tersebut.
+
+## Deployment container
+
+Dashboard yang berjalan di container men-spawn worker di dalam container itu.
+Konsekuensinya untuk Nettacker:
+
+- **Worker di container**: Nettacker harus bisa dieksekusi dari dalam container
+  (`nettacker_bin`/`NETTACKER_BIN` menunjuk path yang ada di container, atau
+  `nettacker` ada di `PATH`). Wrapper Docker di atas hanya cocok bila container
+  memang punya akses Docker - jangan mount socket Docker ke container web, itu
+  setara akses root host.
+- **Supervisor di host**: bila Nettacker hanya terpasang di host (mis. wrapper
+  Docker `~/bin/nettacker`), jalankan `skyx_queue.py` sebagai supervisor di host.
+  `skyx.php` mendeteksi bahwa biner tidak dapat dieksekusi dari container dan
+  membiarkan job tetap `queued` tanpa men-spawn worker container, sehingga
+  supervisor host yang mengeksekusinya.
+- Tanpa keduanya, job Nettacker tetap `queued` (bukan gagal instan) sampai ada
+  worker yang mampu menjalankannya.
 
 ## Penggunaan
 
@@ -178,15 +191,6 @@ dan URL ber-kredensial ditolak. Ada 12 test, termasuk parser skema per-event
 Nettacker (`module_name`/`json_event`/`event`). Saat diuji dengan image Docker,
 `port_scan` pada `127.0.0.1` menghasilkan 9 temuan terbuka dan panel/unduh
 berjalan; job/akun uji kemudian dibersihkan.
-
-## Artefak replika
-
-`docs/nettacker/replica/` adalah salinan dari `~/replica`:
-`architecture.md`, `backend.md`, `bugs.md`, `build-log.md`, `features.csv`,
-`schema.sql` (Postgres referensi), `test-plan.md`, `recon.md`, dan
-`nettacker_ecosystem.html`. Isi ini dokumentasi/rebuild, bukan kode Nettacker asli;
-gunakan sebagai panduan jika nanti ada rebuild full-stack. Adapter ini tidak
-menyalin database atau dependensi Nettacker.
 
 ## Batas waktu
 

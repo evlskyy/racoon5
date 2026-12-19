@@ -4,9 +4,9 @@ declare(strict_types=1);
 // Regression: login throttle punya scope user/IP/global; admin memakai role eksplisit.
 // Run: php tests/test_auth_hardening.php
 
-require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../lib/store.php';
-require_once __DIR__ . '/../lib/auth.php';
+require_once __DIR__ . '/../app/config.php';
+require_once __DIR__ . '/../app/lib/store.php';
+require_once __DIR__ . '/../app/lib/auth.php';
 
 $failed = 0;
 function check(bool $condition, string $message): void

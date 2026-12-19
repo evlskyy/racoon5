@@ -3,8 +3,8 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {
     exit('CLI only');
 }
-require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../lib/store.php';
+require_once __DIR__ . '/../app/config.php';
+require_once __DIR__ . '/../app/lib/store.php';
 
 function hiddenLine(string $prompt): string
 {

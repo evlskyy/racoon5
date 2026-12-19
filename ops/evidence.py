@@ -33,18 +33,18 @@ EVIDENCE_ROOT = ROOT.parent / "racoon-evidence"
 SMOKE_DIR = ROOT / "lab" / "smoke"
 
 KEY_FILES = [
-    "config.php",
-    "beacon.php",
-    "p.php",
-    "index.php",
-    "report.php",
-    "login.php",
-    "lib/auth.php",
-    "lib/store.php",
-    "lib/layout.php",
-    "skyProxy.py",
-    "skyx_worker.py",
-    "skyx_queue.py",
+    "app/config.php",
+    "app/beacon.php",
+    "app/p.php",
+    "app/index.php",
+    "app/report.php",
+    "app/login.php",
+    "app/lib/auth.php",
+    "app/lib/store.php",
+    "app/lib/layout.php",
+    "proxy/skyProxy.py",
+    "skyx-engine/skyx_worker.py",
+    "skyx-engine/skyx_queue.py",
     "nexus/nexus_pipeline.py",
     "spike/tui-web-parity/tui.py",
 ]
@@ -243,7 +243,10 @@ def verify(bundle: Path) -> int:
     for entry in manifest.get("files", []):
         if not entry.get("copied"):
             continue
-        p = bundle / entry["bundle_path"]
+        p = (bundle / entry["bundle_path"]).resolve()
+        if not p.is_relative_to(bundle):
+            errors.append(f"outside bundle: {entry['bundle_path']}")
+            continue
         if not p.is_file():
             errors.append(f"missing: {entry['bundle_path']}")
             continue

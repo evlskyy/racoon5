@@ -61,7 +61,7 @@ Kamus sebelum perubahan hari ini sudah sejajar: 822 kunci Indonesia dan
 822 kunci Inggris, tanpa kunci hilang di salah satu sisi. Ketidakkonsistenan
 yang terlihat berasal dari halaman yang lebih baru dan masih menulis teks
 langsung di PHP, bukan dari kamusnya. Halaman yang paling banyak teks
-hardcoded-nya adalah `desktop.php`, `tools.php`, `terminal.php`,
+hardcoded-nya adalah `desktop.php`, `terminal.php`,
 `payloads.php`, dan `nexus.php`.
 
 Perubahan pada audit ini:

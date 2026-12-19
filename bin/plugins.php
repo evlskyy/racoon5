@@ -2,6 +2,10 @@
 <?php
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    exit('CLI only' . PHP_EOL);
+}
+
 /**
  * CLI for the racoon⁵ plugin registry.
  *
@@ -14,7 +18,7 @@ declare(strict_types=1);
  *   php bin/plugins.php validate [--json]
  */
 
-require_once __DIR__ . '/../lib/plugins.php';
+require_once __DIR__ . '/../app/lib/plugins.php';
 
 $args = array_slice($argv, 1);
 $command = array_shift($args) ?? '';
@@ -110,14 +114,21 @@ switch ($command) {
 
     case 'logs':
         $id = $args[0] ?? '';
-        $result = racoon_plugin_logs($id, $limit);
+        $plugin = $id !== '' ? racoon_plugin_get($id) : null;
+        if ($plugin === null) {
+            $safeId = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $id) ?? '';
+            fwrite(STDERR, "plugin not found: {$safeId}\n");
+            $exit = 2;
+            break;
+        }
+        $result = racoon_plugin_logs($plugin['id'], $limit);
         if (empty($result['ok'])) {
             fwrite(STDERR, 'error: ' . ($result['error'] ?? 'unknown') . "\n");
             $exit = 1;
             break;
         }
         foreach ($result['lines'] as $line) {
-            echo $line, "\n";
+            echo preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', (string) $line), "\n";
         }
         break;
 

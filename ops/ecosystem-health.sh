@@ -45,7 +45,7 @@ echo
 
 echo "--- port lab ---"
 ss -tln 2>/dev/null | grep -E ':(8099|18080|18081|9443) ' || echo "(tidak ada listener lab yang terdeteksi)"
-echo "port 80 host (ezXSS/Apache sistem, tidak boleh terganggu):"
+echo "port 80 host (Apache sistem, tidak boleh terganggu):"
 ss -tln 2>/dev/null | grep -E ':80 ' || echo "(tidak ada)"
 echo
 

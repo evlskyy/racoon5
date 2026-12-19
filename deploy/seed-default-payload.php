@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 // Seed payload default 'racoon' untuk instalasi bersih: root collector (GET /)
 // dan p.php tanpa slug membutuhkannya. Idempotent — tidak menimpa bila sudah ada.
-require_once '/var/www/html/config.php';
-require_once '/var/www/html/lib/store.php';
+require_once '/var/www/html/app/config.php';
+require_once '/var/www/html/app/lib/store.php';
 
 $store = new Store('payloads');
 foreach ($store->all() as $p) {

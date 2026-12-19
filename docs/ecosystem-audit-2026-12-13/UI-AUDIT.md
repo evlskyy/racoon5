@@ -1,12 +1,12 @@
 # Audit UI racoon — 13 Desember 2026
 
 Audit read-only terhadap struktur layout, CSS, dan halaman PHP.
-Screenshot acuan: dasbor/racoonwan pada tema ezXSS.ui (lebar penuh, zoom 80%).
+Screenshot acuan: dasbor/racoonwan pada tema racoon (lebar penuh, zoom 80%).
 
 ## Ringkasan
 
 Fondasinya sebenarnya rapi: satu layout header/footer untuk semua halaman,
-sistem tema (Dracula/Cobra/Ares/ezXSS.ui) lewat cookie, komponen bersama
+sistem tema (Dracula/Cobra/Ares/racoon) lewat cookie, komponen bersama
 (`card`, `kpi-row`, `tbl`, `page-head`), dan breakpoint responsif yang
 sudah ada. Masalahnya bukan tampilan dasar — melainkan kepadatan navigasi,
 inkonsistensi penulisan style per halaman, dan aksesibilitas dasar yang
@@ -18,7 +18,7 @@ belum menyeluruh.
 
 `lib/layout.php` me-render 17 tautan sekaligus dalam satu baris flex:
 Dasbor, Payload, Sesi, Proxy, Alur, racoonWAF, Nexus, Plugin, skyX,
-Desktop, Tools, Catatan, Notifikasi, API, Admin, Audit log — ditambah
+Desktop, Catatan, Notifikasi, API, Admin, Audit log — ditambah
 pemilih tema, bahasa, dan menu profil.
 
 Di `assets/style.css` baris itu tidak wrap di desktop dan baru wrap penuh
@@ -78,7 +78,7 @@ sekaligus.
 
 ### P2 — Fragmentasi CSS
 
-Ada 11 file CSS di `assets/` plus `assets/ezxss/app.css`. Tema ezXSS.ui
+Ada 11 file CSS di `assets/`. Tema racoon
 memiliki 26 breakpoint sendiri, jauh lebih banyak dari lapisan dasar.
 Akibatnya perilaku responsif berbeda antar tema dan sulit diprediksi.
 

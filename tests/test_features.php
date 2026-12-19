@@ -9,11 +9,11 @@ $testDir = sys_get_temp_dir() . '/racoon-features-' . getmypid();
 @mkdir($testDir, 0700, true);
 define('DATA_DIR', $testDir);
 
-require_once $root . '/lib/store.php';
-require_once $root . '/lib/alerts.php';
-require_once $root . '/lib/settings.php';
-require_once $root . '/lib/api_keys.php';
-require_once $root . '/lib/shares.php';
+require_once $root . '/app/lib/store.php';
+require_once $root . '/app/lib/alerts.php';
+require_once $root . '/app/lib/settings.php';
+require_once $root . '/app/lib/api_keys.php';
+require_once $root . '/app/lib/shares.php';
 
 $failed = 0;
 function check(bool $condition, string $message): void

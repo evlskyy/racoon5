@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 def load_skyProxy():
-    path = Path(__file__).resolve().parents[1] / "skyProxy.py"
+    path = Path(__file__).resolve().parents[1] / "proxy" / "skyProxy.py"
     spec = importlib.util.spec_from_file_location("skyproxy_under_test", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

@@ -9,9 +9,9 @@ $testDir = sys_get_temp_dir() . '/racoon-api-scope-' . getmypid();
 @mkdir($testDir, 0700, true);
 define('DATA_DIR', $testDir);
 
-require_once $root . '/lib/store.php';
-require_once $root . '/lib/auth.php';
-require_once $root . '/lib/api_scope.php';
+require_once $root . '/app/lib/store.php';
+require_once $root . '/app/lib/auth.php';
+require_once $root . '/app/lib/api_scope.php';
 
 $failed = 0;
 function check(bool $condition, string $message): void

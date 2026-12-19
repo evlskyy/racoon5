@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "skyx-engine"))
 os.environ["SKYX_DATA"] = tempfile.mkdtemp(prefix="skyx-report-test-")
 
 import skyx_report  # noqa: E402
@@ -97,12 +97,18 @@ class SkyXReportTest(unittest.TestCase):
         ]}, "skyxss_patch": {"reflected": []}})
         job = {"id": "j5", "command": "recon", "target": "example.test",
                "status": "running", "recon_report": str(self.report_dir / "recon.json")}
+        private = self.report_dir / "nettacker.json"
+        private.write_text("{}", encoding="utf-8")
+        private.chmod(0o600)
         report = skyx_report.finalize_job_report(job, self.report_dir, status="done")
         self.assertEqual(report["summary"]["total"], 1)
         self.assertEqual(job["status"], "done")
         self.assertEqual(job["findings_count"], 1)
         self.assertTrue(Path(job["report_json"]).is_file())
         self.assertTrue(Path(job["report_markdown"]).is_file())
+        # Web (www-data) harus bisa membaca artefak worker lewat grup/ACL.
+        for path in (job["report_json"], job["report_markdown"], str(private)):
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o660, path)
 
     def test_terminal_job_writes_uniform_report(self):
         job = {

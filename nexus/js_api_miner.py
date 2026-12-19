@@ -2,8 +2,10 @@
 """Mine JavaScript/HTML for endpoints, parameters and masked secrets."""
 import argparse
 import asyncio
+import ipaddress
 import json
 import re
+import socket
 import sys
 import time
 from pathlib import Path
@@ -17,6 +19,10 @@ except Exception:
     BeautifulSoup = None
 
 DATA = Path(__file__).resolve().parents[1].parent / "racoon-data" / "nexus" / "js"
+MAX_PAGE_BYTES = 5_000_000
+FETCH_DEADLINE = 30.0
+MAX_REDIRECTS = 5
+REDIRECT_CODES = {301, 302, 303, 307, 308}
 SECRET_RE = re.compile(
     r"(api[_-]?key|apikey|token|secret|password|passwd|authorization|auth)"
     r"\s*[:=]\s*[\"']([^\"']{6,})[\"']",
@@ -105,20 +111,74 @@ def collect_params(endpoints, params):
             params.setdefault(key, set())
 
 
+def host_is_public(host: str) -> bool:
+    """True hanya bila semua alamat hasil resolusi host adalah publik."""
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except (socket.gaierror, UnicodeError):
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        addr = str(info[4][0]).split("%", 1)[0]
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            return False
+        if not ip.is_global:
+            return False
+    return True
+
+
+def url_is_public(url: str) -> bool:
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    return host_is_public(parsed.hostname)
+
+
+async def _get_capped(client, url, limit):
+    """GET satu URL sambil membaca body bertahap, dibatasi limit byte."""
+    async with client.stream("GET", url) as response:
+        status = response.status_code
+        location = response.headers.get("location")
+        chunks, total = [], 0
+        async for chunk in response.aiter_bytes():
+            total += len(chunk)
+            if total > limit:
+                raise ValueError(f"response body larger than {limit} bytes")
+            chunks.append(chunk)
+        encoding = response.encoding or "utf-8"
+        return status, location, b"".join(chunks).decode(encoding, "replace")
+
+
+async def fetch(client, url, limit):
+    """GET dengan validasi tujuan di setiap hop, batas ukuran dan deadline."""
+    for _ in range(MAX_REDIRECTS + 1):
+        if not url_is_public(url):
+            raise ValueError(f"blocked URL (non-public host or scheme): {url}")
+        status, location, text = await asyncio.wait_for(
+            _get_capped(client, url, limit), timeout=FETCH_DEADLINE
+        )
+        if status in REDIRECT_CODES and location:
+            url = urljoin(url, location)
+            continue
+        return url, status, text
+    raise ValueError("too many redirects")
+
+
 async def main_async(args):
     DATA.mkdir(parents=True, exist_ok=True)
     endpoints, params, secrets = [], {}, []
     js_files = []
     timeout = httpx.Timeout(15.0, connect=8.0)
 
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True, verify=False) as client:
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, verify=False) as client:
         try:
-            page = await client.get(args.url)
+            page_url, _, html = await fetch(client, args.url, MAX_PAGE_BYTES)
         except Exception as exc:
             print(json.dumps({"ok": False, "error": str(exc)}))
             return 2
-        page_url = str(page.url)
-        html = page.text
         scripts = []
         if BeautifulSoup is not None:
             soup = BeautifulSoup(html, "html.parser")
@@ -145,13 +205,13 @@ async def main_async(args):
             if urlparse(script).netloc != urlparse(page_url).netloc:
                 continue
             try:
-                response = await client.get(script)
+                _, status, text = await fetch(client, script, args.max_js_bytes)
             except Exception:
                 continue
-            if response.status_code != 200 or len(response.content) > args.max_js_bytes:
+            if status != 200:
                 continue
             js_files.append(script)
-            extract_text(response.text, script, "js", endpoints, params, secrets)
+            extract_text(text, script, "js", endpoints, params, secrets)
 
         collect_params(endpoints, params)
 

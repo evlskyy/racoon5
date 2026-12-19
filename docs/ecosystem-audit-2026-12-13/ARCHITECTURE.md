@@ -15,7 +15,6 @@ Admin/operator ──► racoon.domainkamu.com ──► Cloudflare Tunnel ─�
                                                               └─► Apache PHP :8099 (docroot folder ini)
 
 Lab tools ──► skyProxy lab routes ──► api:8000 / admin:8081 / static:9000 / wildcard:3000
-Spike lab ──► mitmdump inject_addon :18082 ──► Chromium spider (same-origin)
 SkyX queue ──► Nettacker (wrapper Docker) ──► laporan panel
 Nexus batch timer ──► otomasi Nexus berkala
 ```
@@ -23,7 +22,7 @@ Nexus batch timer ──► otomasi Nexus berkala
 Domain keluarga `domainkamu.com` yang **bukan** bagian folder ini:
 
 - `domainkamu.com` — aplikasi MBG statis, Apache sistem `:80`, vhost terpisah
-- `xss.domainkamu.com` — ezXSS, Apache sistem `:80` lewat tunnel — tidak disentuh oleh ekosistem ini
+- `xss.domainkamu.com` — upstream, Apache sistem `:80` lewat tunnel — tidak disentuh oleh ekosistem ini
 
 ## Komponen dan fungsinya
 
@@ -37,10 +36,9 @@ Domain keluarga `domainkamu.com` yang **bukan** bagian folder ini:
 | Alert | `alerts.php`, `lib/alerts.php`, `lib/telegram.php` | Email/Telegram/Slack/Discord/callback JSON ke owner payload, termasuk event login dan 2FA |
 | API | `api.php`, `apikeys.php`, `lib/api_keys.php` | Kunci read-only Bearer, hanya hash SHA-256 yang disimpan, token tampil sekali |
 | Killswitch | `admin.php`, `lib/settings.php` | Admin-only: beacon mengembalikan 204 dan tidak menyimpan laporan baru |
-| skyProxy lab | `skyProxy.py serve-local`, `skyProxy-lab.local.json` | Listener `127.0.0.1:18080` dengan autentikasi; route per Host ke target lokal, cache SQLite + replay, webhook async tersensor |
-| skyProxy public | `skyProxy-racoon-public.json` | Listener `127.0.0.1:18081` tanpa auth khusus; hanya meneruskan `/p.php` dan `/beacon.php` ke Apache |
-| Injector & spider | `tools/inject_addon.py`, `tools/spider.py`, `lib/csp.php` | mitmproxy menyuntikkan payload ke HTML, CSP asli tetap dikumpulkan dan dianalisis; crawler Chromium same-origin dengan batas halaman dan robots.txt |
-| skyX / Nettacker | `skyx_queue.py`, `skyx_worker.py`, `docs/nettacker/` | Antrean supervisor + worker; adapter OWASP Nettacker via wrapper Docker, khusus admin, dengan killswitch global |
+| skyProxy lab | `proxy/skyProxy.py serve-local`, `proxy/skyProxy-lab.local.json` | Listener `127.0.0.1:18080` dengan autentikasi; route per Host ke target lokal, cache SQLite + replay, webhook async tersensor |
+| skyProxy public | `proxy/skyProxy_racoon.json` | Listener `127.0.0.1:18081` tanpa auth khusus; hanya meneruskan `/p.php` dan `/beacon.php` ke Apache |
+| skyX / Nettacker | `skyx-engine/skyx_queue.py`, `skyx-engine/skyx_worker.py`, `docs/nettacker/` | Antrean supervisor + worker; adapter OWASP Nettacker via wrapper Docker, khusus admin, dengan killswitch global |
 | Nexus | `nexus/`, `nexus.php`, timer batch | Otomasi/artefak Nexus yang terjadwal dan terpisah dari jalur beacon |
 | Ops kit | `ops/status.py`, `ops/evidence.py`, `ops/quarantine.py`, `bin/` | Status data, bundle bukti beraudit tanpa data mentah sensitif, karantina `*.bak-*` dry-run, backup dan restore drill |
 
@@ -84,7 +82,7 @@ tidak pernah menyentuh data produksi.
 
 - Semua listener aplikasi dan proxy terikat loopback (`127.0.0.1`). Paparan
   publik hanya lewat Cloudflare Tunnel per hostname.
-- Port `80` host dimiliki Apache sistem untuk ezXSS (`xss.`) dan aplikasi
+- Port `80` host dimiliki Apache sistem untuk upstream (`xss.`) dan aplikasi
   MBG (`domainkamu.com`) — ekosistem ini tidak mengikat port itu.
 - Folder `racoonwan/` adalah clone SafeLine (WAF) yang ditanam sebagai
   rencana lapis depan khusus admin/app. Pada snapshot ini stack-nya

@@ -279,7 +279,7 @@ def random_port(base: int) -> int:
 
 
 def is_racoon_dir(path: Path) -> bool:
-    return (path / "docker-compose.yml").exists() and (path / "config.php").exists() and (path / "bin" / "init.php").exists()
+    return (path / "docker-compose.yml").exists() and (path / "app" / "config.php").exists() and (path / "bin" / "init.php").exists()
 
 
 def git_clone_or_update(repo: str, dest: Path, sudo: list[str]) -> None:

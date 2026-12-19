@@ -8,7 +8,7 @@ sudo cp /opt/racoon/docs/ecosystem-audit-2026-12-13/hardening/domainkamu.com.har
 # 2) Uji konfigurasi. Kalau Syntax OK muncul, lanjut reload. Kalau gagal, STOP dan rollback di bawah.
 sudo apache2ctl configtest
 
-# 3) Reload Apache (tanpa restart total, tanpa menyentuh vhost ezXSS)
+# 3) Reload Apache (tanpa restart total, tanpa menyentuh vhost yang aktif)
 sudo systemctl reload apache2
 
 # 4) Verifikasi header dari lokal dan dari domain publik

@@ -22,7 +22,7 @@ ke lab yang sedang berjalan.
 1. **Aktivasi WAF racoonwan khusus admin (`racoon.domainkamu.com`).**
    Clone sudah ada di `racoonwan/` tetapi stack belum jalan.
    Syarat aktivasi aman:
-   - Tengine tidak mengikat port 80 host (port itu milik ezXSS).
+   - Tengine tidak mengikat port 80 host (port itu milik upstream).
    - Tunnel untuk hostname admin diarahkan ke port listen WAF alternatif,
      lalu upstream WAF ke skyProxy lab `:18080` dengan Host dipertahankan.
    - `public.domainkamu.com` (`/p.php`, `/beacon.php`) tetap langsung ke

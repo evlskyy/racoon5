@@ -21,7 +21,7 @@ sekaligus di ekosistem yang sedang berjalan.
 - **Backup/restore yang terbukti**: path unit yang basi diperbaiki,
   backup manual sukses, restore drill PASS ke staging temp.
 - **WAF admin-only live**: tunnel `racoon.` → racoonwan :8443 →
-  skyProxy :18080. Callback publik tetap bypass; ezXSS port 80 tidak disentuh.
+  skyProxy :18080. Callback publik tetap bypass; port 80 instalasi asal tidak disentuh.
 
 ## Antrian berikutnya (urut dampak vs risiko)
 

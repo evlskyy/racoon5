@@ -25,9 +25,9 @@ jalur proxy/tunnel di depannya — bukan aplikasi yang berbeda.
 | Host | Jalur | Isi yang dilayani | Untuk apa |
 |---|---|---|---|
 | `127.0.0.1:8099` | Langsung ke Apache origin | Aplikasi racoon penuh | Lab lokal, tanpa proxy |
-| `racoon.domainkamu.com` | Tunnel racoon: `/p.php`+`/beacon.php` → racoon_skyProxy :18081, sisanya → racoonwanWAF :18082 → origin. Root `/` disajikan origin sebagai collector JS payload default (rewrite ke `/p.php?slug=racoon`), sama seperti host collector ezXSS; dashboard ada di `/dashboard` | Collector publik di root, dashboard blind di `/dashboard` | Snippet publik + dashboard (login) |
+| `racoon.domainkamu.com` | Tunnel racoon: `/p.php`+`/beacon.php` → racoon_skyProxy :18081, sisanya → racoonwanWAF :18082 → origin. Root `/` disajikan origin sebagai collector JS payload default (rewrite ke `/p.php?slug=racoon`), sama seperti host collector upstream; dashboard ada di `/dashboard` | Collector publik di root, dashboard blind di `/dashboard` | Snippet publik + dashboard (login) |
 | `waf.domainkamu.com` | Tunnel racoon → racoonwanWAF :18082 → origin (`waf.php`) | Konsol racoonwanWAF saja | Dashboard proteksi: keputusan, host dilindungi, kebijakan, skyProxy, layanan. Di origin ada pagar host: `/` dan `/index.php` di host ini redirect ke `/waf.php`, halaman blind (`.php` lain) redirect ke host racoon, dan `/waf.php` di host racoon redirect balik ke sini. Landing `index.php` hanya milik dashboard blind di host racoon. **Sejak 15 Des 2026 tunnel publik dikunci:** dari internet hanya root collector, `/p.php`, `/beacon.php`, dan html2canvas yang terlayani; semua path dashboard di host racoon dan seluruh host waf membalas 404 di edge. Dashboard dan konsol hanya hidup di localhost (`127.0.0.1:8099`). Cloudflare Access belum diaktifkan di akun ini (`access.api.error.not_enabled`); bila nanti Zero Trust diaktifkan sekali dari dashboard, Access bisa dipasang di depan dashboard tanpa membuka tunnel lagi. |
-| `xss.domainkamu.com` | Tunnel ezXSS → Apache :80 | Aplikasi ezXSS asli | Ekosistem terpisah — jangan disentuh |
+| `xss.domainkamu.com` | Tunnel sistem → Apache :80 | Aplikasi sistem asli | Ekosistem terpisah — jangan disentuh |
 
 ## Tiga instance skyProxy (satu codebase, beda peran)
 
@@ -56,7 +56,7 @@ jalur proxy/tunnel di depannya — bukan aplikasi yang berbeda.
   `racoon-data/quarantine/legacy-tunnel-clone-20261214/`). Snippet
   resmi hanya satu: `//racoon.domainkamu.com/p.php?slug=racoon`.
   Objek tunnel clonenya sudah dihapus dari Cloudflare (14 Des 2026,
-  tersisa hanya tunnel `racoon` dan `ezxss-tunnel`), jadi kedua host
+  tersisa hanya tunnel `racoon` dan `racoon-tunnel`), jadi kedua host
   kini membalas 530. Record DNS di zone masih ada menunjuk tunnel
   mati — penghapusannya tinggal satu perintah
   (`bin/remove-legacy-dns.py --apply`) begitu token Zone:DNS:Edit

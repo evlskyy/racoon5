@@ -1,6 +1,5 @@
 # Roadmap perbaikan racoon⁵ — dari termudah ke tersulit
 
-> Aturan proyek: setiap perubahan dari perbaikan bug yang ditemukan wajib ditambahkan sebagai entri baru di `lib/tools-changelog.php`, agar halaman Tools selalu mencerminkan kondisi ekosistem terkini.
 
 Disusun 14 Desember 2026 dari audit menyeluruh dan uji browser nyata.
 Aturan uji: hanya domain sendiri (`domainkamu.com`, `racoon.domainkamu.com`,
@@ -13,7 +12,7 @@ Tidak ada commit/push sebelum persetujuan eksplisit.
   (alias lama tetap diterima), tunnel `racoon.domainkamu.com` aktif.
 - Snippet script protokol-relatif; jalur callback lewat skyProxy public
   (`/p.php`, `/beacon.php`), dashboard langsung ke aplikasi.
-- Mode identifier ala ezXSS (path → payload by identifier, fallback default),
+- Mode identifier standar (path → payload by identifier, fallback default),
   termasuk root khusus script via `Sec-Fetch-Dest`.
 - Nexus: ffuf baseline soft-200, Wayback terverifikasi live 404/410,
   subdomain membaca cache pipeline yang sama, plan approved bisa dieksekusi
@@ -32,12 +31,12 @@ Tidak ada commit/push sebelum persetujuan eksplisit.
 ## Fase 1 — Termudah, cukup uji localhost (1–2 jam per item)
 
 1. ✅ **Path constants sisa `racoon-data` di luar Nexus** → `racoon-data`
-   langsung (`config.php` DATA_DIR, `skyx.php`,
+   langsung (app/config.php DATA_DIR, app/skyx.php,
    `skyx_worker.py` BASE, `nexus_download.php`, `skyx_download.php`,
    `bin/*`). Symlink lama tetap dipasang selama transisi.
    Uji: restart unit terkait, health check `bin/status.sh` hijau.
 2. ✅ **Toggle Screenshot di form create** — tampilkan checkbox nonaktif
-   berlabel CSP/Screenshot ala ezXSS (jujur belum berfungsi) supaya
+   berlabel CSP/Screenshot ala aplikasi asli (jujur belum berfungsi) supaya
    daftar collect sejajar referensi. Uji: render form.
 3. ✅ **Kejelasan label Halaman** — hint diubah menyebut allowlist eksekusi
    (bukan ekstraksi), sejajar dengan perilaku `pageMatches()`. Uji: render.
@@ -87,8 +86,8 @@ Tidak ada commit/push sebelum persetujuan eksplisit.
 14. **Sistem Extensions collector** — registry modul per-payload
     (platform info lanjutan, security scanner) menggantikan
     gumpalan Extra bawaan saat ini.
-15. **Shim kompatibilitas Custom JS ezXSS** — sediakan objek
-    `ez_rD`/`ez_a`/`ez_hL` tiruan di collector agar snippet kustom
+15. **Shim kompatibilitas Custom JS upstream** — sediakan objek
+    `rac_rD`/`rac_a`/`rac_hL` tiruan di collector agar snippet kustom
     lama (seperti contoh pengguna) berfungsi apa adanya.
 16. **Fallback identifier bisa dipilih** — UI settings untuk memilih
     payload default pengganti record `racoon`, plus snippet probe
@@ -134,7 +133,7 @@ E7. **Arsipkan folder SafeLine** (mudah secara teknis, keputusan
     pengguna): setelah E1–E6 terbukti, tarball `racoonwan/` ke
     quarantine lalu hapus dari clone (rollback = ekstrak + compose up).
 E8. Fase 4 di atas (persistent nyata, extensions, shim kompatibilitas
-    ezXSS, fallback identifier UI, xterm, audit mobile) — dikerjakan
+    upstream, fallback identifier UI, xterm, audit mobile) — dikerjakan
     sesudah E1–E7, dengan harness regresi collector sebagai jaringnya.
 
 ## Kriteria selesai per item
@@ -149,13 +148,13 @@ E8. Fase 4 di atas (persistent nyata, extensions, shim kompatibilitas
 
 Rencana besar proyek: racoon dirilis sebagai self-host publik untuk komunitas
 GitHub. Setiap orang menjalankan instalasinya sendiri di localhost dan tunnel
-Cloudflare mereka sendiri, persis sama perannya dengan ezXSS 5.0, hanya semua
+Cloudflare mereka sendiri, persis sama perannya dengan upstream 5.0, hanya semua
 tools di dalamnya berasal dari ekosistem racoon.
 
 - [ ] Scrub identitas instalasi pribadi dari semua teks yang ikut terdistribusi
-  (Tools sudah netral memakai `racoon.domainkamu.com` / `waf.domainkamu.com`;
+  (Teks sudah netral memakai `racoon.domainkamu.com` / `waf.domainkamu.com`;
   menyusul ARSITEKTUR, README, config contoh, dan komentar kode).
 - [ ] Paket cloning bersih: satu perintah instalasi lokal, config contoh dengan
   placeholder domainkamu, unit systemd bernama racoon-*, tanpa data pribadi.
 - [ ] Syarat launch: antrean perbaikan bug yang ditemukan satu per satu sudah
-  selesai diperbaiki, tercatat di `lib/tools-changelog.php`, dan terverifikasi.
+  selesai diperbaikan, dan terverifikasi.

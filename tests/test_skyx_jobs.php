@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Run: php tests/test_skyx_jobs.php
 
 $root = dirname(__DIR__);
-require_once $root . '/lib/skyx_jobs.php';
+require_once $root . '/app/lib/skyx_jobs.php';
 
 $failed = 0;
 function check(bool $condition, string $message): void

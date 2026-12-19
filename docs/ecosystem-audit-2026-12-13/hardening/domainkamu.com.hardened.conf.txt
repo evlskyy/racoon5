@@ -5,7 +5,7 @@
 # Prasyarat modul: headers (biasanya sudah ada di Ubuntu; verifikasi dengan
 # `apache2ctl -M | grep headers`). Jangan pasang ServerTokens di vhost saja
 # bila ingin berlaku global; nilai itu aman ditaruh di konfigurasi server.
-# File ini sengaja hanya menyentuh vhost domainkamu.com. Vhost ezXSS (default
+# File ini sengaja hanya menyentuh vhost domainkamu.com. Vhost sistem (default
 # :80) tidak diubah oleh contoh ini.
 
 <VirtualHost *:80>

@@ -6,10 +6,10 @@ if (PHP_SAPI !== 'cli') {
     exit('CLI only\n');
 }
 
-require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../lib/store.php';
-require_once __DIR__ . '/../lib/auth.php';
-require_once __DIR__ . '/../lib/report-v5.php';
+require_once __DIR__ . '/../app/config.php';
+require_once __DIR__ . '/../app/lib/store.php';
+require_once __DIR__ . '/../app/lib/auth.php';
+require_once __DIR__ . '/../app/lib/report-v5.php';
 
 $apply = in_array('--apply', $argv, true);
 $reports = reports_store()->all();

@@ -21,7 +21,7 @@ skyX menjalankan perintah scanning/OSINT sebagai job antrean, lalu worker mengek
 - `skyx_worker.py` — builder command, parser Nettacker, runner terminal/recon/CVE.
 - `skyx_queue.py` — supervisor antrean: retry, timeout/orphan, `.stop`, atomic save.
 - `skyx_atomic.py` — atomic JSON + lock (Python).
-- `lib/store.php`, `lib/skyx_jobs.php` — store JSON PHP dan helper atomic job.
+- `app/lib/store.php`, `app/lib/skyx_jobs.php` — store JSON PHP dan helper atomic job.
 - `seccollection.py` — penemuan katalog SecCollection; `resolve()` menolak path di luar grup (termasuk symlink) dan menolak `../`/absolute.
 - `skyx_report.py` — skema seragam `job-report.json` + ringkasan `job-report.md` untuk nettacker/recon/CVE/terminal.
 - `tests/` — test parser, containment, atomic, queue, laporan, dan command.

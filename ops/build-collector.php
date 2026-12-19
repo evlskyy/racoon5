@@ -5,15 +5,15 @@ declare(strict_types=1);
  * Build the served racoon collector payload from its readable source.
  *
  * Source of truth: collector/rac-collector.src.js (rac_* namespace,
- * with the ez_* compatibility aliases declared in its helper block).
- * Output: assets/collector-built.js, served by p.php with the
+ * with the rac_* compatibility aliases declared in its helper block).
+ * Output: app/assets/collector-built.js, served by p.php with the
  * __RAC_*_JSON__ placeholders replaced per payload.
  *
  * Usage: php ops/build-collector.php
  */
 $root = dirname(__DIR__);
 $srcFile = $root . '/collector/rac-collector.src.js';
-$outFile = $root . '/assets/collector-built.js';
+$outFile = $root . '/app/assets/collector-built.js';
 
 $code = @file_get_contents($srcFile);
 if ($code === false || $code === '') {

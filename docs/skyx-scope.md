@@ -52,7 +52,7 @@ ia hanya gate-nya.
 ```bash
 cd /opt/racoon
 python3 -m unittest tests.test_skyx_scope -v
-python3 skyx_scope.py --policy skyx_scope.example.json --tool http_get --action network_read
+python3 skyx-engine/skyx_scope.py --policy skyx-engine/skyx_scope.example.json --tool http_get --action network_read
 ```
 
 CLI keluar 0 untuk allow, 3 untuk deny, 4 untuk error policy.

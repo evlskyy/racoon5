@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Regression: skyX job hanya owner/admin; nettacker admin-only. Run: php tests/test_skyx_ownership.php
 
 $root = dirname(__DIR__);
-require_once $root . '/lib/skyx_jobs.php';
+require_once $root . '/app/lib/skyx_jobs.php';
 
 $failed = 0;
 function check(bool $condition, string $message): void

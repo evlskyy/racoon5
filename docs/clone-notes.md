@@ -5,16 +5,16 @@ diuji di lokal Apache `127.0.0.1:8099`.
 
 ## Dashboard
 
-- Tabel report terbaru di `index.php` restyle gaya ezXSS: domain chip, halaman
+- Tabel report terbaru di `index.php` restyle gaya asal: domain chip, halaman
   mono, payload pill, IP, tombol salin URL, detail, dan hapus.
-- CSS: `assets/dashboard-reports.css` (memakai tema Dracula/Cobra/Ares).
-- `assets/report-copy.js` mendukung `data-copy` dan `data-copy-value`.
+- CSS: `app/assets/dashboard-reports-v4.css` (memakai tema Dracula/Cobra/Ares).
+- `app/assets/report-copy.js` mendukung `data-copy` dan `data-copy-value`.
 - Report yang tidak punya data fingerprint dapat badge `LAMA` dan catatan di
   bawah tabel.
 
 ## Report lama / tanpa fingerprint
 
-- `lib/report-v5.php` → `report_v5_is_legacy()` mendeteksi `extra` kosong atau
+- `app/lib/report-v5.php` → `report_v5_is_legacy()` mendeteksi `extra` kosong atau
   `{}`. Report seperti ini tetap ditampilkan dengan field dasar.
 - `report.php`: banner "Capture lama".
 - `public_share.php` (`/s/<slug>`): catatan "Capture lama".
