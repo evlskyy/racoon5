@@ -24,6 +24,7 @@ services:
       PANEL_PATH: ${PANEL_PATH:-manage}
       PANEL_DOMAINS: ${PANEL_DOMAINS:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      RACOON_PR_WS_SECRET: ${RACOON_PR_WS_SECRET:-}
       CERTBOT_EMAIL: ${certbotEmail:-}
       CERTBOT_ENABLED: ${certbotEnabled:-1}
       CERTBOT_STAGING: ${certbotStaging:-0}

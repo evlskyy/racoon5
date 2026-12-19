@@ -220,4 +220,6 @@ Folder `racoon-data/` dan file `.env` tidak di-commit. Sudah di luar daftar trac
 
 Token tunnel, token API Cloudflare, password admin, dan API key tidak ditulis di repo. Kalau ada yang bocor, rotasi dari dashboard Cloudflare atau panel aplikasi.
 
+Lihat juga [peta interaktif Ekosistem racoon](docs/ekosistem-racoon.html) untuk diagram bubble dan penjelasan fungsi dashboard, payload, laporan, sesi, WAF, Lab, API, alert, dan tunnel.
+
 Pakai racoon hanya pada domain milik sendiri atau yang punya izin tertulis. Blind XSS memicu eksekusi JavaScript di browser orang lain, jadi butuh pertimbangan etis dan legal.

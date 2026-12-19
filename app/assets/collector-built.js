@@ -1072,6 +1072,7 @@
   var racSocTimer = null;
   var racSocIpport = '';
   var racSocPass = '0';
+  var racSocSecret = '';
 
   function rac_b64_from_buffer(buf) {
     var bytes = new Uint8Array(buf);
@@ -1131,7 +1132,7 @@
   function rac_stop() {
     racSocIpport = '';
     if (racSocTimer) { try { clearTimeout(racSocTimer); } catch (e) { } racSocTimer = null; }
-    try { localStorage.removeItem('racProxy'); } catch (e) { }
+    try { localStorage.removeItem('racProxy'); localStorage.removeItem('racProxySecret'); } catch (e) { }
     if (racSocWs) {
       try { racSocWs.onopen = racSocWs.onmessage = racSocWs.onerror = racSocWs.onclose = null; } catch (e) { }
       try { racSocWs.close(); } catch (e) { }
@@ -1140,12 +1141,13 @@
     return 'stopped';
   }
 
-  function rac_soc(ipport, pass) {
+  function rac_soc(ipport, pass, secret) {
     if (typeof WebSocket === 'undefined') return 'no-websocket';
     ipport = String(ipport || '').trim();
     if (!ipport) return 'no-ipport';
     racSocIpport = ipport;
     racSocPass = String(pass || '0');
+    racSocSecret = String(secret || '');
     if (racSocWs && (racSocWs.readyState === 0 || racSocWs.readyState === 1)) return 'already';
     if (racSocWs) {
       try { racSocWs.onclose = null; racSocWs.close(); } catch (e) { }
@@ -1154,7 +1156,9 @@
     var url = /^wss?:\/\//i.test(ipport) ? ipport : 'wss://' + ipport;
     try { racSocWs = new WebSocket(url); } catch (e) { racSocWs = null; return 'error'; }
     racSocWs.onopen = function () {
-      rac_soc_send({ clientid: RAC_BID, pass: racSocPass, origin: location.origin || location.host });
+      var hello = { clientid: RAC_BID, pass: racSocPass, origin: location.origin || location.host };
+      if (racSocSecret) hello.secret = racSocSecret;
+      rac_soc_send(hello);
     };
     racSocWs.onmessage = function (ev) {
       var msg;
@@ -1165,7 +1169,7 @@
     racSocWs.onclose = function () {
       racSocWs = null;
       if (racSocIpport && !racSocTimer) {
-        racSocTimer = setTimeout(function () { racSocTimer = null; rac_soc(racSocIpport, racSocPass); }, 5000);
+        racSocTimer = setTimeout(function () { racSocTimer = null; rac_soc(racSocIpport, racSocPass, racSocSecret); }, 5000);
       }
     };
     return 'connecting';
@@ -1235,7 +1239,7 @@
       rac_session_poll();
       try {
         var racSocSaved = localStorage.getItem('racProxy');
-        if (racSocSaved) rac_soc(racSocSaved, '1');
+        if (racSocSaved) rac_soc(racSocSaved, '1', localStorage.getItem('racProxySecret') || '');
       } catch (e) { }
     }
   }

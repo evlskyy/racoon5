@@ -1,0 +1,65 @@
+name: pr-guard
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR gate
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = String(pr.body || '');
+            const title = String(pr.title || '');
+            const files = await github.paginate(github.rest.pullRequests.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100
+            });
+            const paths = files.map((f) => f.filename);
+            const sensitive = paths.filter((p) => /(^|\/)\.env($|\.)|racoon-data\/|\.sqlite3($|-)|\.(pem|key|p12|pfx|jks)$|(^|\/)backup.*\.(tar|tgz|zip)$/i.test(p));
+            const issueRef = /(close[sd]?|fix(?:es)?|resolve[sd]?)\s*#(\d+)/i.test(body);
+            const conventional = /^(feat|fix|docs|test|refactor|ci|chore|perf|build|revert)(\([a-z0-9_-]+\))?!?:\s+\S/.test(title);
+            const failures = [];
+            if (!issueRef) failures.push('Belum ada issue terhubung. Tambahkan `Closes #123` di deskripsi PR.');
+            if (!conventional) failures.push('Judul PR harus Conventional Commit, misalnya `feat: ...` atau `fix: ...`.');
+            if (sensitive.length) failures.push('File sensitif terdeteksi: ' + sensitive.join(', '));
+
+            if (failures.length) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                labels: ['needs-work', 'blocked']
+              });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: '### PR guard\n' + failures.map((f) => `- ${f}`).join('\n') + '\n\nPerbaiki lalu push ulang. PR ini tidak lolos gate sampai checklist ini selesai.'
+              });
+              core.setFailed(failures.join(' '));
+              return;
+            }
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              labels: ['ready-for-review']
+            });
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              body: '### PR guard\nChecklist gate lolos: issue terhubung, judul Conventional Commit, dan tidak ada file sensitif. Lanjut ke CI dan review manusia/bot. Auto-merge tetap dimatikan.'
+            });

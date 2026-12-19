@@ -18,15 +18,25 @@ function api_console_ipport(?string $ipport): ?string
 
 /**
  * Perintah console yang diantrikan saat proxy diminta.
- * Namespace rac_*: rac_soc(host:port, passorigin) dan kunci auto-reconnect racProxy.
+ * Namespace rac_*: rac_soc(host:port, passorigin[, secret]) dan kunci
+ * auto-reconnect racProxy. Secret diambil dari RACOON_PR_WS_SECRET (env yang
+ * sama dengan racProxy) supaya operator tidak mengetiknya manual.
  *
  * @return list<string>
  */
 function api_console_proxy_commands(string $ipport, bool $passorigin, bool $autoreconnect): array
 {
-    $commands = ['rac_soc(' . json_encode($ipport) . ", '" . ($passorigin ? '1' : '0') . "')"];
+    $secret = (string) (getenv('RACOON_PR_WS_SECRET') ?: '');
+    $args = json_encode($ipport) . ", '" . ($passorigin ? '1' : '0') . "'";
+    if ($secret !== '') {
+        $args .= ', ' . json_encode($secret);
+    }
+    $commands = ['rac_soc(' . $args . ')'];
     if ($autoreconnect) {
         $commands[] = "localStorage.setItem('racProxy', " . json_encode($ipport) . ');';
+        if ($secret !== '') {
+            $commands[] = "localStorage.setItem('racProxySecret', " . json_encode($secret) . ');';
+        }
     }
     return $commands;
 }

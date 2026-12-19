@@ -126,6 +126,7 @@ const hello = JSON.parse(ws.sent[0]);
 check(hello.clientid === sandbox.window.rac.bid, 'hello berisi client id browser');
 check(hello.pass === '1', 'hello berisi flag pass');
 check(hello.origin === location.origin, 'hello berisi origin');
+check(hello.secret === undefined, 'hello tanpa secret bila tidak diminta');
 
 // --- 2. GET diteruskan dan hasilnya dikirim balik ---
 ws.message({ request_id: 'r1', method: 'GET', request_uri: '/hello?x=1', postData: '' });
@@ -154,6 +155,13 @@ localStorage.setItem('racProxy', 'proxy.test:8443');
 sandbox.window.rac_stop();
 check(ws2.closed === true, 'rac_stop menutup WebSocket');
 check(localStorage.getItem('racProxy') === null, 'rac_stop menghapus kunci racProxy');
+
+// --- 6. secret WS ikut dikirim saat handshake ---
+sandbox.window.rac_soc('proxy.test:8443', '1', 's3cret');
+const ws3 = FakeWebSocket.instances.at(-1);
+ws3.open();
+check(JSON.parse(ws3.sent[0]).secret === 's3cret', 'hello membawa secret bila diisi');
+sandbox.window.rac_stop();
 
 target.close();
 console.log(failures === 0 ? 'ALL COLLECTOR PROXY TESTS PASSED' : failures + ' COLLECTOR PROXY TESTS FAILED');

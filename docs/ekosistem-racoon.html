@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekosistem racoon⁵ — peta interaktif</title>
+<style>
+  :root {
+    --bg: #020617;
+    --panel: #0b1220;
+    --panel-2: #0f172a;
+    --line: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --cyan: #22d3ee;
+    --emerald: #34d399;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --blue: #60a5fa;
+    --radius: 18px;
+    --shadow: 0 24px 80px rgba(2, 6, 23, .55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background:
+      radial-gradient(900px 520px at 12% -10%, rgba(34, 211, 238, .10), transparent 60%),
+      radial-gradient(900px 520px at 92% 4%, rgba(167, 139, 250, .10), transparent 60%),
+      var(--bg);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: min(1420px, calc(100% - 32px)); margin: 0 auto; }
+  .skip {
+    position: absolute; left: -999px; top: 0; z-index: 100;
+    background: #0f172a; color: var(--text); padding: 10px 14px; border-radius: 10px;
+  }
+  .skip:focus { left: 12px; top: 12px; }
+  .hero {
+    padding: 46px 0 26px;
+    border-bottom: 1px solid var(--line);
+    background:
+      linear-gradient(rgba(148, 163, 184, .055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, .055) 1px, transparent 1px),
+      radial-gradient(1100px 520px at 50% -180px, rgba(34, 211, 238, .13), transparent 70%);
+    background-size: 40px 40px, 40px 40px, auto;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 9px;
+    color: #bae6fd; background: rgba(34, 211, 238, .08);
+    border: 1px solid rgba(34, 211, 238, .28);
+    padding: 6px 11px; border-radius: 999px;
+    font: 600 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .02em;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 4px rgba(34, 211, 238, .12); }
+  h1 { margin: 18px 0 8px; font-size: clamp(32px, 5vw, 58px); line-height: 1.04; letter-spacing: -.03em; }
+  .lede { max-width: 980px; margin: 0; color: #cbd5e1; font-size: clamp(16px, 2vw, 19px); }
+  .fine { max-width: 1080px; color: var(--muted); font-size: 13px; margin: 16px 0 0; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .btn, .chip {
+    appearance: none; border: 1px solid var(--line); background: #0f172a; color: var(--text);
+    border-radius: 11px; padding: 10px 14px; font: 600 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .btn:hover, .chip:hover { border-color: #334155; background: #111c33; }
+  .btn.primary { background: linear-gradient(180deg, rgba(34, 211, 238, .20), rgba(34, 211, 238, .10)); border-color: rgba(34, 211, 238, .45); color: #e0faff; }
+  main { padding: 26px 0 60px; }
+  .panel {
+    background: linear-gradient(180deg, rgba(15, 23, 42, .92), rgba(2, 6, 23, .72));
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; margin: 18px 0; box-shadow: var(--shadow);
+  }
+  .panel h2 { margin: 0 0 8px; font-size: 24px; letter-spacing: -.02em; }
+  .panel h3 { margin: 22px 0 8px; font-size: 18px; }
+  .muted { color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .howto-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .55fr); gap: 18px; align-items: start; }
+  .howto-grid p { margin: 8px 0; }
+  .howto-grid ul { margin: 8px 0 0; padding-left: 20px; }
+  .legend { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(2, 6, 23, .35); }
+  .legend-item { display: flex; align-items: center; gap: 10px; color: #cbd5e1; font-size: 13px; }
+  .swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid; flex: 0 0 auto; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; }
+  .diagram-card, .inspector {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(15, 23, 42, .94), rgba(2, 6, 23, .82));
+    box-shadow: var(--shadow);
+  }
+  .diagram-card { padding: 18px; min-width: 0; }
+  .diagram-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 10px; }
+  .diagram-head h2 { margin: 0; font-size: 20px; }
+  .diagram-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { padding: 7px 10px; font-size: 12px; border-radius: 999px; }
+  .chip.is-active { background: rgba(34, 211, 238, .13); border-color: rgba(34, 211, 238, .55); color: #e0faff; }
+  .diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 6px 2px 10px; }
+  .diagram { min-width: 900px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .node { cursor: pointer; outline: none; }
+  .node .box { transition: stroke .15s ease, filter .15s ease; }
+  .node:hover .box, .node:focus-visible .box, .node.selected .box { stroke: #f8fafc; stroke-width: 3; filter: drop-shadow(0 0 10px rgba(248, 250, 252, .25)); }
+  .node.is-dim { opacity: .12; }
+  .edge { transition: opacity .15s ease; }
+  .edge.is-dim { opacity: .08; }
+  .diagram-foot { color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
+  .inspector { position: sticky; top: 16px; padding: 18px; max-height: calc(100vh - 32px); overflow: auto; }
+  .inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; color: #bae6fd; background: rgba(34, 211, 238, .08); border: 1px solid rgba(34, 211, 238, .25); padding: 5px 9px; border-radius: 999px; font: 700 11px/1.2 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; }
+  .inspector h3 { margin: 8px 0 4px; font-size: 24px; line-height: 1.2; }
+  .inspector .sub { color: var(--muted); margin: 0 0 12px; }
+  .inspector > p { color: #cbd5e1; }
+  .detail { padding: 11px 0; border-top: 1px solid rgba(30, 41, 59, .9); }
+  .detail:first-of-type { border-top: 0; }
+  .detail-label { color: #7dd3fc; font: 700 11px/1.3 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+  .detail-text { color: #cbd5e1; }
+  .empty { color: var(--muted); }
+  .callout { border: 1px solid rgba(251, 191, 36, .35); background: rgba(251, 191, 36, .07); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
+  .callout.rose { border-color: rgba(251, 113, 133, .35); background: rgba(251, 113, 133, .07); }
+  .callout.blue { border-color: rgba(96, 165, 250, .35); background: rgba(96, 165, 250, .07); }
+  .table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 14px; background: rgba(2, 6, 23, .35); }
+  table { width: 100%; border-collapse: collapse; min-width: 760px; }
+  th, td { text-align: left; vertical-align: top; padding: 11px 13px; border-bottom: 1px solid rgba(30, 41, 59, .9); font-size: 13px; }
+  th { color: #bae6fd; background: rgba(15, 23, 42, .9); font: 700 11px/1.35 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: rgba(34, 211, 238, .045); }
+  .flow { counter-reset: flow; margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .flow li { position: relative; padding: 12px 14px 12px 48px; border: 1px solid var(--line); border-radius: 14px; background: rgba(2, 6, 23, .30); overflow-wrap: anywhere; }
+  .flow li::before { counter-increment: flow; content: counter(flow); position: absolute; left: 13px; top: 12px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgba(34, 211, 238, .14); border: 1px solid rgba(34, 211, 238, .4); color: #a5f3fc; font: 700 12px/1 ui-monospace, monospace; }
+  .flow strong { color: #e0faff; }
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; min-width: 0; }
+  .two-col > * { min-width: 0; }
+  .audit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .audit-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: rgba(2, 6, 23, .30); }
+  .audit-item strong { display: block; color: #e0faff; margin-bottom: 4px; }
+  .audit-item span { color: var(--muted); font-size: 13px; }
+  footer { color: var(--dim); font-size: 12px; border-top: 1px solid var(--line); padding: 22px 0 40px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: rgba(2, 6, 23, .55); border: 1px solid rgba(30, 41, 59, .9); padding: 1px 5px; border-radius: 6px; color: #bae6fd; }
+  @media (max-width: 1100px) {
+    .workspace { grid-template-columns: 1fr; }
+    .inspector { position: static; max-height: none; }
+    .howto-grid, .two-col { grid-template-columns: 1fr; }
+    .audit-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .hero { padding-top: 30px; }
+    .panel { padding: 16px; }
+    .diagram { min-width: 760px; }
+    table { min-width: 680px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#inspector">Lompat ke detail</a>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="badge"><span class="dot"></span> Dokumen statis · 20 Des 2026</div>
+    <h1>Ekosistem racoon⁵</h1>
+    <p class="lede">Peta interaktif dashboard, payload, laporan, sesi, WAF, Lab, API, alert, dan tunnel. Klik bubble untuk membuka fungsi, kunci file/endpoint, alur, dan catatan keamanannya.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#flow">Alur end-to-end</a>
+      <a class="btn" href="#tables">Tabel detail</a>
+      <a class="btn" href="#audit">Catatan audit</a>
+    </div>
+    <p class="fine">Hanya untuk domain milik sendiri atau yang punya izin tertulis. Dokumen ini statis: tidak ada tombol simulasi, tidak ada request ke target, dan tidak menulis data ke repositori. Host di contoh memakai <code>domainkamu.com</code>, bukan domain milik orang lain.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-labelledby="howto">
+    <h2 id="howto">Cara pakai</h2>
+    <div class="howto-grid">
+      <div>
+        <p>Klik bubble di diagram untuk membuka detail. Gunakan filter lapisan untuk menyoroti core, Lab, API/Alert, atau Tunnel; tombol “Semua” memulihkan semuanya. Bubble bisa diakses keyboard: <kbd>Tab</kbd> lalu <kbd>Enter</kbd>/<kbd>Space</kbd>.</p>
+        <ul>
+          <li>Core: dashboard, payload, collector, laporan, sesi, WAF, data lokal.</li>
+          <li>Lab: proxy, flows, nexus, plugins, skyX — lima entri dropdown di navigasi.</li>
+          <li>API/Alert: surface API <code>/api.php</code> dan pengaturan channel <code>/alerts.php</code>.</li>
+          <li>Tunnel: host <code>racoon.domainkamu.com</code>, <code>waf.domainkamu.com</code>, apex <code>domainkamu.com</code>, dan <code>xss.domainkamu.com</code>.</li>
+        </ul>
+        <div class="callout">
+          <strong>Batasan:</strong> ini peta konseptual, bukan live dashboard. Tidak ada request ke target, tidak ada simulasi event, dan tidak ada tombol yang mengirim trafik. Data contoh hanya domain contoh; jangan isi kredensial di halaman ini.
+        </div>
+      </div>
+      <div class="legend" aria-label="Legenda lapisan">
+        <div class="legend-item"><span class="swatch" style="border-color:#22d3ee;background:rgba(34,211,238,.20)"></span> Core / data</div>
+        <div class="legend-item"><span class="swatch" style="border-color:#fbbf24;background:rgba(251,191,36,.20)"></span> Lab dropdown</div>
+        <div class="legend-item"><span class="swatch" style="border-color:#a78bfa;background:rgba(167,139,250,.20)"></span> API / alert</div>
+        <div class="legend-item"><span class="swatch" style="border-color:#60a5fa;background:rgba(96,165,250,.20)"></span> Tunnel / eksternal</div>
+        <div class="legend-item"><span class="swatch" style="border-color:#fb7185;background:rgba(251,113,133,.20)"></span> WAF / security</div>
+        <div class="legend-item"><span class="swatch" style="border-color:#64748b;background:rgba(100,116,139,.18)"></span> Garis data/control; dashed = security/tunnel</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="workspace" aria-label="Diagram interaktif dan detail">
+    <div class="diagram-card">
+      <div class="diagram-head">
+        <div>
+          <h2>Peta interaktif</h2>
+          <p>Klik bubble, lalu bandingkan dengan tabel di bawah. Filter menyorot lapisan; tidak ada data yang diubah.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter lapisan">
+          <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">Semua</button>
+          <button class="chip" type="button" data-filter="core" aria-pressed="false">Core</button>
+          <button class="chip" type="button" data-filter="lab" aria-pressed="false">Lab</button>
+          <button class="chip" type="button" data-filter="api" aria-pressed="false">API/Alert</button>
+          <button class="chip" type="button" data-filter="tunnel" aria-pressed="false">Tunnel</button>
+        </div>
+      </div>
+      <div class="diagram-scroll">
+        <div id="diagram" class="diagram" role="group" aria-label="Diagram interaktif ekosistem racoon"></div>
+        <noscript><p class="muted">Aktifkan JavaScript untuk melihat diagram interaktif; tabel di bawah tetap tersedia.</p></noscript>
+      </div>
+      <div class="diagram-foot">
+        <span>18 bubble · 4 lapisan · statis</span>
+        <span>Klik = detail · filter = sorot</span>
+      </div>
+    </div>
+
+    <aside id="inspector" class="inspector" aria-live="polite">
+      <div class="inspector-head">
+        <span class="pill">Detail</span>
+        <button id="reset" class="chip" type="button">Reset</button>
+      </div>
+      <div id="inspector-body">
+        <h3>Pilih sebuah bubble</h3>
+        <p class="muted">Detail fungsi, kunci file/endpoint, alur, keamanan, dan hubungannya muncul di sini. Mulai dari dashboard atau tunnel racoon jika baru membaca.</p>
+        <div class="callout blue">
+          <strong>Mulai cepat:</strong> dashboard = pintu UI; payload = builder; laporan = hasil/share; sesi = konsol client; WAF = keputusan; Lab = proxy/flows/nexus/plugins/skyX; API/Alert = surface dan channel; Tunnel = host dan layanan yang diteruskan.
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section id="flow" class="panel" aria-labelledby="flow-title">
+    <h2 id="flow-title">Alur end-to-end</h2>
+    <p class="muted">Alur umum untuk target berizin. Rincian dan catatan tunnel ada di bagian tabel; angka port mengikuti deploy default/loopback.</p>
+    <ol class="flow">
+      <li><strong>Payload dibuat.</strong> Builder di <code>/payloads</code> memilih slug, filter, custom JS, dan mode shortboost. Snippet yang dihasilkan mengarah ke collector <code>/p.php?slug=...</code>. Shortboost adalah library/normalisasi, bukan endpoint HTTP terpisah.</li>
+      <li><strong>Collector dijalankan.</strong> <code>/p.php</code> menyuntikkan config dan memuat <code>collector-built.js</code>. JS mengambil DOM/screenshot/console, lalu mengirim beacon ke <code>/beacon.php</code>.</li>
+      <li><strong>WAF/plugin memilih.</strong> Plugin racoonwan-WAF mengevaluasi pola injeksi/traversal/scanner, rate limit per IP, dan host. <code>/p.php</code> dan <code>/beacon.php</code> biasanya dikecualikan dari inspeksi WAF; keputusan tetap tercatat.</li>
+      <li><strong>Laporan disimpan.</strong> <code>/beacon.php</code> melakukan rate limit/cap body, menulis/menghubungkan laporan, lalu dashboard dan <code>/reports.php</code> menampilkannya. Share publik hanya <code>/s/&lt;slug&gt;</code> bila share aktif dan read-only.</li>
+      <li><strong>Sesi/diagnostic dipakai.</strong> Dari laporan/sesi, pilih client; console/proxy/nexus/skyX dipakai untuk diagnosa atau tindakan. Nexus menjalankan pipeline/agent, tetapi aksi tetap perlu approval sesuai desain; skyX punya job/worker dan quota per user.</li>
+      <li><strong>Alert dan audit.</strong> <code>/alerts.php</code> mengirim email/Telegram/Slack/Discord/callback dengan tombol test; secret disamarkan. Audit dan log lokal menyimpan jejak; <code>racoon-data/</code> tidak di-commit.</li>
+      <li><strong>Tunnel hanya lane yang diizinkan.</strong> <code>racoon.domainkamu.com</code> meneruskan lane collector (root/<code>/p.php</code>/<code>/beacon.php</code>/html2canvas) ke blind <code>:18081</code>; dashboard dan WAF di edge membalas 404 sampai/sepanjang lockdown. <code>waf.domainkamu.com</code> sengaja dikunci; <code>domainkamu.com</code> apex dan <code>xss.domainkamu.com</code> terpisah.</li>
+    </ol>
+  </section>
+
+  <section id="tables" class="panel" aria-labelledby="tables-title">
+    <h2 id="tables-title">Tabel detail</h2>
+
+    <h3>Dropdown Lab — lima entri</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Entri</th><th>Halaman</th><th>Fungsi</th><th>Kunci</th><th>Catatan</th></tr></thead>
+        <tbody>
+          <tr><td><code>proxy</code></td><td><code>/proxy</code> → <code>/proxy.php</code></td><td>Routes, cache, tester, history, webhooks. Cocok untuk melihat rute dan mencoba target yang diizinkan.</td><td><code>proxy_routes</code>, cache stats, webhooks, tester</td><td>Jangan pakai untuk menembus host lain; target harus diizinkan.</td></tr>
+          <tr><td><code>flows</code></td><td><code>/flows</code> → <code>/flows.php</code></td><td>Flow telemetry, snapshot/diff, dan analisis alur. Membaca flows DB.</td><td>flows DB, snapshot/diff</td><td>Baca/diagnostic; jangan tambah data nyata ke repo.</td></tr>
+          <tr><td><code>nexus</code></td><td><code>/nexus</code> → <code>/nexus.php</code></td><td>Pipeline surface/js/report/lab/telemetry/agent; plan aksi pending approval; approve/reject/execute.</td><td><code>agent_plan.py</code>, <code>nexus_pipeline.py</code>, tabs</td><td>Aksi eksekusi butuh approval; target berizin. Jangan jalankan tanpa kendali.</td></tr>
+          <tr><td><code>plugins</code></td><td><code>/plugins</code> → <code>/plugins.php</code></td><td>Registry plugin, validate, enable/disable, logs; plugin racoonwan-WAF.</td><td><code>bin/plugins.php</code>, manifest plugin</td><td>Validasi sebelum enable; jangan aktifkan plugin tak terpercaya.</td></tr>
+          <tr><td><code>skyx</code></td><td><code>/skyx</code> → <code>/skyx.php</code></td><td>Job engine, worker/queue, recon/scan/report, cancel/export/import; quota per user.</td><td><code>skyx_queue.py</code>, <code>skyx_worker.py &lt;job-id&gt;</code>, <code>skyx_control.py on/off</code></td><td>Job berjalan di worker; auth/auth quota; jangan auto-run input tak terpercaya.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted"><code>waf</code> ada di navigasi utama, bukan di dropdown Lab; <code>/racoonwan</code> hanya redirect lama ke <code>/waf.php</code>.</p>
+
+    <h3>Peta tunnel dan host</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Host</th><th>Lane / service</th><th>Nyambung ke</th><th>Fungsi</th><th>Status / catatan</th></tr></thead>
+        <tbody>
+          <tr><td><code>racoon.domainkamu.com</code></td><td>Tunnel racoon; root, <code>/p.php</code>, <code>/beacon.php</code>, html2canvas → blind <code>:18081</code></td><td><code>racoon_skyProxy</code>/blind → origin collector</td><td>Snippet publik dan collector; endpoint publik untuk XSS/collector.</td><td>Dashboard tidak dipublikasikan. Dash/racoon path lain 404 di edge; Cloudflare Access belum aktif.</td></tr>
+          <tr><td><code>waf.domainkamu.com</code></td><td>Tunnel racoon → racoonwanWAF <code>:18082</code> → origin</td><td>WAF plugin/service</td><td>Konsol WAF: keputusan, host, policy, skyproxy, service, telemetry.</td><td>Sengaja dikunci: edge 404; konsol hanya <code>127.0.0.1:18082</code>/localhost. Access opsional bila diaktifkan.</td></tr>
+          <tr><td><code>domainkamu.com</code> (apex)</td><td>Host apex</td><td>Bukan collector/dashboard publik</td><td>Identitas/dokumen/apex; verifikasi 200.</td><td>Jangan jadikan public app dashboard; DNS/edge dipisah dari lane racoon.</td></tr>
+          <tr><td><code>xss.domainkamu.com</code></td><td>Tunnel sistem → Apache <code>:80</code></td><td>Sistem asli/ekosistem terpisah</td><td>Aplikasi sistem asli; jangan disentuh oleh racoon.</td><td>Ecosystem terpisah; tunnel/izin terpisah.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>API dan alert</h3>
+    <div class="two-col">
+      <div>
+        <h4>API <code>/api.php</code></h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Surface</th><th>Isi</th><th>Catatan</th></tr></thead>
+            <tbody>
+              <tr><td><code>me</code></td><td>Profil/identitas aktif</td><td>Default bila <code>surface</code> tidak diisi.</td></tr>
+              <tr><td><code>payloads</code></td><td>Daftar/detail payload</td><td>Token/slug sensitif; jangan commit data.</td></tr>
+              <tr><td><code>reports</code></td><td>Daftar/detail laporan</td><td>Filter/hasil sesuai scope user.</td></tr>
+              <tr><td><code>sessions</code></td><td>Sesi/client</td><td>Authorization per bid.</td></tr>
+              <tr><td><code>console</code></td><td>Perintah konsol</td><td>Batasan/scope; jangan jalankan target tak berizin.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">Auth <code>Authorization: Bearer &lt;API key&gt;</code>; <code>api_key_find_by_token</code> dan scope <code>api_scope</code>. Key hanya di env/secret manager, bukan repo. Surface tak dikenal → 404.</p>
+      </div>
+      <div>
+        <h4>Alert <code>/alerts.php</code></h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Channel</th><th>Isi</th><th>Catatan</th></tr></thead>
+            <tbody>
+              <tr><td>Email</td><td>Alamat tujuan</td><td>Validasi email.</td></tr>
+              <tr><td>Telegram</td><td>Bot token + chat ID</td><td>Token rahasia; disamarkan.</td></tr>
+              <tr><td>Slack</td><td>Webhook URL</td><td>Webhook rahasia; disamarkan.</td></tr>
+              <tr><td>Discord</td><td>Webhook URL</td><td>Webhook rahasia; disamarkan.</td></tr>
+              <tr><td>Callback</td><td>URL JSON</td><td>SSRF-safe resolve + pin; jangan ke internal tak diizinkan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">Tombol “test” mengirim uji ke channel yang aktif; hasil sent/failed ditampilkan. Secret tidak ditampilkan penuh; audit mencatat aksi simpan/test.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="audit" class="panel" aria-labelledby="audit-title">
+    <h2 id="audit-title">Catatan audit dan ketersaian</h2>
+    <div class="audit-grid">
+      <div class="audit-item"><strong>Docker default</strong><span>3 service aktif: <code>racoon</code>, <code>blind</code>, <code>waf</code>. <code>tunnel</code> dan <code>lab</code> ber-profile opsional; aktifkan dengan <code>--profile tunnel --profile lab</code>.</span></div>
+      <div class="audit-item"><strong>Port loopback</strong><span><code>racoon</code> 8080→80/8443→443, <code>waf</code> 18082, <code>lab</code> 18080, <code>blind</code> tidak punya port host (18081 internal). Jangan anggap 80/443 sebagai port host default.</span></div>
+      <div class="audit-item"><strong>URL bersih</strong><span>Gunakan <code>/p.php</code>, <code>/beacon.php</code>, <code>/api.php</code>. Di Apache, <code>/p</code>, <code>/beacon</code>, dan <code>/api</code> jatuh ke fallback collector; <code>/reports/&lt;non-angka&gt;</code> juga tidak terpetakan.</span></div>
+      <div class="audit-item"><strong>Contoh nginx/apache</strong><span><code>deploy/nginx/racoon.conf</code> dan <code>deploy/apache/racoon.conf</code> hanya untuk <code>/s/&lt;slug&gt;</code>; aturan clean URL penuh ada di <code>racoon-rewrites.conf</code>. Jangan pakai contoh itu sebagai gerbang penuh.</span></div>
+      <div class="audit-item"><strong>Tunnel terkunci</strong><span>Publik hanya lane collector; dashboard/WAF 404 di edge. Dashboard/konsol di localhost. Access Cloudflare belum aktif; bila diaktifkan, pasang di depan dashboard tanpa membuka tunnel lagi.</span></div>
+      <div class="audit-item"><strong>Data</strong><span><code>racoon-data/</code> berisi laporan/sesi/pengguna/log; di-ignore dan tidak di-commit. Backup/restore di luar repo; jangan screenshot data nyata.</span></div>
+      <div class="audit-item"><strong>Shortboost</strong><span>Fitur nyata di builder + normalisasi host, tetapi bukan endpoint HTTP terpisah. Data di-generate oleh <code>ops/build-shortboost.php</code>.</span></div>
+      <div class="audit-item"><strong>CLI</strong><span><code>skyx_worker.py</code> butuh <code>&lt;job-id&gt;</code>; <code>skyx_control.py</code> butuh <code>on/off</code>, bukan argparse <code>--help</code>.</span></div>
+      <div class="audit-item"><strong>Kebijakan</strong><span>Blind XSS/rekon hanya target sendiri/berizin. Jangan bocorkan kredensial, data pengguna, atau laporan nyata.</span></div>
+    </div>
+    <div class="callout rose">
+      <strong>Catatan penting:</strong> dokumen ini menggambarkan arsitektur dan keadaan terverifikasi, bukan jaminan keamanan. Setelah deploy, uji dengan target berizin, pertahankan tunnel lockdown, dan rotasi secret bila ada kecurigaan bocor.
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Racoon⁵ · dokumentasi statis · domain contoh <code>domainkamu.com</code> · dibuat untuk pembelajaran dan uji izin. Jangan gunakan pada target tanpa izin.
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+  const LAYERS = {
+    core: { label: "Core", color: "#22d3ee" },
+    lab: { label: "Lab", color: "#fbbf24" },
+    api: { label: "API/Alert", color: "#a78bfa" },
+    tunnel: { label: "Tunnel", color: "#60a5fa" }
+  };
+
+  const NODES = [
+    {
+      id: "dashboard", title: "Dashboard", sub: "panel login & ringkasan", layer: "core",
+      x: 700, y: 82, w: 250, h: 108,
+      desc: "Pusat UI racoon: login, ringkasan laporan/sesi/payload, dan pintu ke modul lain. Dashboard tidak dipublikasikan lewat tunnel publik.",
+      details: [
+        { label: "Fungsi", text: "Login (session/TOTP), navigasi, KPI ringkasan, dan pintu cepat ke Payload/Laporan/Sesi/WAF/API/Alert." },
+        { label: "Kunci", text: "/index.php → /dashboard; login di /login.php; /manage → /login.php; /racoon → /manage. Dashboard hanya localhost/tunnel terkunci." },
+        { label: "Alur", text: "Login → dashboard → klik modul. Data dibaca dari store/SQLite; aksi modul lagi lewat endpointnya." },
+        { label: "Keamanan", text: "Session, CSRF, rate limit. Jangan publikasikan /dashboard atau /manage; tunnel racoon hanya lane collector." },
+        { label: "Terkait", text: "Payload, Laporan, Sesi, WAF; tunnel racoon.domainkamu.com." }
+      ]
+    },
+    {
+      id: "payload", title: "Payload", sub: "builder + snippet", layer: "core",
+      x: 210, y: 238, w: 250, h: 122,
+      desc: "Builder payload: slug, filter, custom JS, shortboost/homoglyph, extract, behaviour, dan attach. Hasilnya dipakai untuk collector/snippet.",
+      details: [
+        { label: "Fungsi", text: "Buat/edit payload; pilih perilaku, filter, custom JS, mode shortboost; ringkas untuk snippet." },
+        { label: "Kunci", text: "/payloads → /payloads.php; /p.php?slug=... menyajikan collector; collector/rac-collector.src.js sumber; app/assets/collector-built.js hasil build." },
+        { label: "Alur", text: "Builder → simpan slug → /p.php memuat collector-built.js → beacon ke /beacon.php." },
+        { label: "Keamanan", text: "Token/slug sensitif; jangan commit racoon-data/. Shortboost library, bukan endpoint HTTP terpisah. Snippet hanya untuk target berizin." },
+        { label: "Terkait", text: "Collector, Laporan, Sesi; tunnel publik root, /p.php." }
+      ]
+    },
+    {
+      id: "collector", title: "Collector", sub: "collector + beacon", layer: "core",
+      x: 700, y: 288, w: 270, h: 132,
+      desc: "Jalur publik: /p.php menyajikan collector, /beacon.php menerima data. Ini yang diteruskan tunnel racoon; dashboard tidak.",
+      details: [
+        { label: "Fungsi", text: "/p.php menyuntikkan config dan menjalankan collector; /beacon.php rate-limit, cap body, terima DOM/screenshot/console, lalu menulis/menghubungkan laporan." },
+        { label: "Kunci", text: "/p.php, /beacon.php; collector/rac-collector.src.js; app/assets/collector-built.js; app/beacon.php; app/p.php." },
+        { label: "Alur", text: "Snippet → /p.php → collector JS → /beacon.php → reports_store()->add()." },
+        { label: "Keamanan", text: "Rate limit per bucket/payload/source, cap body 413/429, input disanitasi. Tidak menjalankan target; beacon bukan shell." },
+        { label: "Terkait", text: "Payload, Laporan, tunnel racoon.domainkamu.com." }
+      ]
+    },
+    {
+      id: "reports", title: "Laporan", sub: "laporan & share", layer: "core",
+      x: 1160, y: 238, w: 250, h: 122,
+      desc: "Daftar laporan, detail (DOM/screenshot/console), filter, dan share read-only. Share publik hanya /s/&lt;slug&gt; bila aktif.",
+      details: [
+        { label: "Fungsi", text: "Lihat/unduh laporan, filter, buat share, dan buka detail per laporan." },
+        { label: "Kunci", text: "/reports → /reports.php; /reports/&lt;seq&gt; → /report.php?seq=; /s/&lt;slug&gt; → public_share.php (read-only); JSON json=1." },
+        { label: "Alur", text: "Beacon → laporan → dashboard/report → share read-only." },
+        { label: "Keamanan", text: "Share aktif/batas; dashboard auth; jangan share data nyata. /reports/&lt;non-angka&gt; tidak terpetakan (fallback collector)." },
+        { label: "Terkait", text: "Collector, Sesi, data lokal." }
+      ]
+    },
+    {
+      id: "sessions", title: "Sesi", sub: "konsol per client", layer: "core",
+      x: 210, y: 468, w: 250, h: 122,
+      desc: "Sesi per client: interaksi, console, proxy/kill, dan queue. Autorisasi berdasarkan ownership bid.",
+      details: [
+        { label: "Fungsi", text: "Kelola sesi/client, lihat interaksi, jalankan konsol, proxy/kill, dan antrean." },
+        { label: "Kunci", text: "/sessions → /sessions.php; auth by bid ownership; proxy/nexus/skyX untuk tindakan." },
+        { label: "Alur", text: "Laporan/sesi → pilih client → konsol/proxy → hasil." },
+        { label: "Keamanan", text: "Authorization per bid, CSRF, jangan bocorkan session; data lokal." },
+        { label: "Terkait", text: "Laporan, Payload, Lab (proxy/nexus/skyX)." }
+      ]
+    },
+    {
+      id: "waf", title: "racoonWAF", sub: "keputusan & host guard", layer: "core",
+      x: 1160, y: 468, w: 250, h: 122,
+      desc: "racoonwanWAF: events, hosts, policies, skyproxy, service, telemetry. Blokir pola injeksi/traversal/scanner, rate limit per IP, kecualikan /p.php dan /beacon.php.",
+      details: [
+        { label: "Fungsi", text: "Lihat keputusan, kelola host/upstream, policy/list, restart plugin, dan pantau telemetry." },
+        { label: "Kunci", text: "/waf → /waf.php; plugin plugins-src/racoonwan-waf; DB racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3." },
+        { label: "Alur", text: "Request → plugin skyproxy → decision → log; dashboard konsumsi log." },
+        { label: "Keamanan", text: "Block/allow, deny/allow IP/host, rate limit; /p.php dan /beacon.php dieksklusi; host guard; Cloudflare events; tunnel publik 404 untuk WAF." },
+        { label: "Terkait", text: "Proxy, Payload, Laporan, tunnel waf.domainkamu.com." }
+      ]
+    },
+    {
+      id: "data", title: "Data lokal", sub: "SQLite lokal", layer: "core",
+      x: 700, y: 618, w: 250, h: 96,
+      desc: "Data racoon: laporan, sesi, payload, audit, plugin/WAF, dan skyX jobs. racoon-data/ di-ignore dan tidak di-commit.",
+      details: [
+        { label: "Fungsi", text: "Penyimpanan lokal, backup/restore, dan retensi." },
+        { label: "Kunci", text: "racoon-data/ (ignored), SQLite; bin/backup.sh dan bin/restore-drill.sh menulis; bin/normalize-reports.php dry-run default." },
+        { label: "Alur", text: "Collector/WAF/skyX → store/DB → dashboard/laporan." },
+        { label: "Keamanan", text: "Jangan commit; backup/terenkripsi di luar repo; jangan screenshot data nyata." },
+        { label: "Terkait", text: "Semua modul; tunnel tidak membaca data." }
+      ]
+    },
+    {
+      id: "proxy", title: "Proxy", sub: "routes/cache/tester/webhooks", layer: "lab",
+      x: 90, y: 812, w: 190, h: 82,
+      desc: "Proxy: routes, cache, tester, history, dan webhooks. Cocok untuk melihat/mencoba rute dan webhook yang diizinkan.",
+      details: [
+        { label: "Fungsi", text: "Kelola rute, cache, tester, history, dan webhook; lihat keputusan/kepatuhan target." },
+        { label: "Kunci", text: "/proxy → /proxy.php; config routes, cache stats, webhooks, tester." },
+        { label: "Alur", text: "Rute/tester → request → cache/history/webhook." },
+        { label: "Keamanan", text: "Target harus diizinkan; jangan pakai untuk menembus host lain; jangan simpan credential." },
+        { label: "Terkait", text: "Collector, WAF, Laporan." }
+      ]
+    },
+    {
+      id: "flows", title: "Flows", sub: "flow telemetry", layer: "lab",
+      x: 300, y: 812, w: 190, h: 82,
+      desc: "Flows: alur/request telemetry, snapshot/diff, dan analisis. Membaca flows DB.",
+      details: [
+        { label: "Fungsi", text: "Lihat flow, snapshot, dan diff; analisis alur." },
+        { label: "Kunci", text: "/flows → /flows.php; flows DB; snapshot/diff." },
+        { label: "Alur", text: "Flow → snapshot/diff → analisis." },
+        { label: "Keamanan", text: "Baca/diagnostic; jangan tambah data nyata ke repo." },
+        { label: "Terkait", text: "Collector, Nexus, Laporan." }
+      ]
+    },
+    {
+      id: "nexus", title: "Nexus", sub: "surface/js/report/lab/telemetry/agent", layer: "lab",
+      x: 510, y: 812, w: 210, h: 92,
+      desc: "Nexus: pipeline surface/js/report/lab/telemetry/agent; plan aksi pending approval; approve/reject/execute.",
+      details: [
+        { label: "Fungsi", text: "Pipeline dan agent plan; review aksi, approve/reject, lalu eksekusi bila diizinkan." },
+        { label: "Kunci", text: "/nexus → /nexus.php; tabs surface/js/report/lab/telemetry/agent; agent_plan.py, nexus_pipeline.py." },
+        { label: "Alur", text: "Pipeline → plan → review/approval → execute → report/telemetry." },
+        { label: "Keamanan", text: "Aksi butuh approval; target berizin; jangan jalankan tanpa kendali; limit/retention." },
+        { label: "Terkait", text: "SkyX, Laporan, Flows, Plugins." }
+      ]
+    },
+    {
+      id: "plugins", title: "Plugins", sub: "registry/validate/enable", layer: "lab",
+      x: 740, y: 812, w: 190, h: 82,
+      desc: "Plugins: registry, validate, enable/disable, dan logs; termasuk plugin racoonwan-WAF.",
+      details: [
+        { label: "Fungsi", text: "Daftar/validasi/aktifkan/nonaktifkan plugin dan lihat log." },
+        { label: "Kunci", text: "/plugins → /plugins.php; bin/plugins.php; manifest plugin." },
+        { label: "Alur", text: "Plugin → validate → enable/disable → log." },
+        { label: "Keamanan", text: "Validasi sebelum enable; jangan aktifkan plugin tak terpercaya; log tanpa secret." },
+        { label: "Terkait", text: "WAF, Nexus, Data." }
+      ]
+    },
+    {
+      id: "skyx", title: "skyX", sub: "jobs/worker/queue", layer: "lab",
+      x: 970, y: 812, w: 190, h: 82,
+      desc: "skyX: job engine, worker/queue, recon/scan/report, cancel/export/import; quota per user.",
+      details: [
+        { label: "Fungsi", text: "Buat/jalankan/kelola job; worker memproses; export/import dan cancel." },
+        { label: "Kunci", text: "/skyx → /skyx.php; skyx_queue.py supervisor; skyx_worker.py &lt;job-id&gt;; skyx_control.py on/off." },
+        { label: "Alur", text: "Job → queue → worker → report/log; cancel/export." },
+        { label: "Keamanan", text: "Auth, quota per user, worker; jangan auto-run input tak terpercaya; retention." },
+        { label: "Terkait", text: "Nexus, Data, Laporan." }
+      ]
+    },
+    {
+      id: "api", title: "API", sub: "Bearer surfaces", layer: "api",
+      x: 340, y: 960, w: 250, h: 96,
+      desc: "API JSON autentikasi Bearer API key; surfaces me/payloads/reports/sessions/console; scope api_scope.",
+      details: [
+        { label: "Fungsi", text: "Akses JSON/console untuk skrip dan integrasi, dengan auth dan scope." },
+        { label: "Kunci", text: "/api.php?surface=...; api_key_find_by_token; api_scope; key hanya env/secret manager." },
+        { label: "Alur", text: "Bearer key → surface → data/console." },
+        { label: "Keamanan", text: "Key rahasia; jangan commit; surface tak dikenal 404; scope diperiksa." },
+        { label: "Terkait", text: "Dashboard, Payload, Laporan, Sesi, Console." }
+      ]
+    },
+    {
+      id: "alerts", title: "Alert", sub: "email/Telegram/Slack/Discord/callback", layer: "api",
+      x: 690, y: 960, w: 250, h: 96,
+      desc: "Pengaturan channel alert: email, Telegram, Slack, Discord, callback; tombol test; secret disamarkan; SSRF-safe.",
+      details: [
+        { label: "Fungsi", text: "Simpan channel, tes pengiriman, dan kirim notifikasi." },
+        { label: "Kunci", text: "/alerts → /alerts.php; alerts_test; masked secrets; SSRF-safe resolve+pin." },
+        { label: "Alur", text: "Konfigurasi → test → kirim/queue; hasil ditampilkan." },
+        { label: "Keamanan", text: "Secret disamarkan; callback SSRF-safe; audit simpan/test; jangan commit." },
+        { label: "Terkait", text: "Laporan, Sesi, API." }
+      ]
+    },
+    {
+      id: "tunnel-racoon", title: "racoon.domainkamu.com", sub: "tunnel racoon / collector", layer: "tunnel",
+      x: 120, y: 1112, w: 260, h: 112,
+      desc: "Tunnel racoon publik: root, /p.php, /beacon.php, html2canvas → blind :18081; sisanya 404 di edge. Dashboard tidak publik.",
+      details: [
+        { label: "Fungsi", text: "Meneruskan lane collector publik ke racoon_skyProxy/blind; dashboard tidak diteruskan." },
+        { label: "Kunci", text: "racoon.domainkamu.com → blind :18081 → origin collector; route root, /p.php, /beacon.php, html2canvas." },
+        { label: "Alur", text: "Internet → tunnel/edge → blind lane → collector; dashboard path 404." },
+        { label: "Keamanan", text: "Tunnel terkunci; hanya lane collector; Access belum aktif; dashboard/console localhost." },
+        { label: "Terkait", text: "Collector, Laporan, Payload; bukan dashboard publik." }
+      ]
+    },
+    {
+      id: "tunnel-waf", title: "waf.domainkamu.com", sub: "tunnel WAF / konsol", layer: "tunnel",
+      x: 450, y: 1112, w: 260, h: 112,
+      desc: "Tunnel WAF: sengaja dikunci. Intended → racoonwanWAF :18082 → origin; konsol hanya localhost.",
+      details: [
+        { label: "Fungsi", text: "Lane untuk konsol WAF; saat ini edge membalas 404." },
+        { label: "Kunci", text: "waf.domainkamu.com → racoonwanWAF :18082 → origin; localhost 18082." },
+        { label: "Alur", text: "Internet → edge 404 (lockdown); localhost → WAF konsol." },
+        { label: "Keamanan", text: "WAF publik dikunci; Access opsional; jangan buka konsol tanpa guard." },
+        { label: "Terkait", text: "WAF, Proxy, Plugins." }
+      ]
+    },
+    {
+      id: "tunnel-apex", title: "domainkamu.com", sub: "apex / identitas", layer: "tunnel",
+      x: 780, y: 1112, w: 250, h: 112,
+      desc: "Apex: verifikasi 200; bukan collector/dashboard publik. Pisahkan identitas/dokumen dari lane racoon.",
+      details: [
+        { label: "Fungsi", text: "Host apex; identitas/dokumen; bukan public app dashboard." },
+        { label: "Kunci", text: "domainkamu.com → apex; DNS/edge dipisah dari lane racoon." },
+        { label: "Alur", text: "Apex → edge/hosting; tidak masuk lane collector." },
+        { label: "Keamanan", text: "Jangan jadikan dashboard publik; verifikasi 200 bukan berarti app racoon." },
+        { label: "Terkait", text: "Tunnel racoon/WAF; ekosistem terpisah." }
+      ]
+    },
+    {
+      id: "tunnel-xss", title: "xss.domainkamu.com", sub: "sistem asli / terpisah", layer: "tunnel",
+      x: 1110, y: 1112, w: 250, h: 112,
+      desc: "Tunnel sistem → Apache :80; aplikasi sistem asli. Ekosistem terpisah; jangan disentuh oleh racoon.",
+      details: [
+        { label: "Fungsi", text: "Layani aplikasi sistem asli; bukan lane racoon." },
+        { label: "Kunci", text: "xss.domainkamu.com → tunnel sistem → Apache :80." },
+        { label: "Alur", text: "Internet → tunnel sistem → origin asli." },
+        { label: "Keamanan", text: "Izin/tunnel terpisah; jangan dicampur dengan racoon." },
+        { label: "Terkait", text: "Ekosistem asli; tidak ada node racoon." }
+      ]
+    }
+  ];
+
+  const EDGES = [
+    { from: "dashboard", to: "payload", kind: "control" },
+    { from: "dashboard", to: "reports", kind: "control" },
+    { from: "dashboard", to: "sessions", kind: "control" },
+    { from: "dashboard", to: "waf", kind: "control" },
+    { from: "payload", to: "collector", kind: "data" },
+    { from: "collector", to: "reports", kind: "data" },
+    { from: "collector", to: "sessions", kind: "data" },
+    { from: "waf", to: "reports", kind: "security" },
+    { from: "waf", to: "sessions", kind: "security" },
+    { from: "reports", to: "data", kind: "data" },
+    { from: "sessions", to: "data", kind: "data" },
+    { from: "proxy", to: "collector", kind: "control" },
+    { from: "flows", to: "collector", kind: "data" },
+    { from: "nexus", to: "skyx", kind: "control" },
+    { from: "plugins", to: "waf", kind: "control" },
+    { from: "skyx", to: "reports", kind: "data" },
+    { from: "api", to: "collector", kind: "control" },
+    { from: "api", to: "sessions", kind: "control" },
+    { from: "alerts", to: "reports", kind: "data" },
+    { from: "alerts", to: "sessions", kind: "data" },
+    { from: "tunnel-racoon", to: "collector", kind: "tunnel" },
+    { from: "tunnel-waf", to: "waf", kind: "tunnel" }
+  ];
+
+  const diagram = document.getElementById("diagram");
+  const inspectorBody = document.getElementById("inspector-body");
+  const resetButton = document.getElementById("reset");
+  let selectedId = null;
+  let activeLayer = "all";
+
+  function nodeById(id) {
+    return NODES.find((n) => n.id === id);
+  }
+
+  function layerColor(id) {
+    const n = nodeById(id);
+    return (n && n.color) || LAYERS[n ? n.layer : "core"].color;
+  }
+
+  function makeSvgElement(name, attrs) {
+    const el = document.createElementNS(NS, name);
+    Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    return el;
+  }
+
+  function edgeGeometry(a, b) {
+    const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+    const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const sx = ax + ux * (a.w / 2 + 8);
+    const sy = ay + uy * (a.h / 2 + 8);
+    const ex = bx - ux * (b.w / 2 + 8);
+    const ey = by - uy * (b.h / 2 + 8);
+    return { x1: sx, y1: sy, x2: ex, y2: ey };
+  }
+
+  function build() {
+    const svg = makeSvgElement("svg", {
+      viewBox: "0 0 1400 1260",
+      preserveAspectRatio: "xMidYMid meet",
+      role: "group",
+      "aria-label": "Diagram interaktif ekosistem racoon"
+    });
+
+    const defs = makeSvgElement("defs");
+    const marker = makeSvgElement("marker", {
+      id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5",
+      markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse"
+    });
+    marker.appendChild(makeSvgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#64748b" }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    EDGES.forEach((e) => {
+      const a = nodeById(e.from);
+      const b = nodeById(e.to);
+      if (!a || !b) return;
+      const g = edgeGeometry(a, b);
+      const line = makeSvgElement("line", {
+        x1: g.x1.toFixed(1), y1: g.y1.toFixed(1),
+        x2: g.x2.toFixed(1), y2: g.y2.toFixed(1),
+        class: "edge",
+        "data-layer": e.kind === "security" || e.kind === "tunnel" ? e.kind : "data",
+        "data-kind": e.kind
+      });
+      line.setAttribute("stroke", e.kind === "security" || e.kind === "tunnel" ? "#fb7185" : "#64748b");
+      line.setAttribute("stroke-width", e.kind === "security" || e.kind === "tunnel" ? "1.8" : "1.4");
+      if (e.kind === "security" || e.kind === "tunnel") line.setAttribute("stroke-dasharray", "6 5");
+      line.setAttribute("marker-end", "url(#arrow)");
+      svg.appendChild(line);
+    });
+
+    NODES.forEach((n) => {
+      const color = n.color || LAYERS[n.layer].color;
+      const fill = n.layer === "core" ? "rgba(34, 211, 238, .07)" :
+        n.layer === "lab" ? "rgba(251, 191, 36, .07)" :
+        n.layer === "api" ? "rgba(167, 139, 250, .08)" :
+        "rgba(96, 165, 250, .08)";
+      const g = makeSvgElement("g", {
+        class: "node",
+        "data-id": n.id,
+        "data-layer": n.layer,
+        tabindex: "0",
+        role: "button",
+        "aria-label": `${n.title} — ${LAYERS[n.layer].label}. Klik untuk detail.`,
+        style: `--stroke:${color};--fill:${fill}`
+      });
+      const rect = makeSvgElement("rect", {
+        x: n.x, y: n.y, width: n.w, height: n.h, rx: n.h / 2, ry: n.h / 2,
+        class: "box", fill, stroke: color, "stroke-width": "1.7"
+      });
+      g.appendChild(rect);
+      const titleY = n.y + n.h / 2 - (n.sub ? 7 : 0);
+      const subY = n.y + n.h / 2 + (n.sub ? 18 : 0);
+      const title = makeSvgElement("text", {
+        x: n.x + n.w / 2, y: titleY, "text-anchor": "middle",
+        "font-size": n.w >= 240 ? 16 : 14, "font-weight": "700",
+        fill: "#f1f5f9"
+      });
+      const tspan = makeSvgElement("tspan", { x: n.x + n.w / 2, "dy": "0" });
+      tspan.textContent = n.title;
+      title.appendChild(tspan);
+      g.appendChild(title);
+      if (n.sub) {
+        const sub = makeSvgElement("text", {
+          x: n.x + n.w / 2, y: subY, "text-anchor": "middle",
+          "font-size": 10.5, fill: "#94a3b8"
+        });
+        sub.textContent = n.sub;
+        g.appendChild(sub);
+      }
+      g.addEventListener("click", () => selectNode(n.id));
+      g.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          selectNode(n.id);
+        }
+      });
+      svg.appendChild(g);
+    });
+
+    diagram.replaceChildren(svg);
+    applyFilter(activeLayer, true);
+  }
+
+  function selectNode(id) {
+    selectedId = id;
+    const n = nodeById(id);
+    if (!n) return;
+    document.querySelectorAll(".node").forEach((g) => {
+      g.classList.toggle("selected", g.getAttribute("data-id") === id);
+    });
+    inspectorBody.innerHTML = `
+      <div class="inspector-top">
+        <span class="pill">${LAYERS[n.layer].label}</span>
+        <span class="mono muted" style="font-size:11px">${n.id}</span>
+      </div>
+      <h3>${n.title}</h3>
+      <p class="sub">${n.sub}</p>
+      <p>${n.desc}</p>
+      ${n.details.map((d) => `<div class="detail"><div class="detail-label">${d.label}</div><div class="detail-text">${d.text}</div></div>`).join("")}
+    `;
+    inspectorBody.scrollTop = 0;
+  }
+
+  function clearSelection() {
+    selectedId = null;
+    document.querySelectorAll(".node").forEach((g) => g.classList.remove("selected"));
+    inspectorBody.innerHTML = `
+      <h3>Pilih sebuah bubble</h3>
+      <p class="muted">Detail fungsi, kunci file/endpoint, alur, keamanan, dan hubungannya muncul di sini. Mulai dari dashboard atau tunnel racoon jika baru membaca.</p>
+      <div class="callout blue">
+        <strong>Mulai cepat:</strong> dashboard = pintu UI; payload = builder; laporan = hasil/share; sesi = konsol client; WAF = keputusan; Lab = proxy/flows/nexus/plugins/skyX; API/Alert = surface dan channel; Tunnel = host dan layanan yang diteruskan.
+      </div>
+    `;
+    inspectorBody.scrollTop = 0;
+  }
+
+  function applyFilter(layer, initial = false) {
+    activeLayer = layer;
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      const on = btn.getAttribute("data-filter") === layer;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    document.querySelectorAll(".node").forEach((g) => {
+      const id = g.getAttribute("data-id");
+      const n = nodeById(id);
+      if (!n) return;
+      const dim = layer !== "all" && n.layer !== layer;
+      g.classList.toggle("is-dim", dim);
+    });
+    document.querySelectorAll(".edge").forEach((line) => {
+      const kind = line.getAttribute("data-layer");
+      const dim = layer !== "all" && kind !== layer && kind !== "data";
+      line.classList.toggle("is-dim", dim);
+    });
+    if (initial && layer === "all") {
+      document.querySelectorAll(".node.is-dim, .edge.is-dim").forEach((el) => el.classList.remove("is-dim"));
+    }
+  }
+
+  document.querySelectorAll("[data-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => applyFilter(btn.getAttribute("data-filter")));
+  });
+
+  resetButton.addEventListener("click", () => {
+    clearSelection();
+    applyFilter("all");
+  });
+
+  build();
+})();
+</script>
+</body>
+</html>

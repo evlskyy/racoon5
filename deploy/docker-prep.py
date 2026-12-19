@@ -4,7 +4,7 @@
 - plugins.dir diarahkan ke volume data bersama (/var/www/racoon-data/plugins)
 - listen.host dibuka ke 0.0.0.0 (guard bind diizinkan khusus jaringan
   kontainer lewat SKYPROXY_ALLOW_INSECURE_BIND=1 dari compose)
-- target route http://127.0.0.1:8099 ditulis ulang ke http://racoon:80
+- target route http://127.0.0.1:8099 atau :8080 ditulis ulang ke http://racoon:80
   (nama service origin di jaringan compose)
 - plugin racoonwan-waf di-seed dari plugins-src/ ke volume data bila belum ada
 - bila argumen kedua diberikan, config efektif ditulis ke path runtime
@@ -26,10 +26,13 @@ SRC_PLUGIN = Path("/var/www/html/plugins-src/racoonwan-waf")
 DST_PLUGIN = Path("/var/www/racoon-data/plugins/skyproxy/racoonwan-waf")
 SITES_JSON = Path("/var/www/racoon-data/waf/sites.json")
 ORIGIN_TARGET = "racoon:80"
+ORIGIN_TARGETS = ("127.0.0.1:8099", "127.0.0.1:8080")
 
 
 def rewrite_target(target: str) -> str:
-    return target.replace("127.0.0.1:8099", ORIGIN_TARGET)
+    for old in ORIGIN_TARGETS:
+        target = target.replace(old, ORIGIN_TARGET)
+    return target
 
 
 def rewrite_host(host: str) -> str:

@@ -1,0 +1,72 @@
+name: issue-guard
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check issue content
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = String(issue.body || '');
+            const title = String(issue.title || '');
+            const haystack = `${title}\n${body}`.toLowerCase();
+            const looksSecurity = /security|vulnerabilit|exploit|credential|session theft|backdoor/i.test(haystack);
+            const hasSecret = /begin [a-z ]*private key|bearer\s+[a-z0-9._-]{20,}|cf_api_token\s*[=:]\s*\S+|tu_ne?ll_token\s*[=:]\s*\S+|password\s*[=:]\s*\S+/i.test(body);
+            const hasTemplate = body.length > 250 && /(langkah|steps|bug|feature|info)/i.test(body);
+
+            if (hasSecret) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: ['security-risk', 'needs-maintainer']
+              });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: 'Guard: issue ini tampak memuat token, password, atau kredensial. Hapus/kurangi values rahasia sebelum lanjut. Untuk laporan keamanan, jangan buka issue publik; ikuti `SECURITY.md` dan kirim laporan privat.'
+              });
+              core.setFailed('Secret-like content detected; redact it before proceeding.');
+              return;
+            }
+
+            if (looksSecurity) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: ['security', 'needs-maintainer']
+              });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: 'Guard: topik keamanan terdeteksi. Untuk masalah keamanan, gunakan kanal privat/`SECURITY.md`; jangan melampirkan exploit atau data pengguna di issue publik.'
+              });
+              return;
+            }
+
+            if (!hasTemplate) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: ['needs-template', 'needs-triage']
+              });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: 'Guard: issue ini belum terlihat dari template. Isi ringkasan masalah, langkah reproduksi, versi/environment, dan dampak. Jika ini keamanan, pakai kanal privat.'
+              });
+            }

@@ -29,6 +29,10 @@ Jangan push langsung ke branch utama atau ke repo orang lain. Sebelum merge, kam
 - Kalau butuh contoh data, pakai data sintetis dan domain contoh seperti `example.com` atau `domainkamu.com`.
 - Jangan mengunggah screenshot yang menampilkan data nyata.
 
+### Gate CI dan guard
+
+Semua PR lewat workflow `ci`, `pr-guard`, dan review. PR tanpa issue terhubung, judul Conventional Commit, atau file sensitif akan ditandai `needs-work` dan tidak lolos gate. Auto-merge dimatikan; merge hanya manual setelah review dan check hijau. Jangan mencoba menonaktifkan workflow dari PR.
+
 ### Lisensi
 
 Kontribusi kamu diterbitkan di bawah MIT, sama dengan lisensi proyek (lihat LICENSE). Dengan mengirim pull request, kamu setuju bahwa kode dan kontribusinya bisa dipublikasikan di bawah lisensi tersebut.
@@ -61,6 +65,10 @@ Do not push directly to the main branch or to someone else's repository. You nee
 - Do not commit `.env`. `TUNNEL_TOKEN`, `CF_API_TOKEN`, passwords, and API keys belong in local files or a secret manager only.
 - If you need sample data, use synthetic data and example domains such as `example.com` or `domainkamu.com`.
 - Do not upload screenshots that show real data.
+
+### CI dan guardrails
+
+Every PR goes through the `ci`, `pr-guard`, and review workflows. A PR without a linked issue, a Conventional Commit title, or with sensitive files will be labelled `needs-work` and will not pass the gate. Auto-merge is disabled; merge is manual after review and green checks. Do not try to disable workflows from a PR.
 
 ### License
 

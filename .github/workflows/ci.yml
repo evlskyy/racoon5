@@ -1,0 +1,82 @@
+name: ci
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, mbstring, sqlite3, pdo_sqlite
+      - name: PHP lint
+        run: |
+          set -euo pipefail
+          find app bin deploy nexus skyx-engine proxy -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JavaScript syntax
+        run: |
+          set -euo pipefail
+          while IFS= read -r f; do node --check "$f"; done < <(find collector app/assets -maxdepth 1 -name '*.js' -type f | sort)
+      - name: Python compile
+        run: python3 -m compileall -q deploy nexus skyx-engine proxy bin ops
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, mbstring, sqlite3, pdo_sqlite
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: PHP API console
+        run: php tests/test_api_console.php
+      - name: PHP feature and filter tests
+        run: |
+          set -euo pipefail
+          php tests/test_features.php
+          php tests/test_filters.php
+          php tests/test_payloads.php
+      - name: Collector proxy
+        run: node tests/test_collector_proxy.mjs
+      - name: racProxy secret wiring
+        run: python3 tests/test_racProxy.py
+      - name: Docker origin rewrite
+        run: python3 tests/test_docker_prep.py
+      - name: Tunnel setup dry-run
+        run: python3 tests/test_setup_tunnel.py
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  workflow-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Workflow lint
+        uses: reviewdog/action-actionlint@v1
+        with:
+          reporter: github-check

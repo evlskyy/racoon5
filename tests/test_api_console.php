@@ -43,6 +43,13 @@ check($cmds[0] === "rac_soc(\"127.0.0.1:9443\", '0')", 'proxy: rac_soc tanpa pas
 check($cmds[1] === "localStorage.setItem('racProxy', \"127.0.0.1:9443\");", 'proxy: autoreconnect memakai kunci racProxy');
 check(api_console_kill_commands() === ['rac_stop()'], 'kill: rac_stop()');
 
+// --- secret WS dari env ikut dikirim dan disimpan ---
+putenv('RACOON_PR_WS_SECRET=uji-rahasia');
+$cmds = api_console_proxy_commands('127.0.0.1:9443', true, true);
+check($cmds[0] === "rac_soc(\"127.0.0.1:9443\", '1', \"uji-rahasia\")", 'proxy: secret dari env ikut di rac_soc');
+check($cmds[2] === "localStorage.setItem('racProxySecret', \"uji-rahasia\");", 'proxy: secret disimpan untuk auto-reconnect');
+putenv('RACOON_PR_WS_SECRET');
+
 // --- resolusi sesi per client id ---
 $u1 = ['id' => 'u1', 'role' => 'user'];
 $u2 = ['id' => 'u2', 'role' => 'user'];
