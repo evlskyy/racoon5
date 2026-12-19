@@ -190,6 +190,25 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"unauthorized", data)
         writer.close()
 
+    async def test_ws_secret_accepted(self):
+        self.cfg.ws_secret = "***"
+        reader, writer = await self.connect_client(extra={"secret": "***"})
+        req_task = asyncio.create_task(
+            http_request("127.0.0.1", self.proxy_port, "abc123.racoon", "http://abc123.racoon/ok"))
+        opcode, data = await asyncio.wait_for(read_frame(reader), 2)
+        self.assertEqual(opcode, 0x1)
+        forwarded = json.loads(data)
+        writer.write(mask_frame(json.dumps({
+            "request_id": forwarded["request_id"],
+            "body": "",
+            "content_type": "text/plain",
+            "statusCode": 204,
+        })))
+        await writer.drain()
+        head, _body = await asyncio.wait_for(req_task, 3)
+        self.assertIn("204", head)
+        writer.close()
+
     async def test_origin_allowlist(self):
         self.cfg.origin_allow = ["*.example.test"]
         reader, writer, head = await ws_connect("127.0.0.1", self.ws_port)

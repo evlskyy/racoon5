@@ -9,6 +9,10 @@ $testDir = sys_get_temp_dir() . '/racoon-api-console-' . getmypid();
 @mkdir($testDir, 0700, true);
 define('DATA_DIR', $testDir);
 
+// Isolasi: bersihkan secret dari environment. Test di bawah memakai
+// nilainya sendiri, jadi nilai eksternal tidak boleh mengubah hasil.
+putenv('RACOON_PR_WS_SECRET');
+
 require_once $root . '/app/lib/store.php';
 require_once $root . '/app/lib/auth.php';
 require_once $root . '/app/lib/api_scope.php';

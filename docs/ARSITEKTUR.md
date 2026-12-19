@@ -29,6 +29,10 @@ jalur proxy/tunnel di depannya — bukan aplikasi yang berbeda.
 | `waf.domainkamu.com` | Tunnel racoon → racoonwanWAF :18082 → origin (`waf.php`) | Konsol racoonwanWAF saja | Dashboard proteksi: keputusan, host dilindungi, kebijakan, skyProxy, layanan. Di origin ada pagar host: `/` dan `/index.php` di host ini redirect ke `/waf.php`, halaman blind (`.php` lain) redirect ke host racoon, dan `/waf.php` di host racoon redirect balik ke sini. Landing `index.php` hanya milik dashboard blind di host racoon. **Sejak 15 Des 2026 tunnel publik dikunci:** dari internet hanya root collector, `/p.php`, `/beacon.php`, dan html2canvas yang terlayani; semua path dashboard di host racoon dan seluruh host waf membalas 404 di edge. Dashboard dan konsol hanya hidup di localhost (`127.0.0.1:8099`). Cloudflare Access belum diaktifkan di akun ini (`access.api.error.not_enabled`); bila nanti Zero Trust diaktifkan sekali dari dashboard, Access bisa dipasang di depan dashboard tanpa membuka tunnel lagi. |
 | `xss.domainkamu.com` | Tunnel sistem → Apache :80 | Aplikasi sistem asli | Ekosistem terpisah — jangan disentuh |
 
+**Status live:** lockdown di atas adalah target/intended (15 Des 2026), bukan jaminan live. Verifikasi terakhir pada zona live yang diamati (spa1.my.id) menunjukkan tunnel masih broad/path-less dan host waf terbuka; jangan anggap 404 sebelum dicek. Terapkan path rules di dashboard/ops, lalu uji ulang.
+
+**Secret WS:** `RACOON_PR_WS_SECRET` disimpan di `localStorage` dan queue (0700) untuk auto-reconnect. Ini trade-off, bukan perlindungan anti-XSS: XSS di origin bisa membacanya dan mengusir sesi lain, dan satu kebocoran merusak semua client di proxy itu. Bila butuh isolasi, pakai secret per client/nonce; jangan taruh secret publik di collector.
+
 ## Tiga instance skyProxy (satu codebase, beda peran)
 
 | Port | Instance | Peran |

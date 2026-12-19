@@ -7,8 +7,9 @@ berjalan dan menyimpannya sebagai cadangan JSON, lalu PUT konfigurasi baru
 persis seperti tabel di docs/PRA-LAUNCH.md bagian 4.
 
 Pakai:
-  python3 ops/cf-tunnel-remote.py --dry-run   # tampilkan payload, tanpa kirim
-  python3 ops/cf-tunnel-remote.py             # ambil backup + PUT konfigurasi
+  python3 ops/cf-tunnel-remote.py --tunnel-id <tunnel-id> --dry-run
+  python3 ops/cf-tunnel-remote.py --tunnel-id <tunnel-id>
+  CF_TUNNEL_ID=<tunnel-id> python3 ops/cf-tunnel-remote.py --dry-run
 """
 import json
 import os
@@ -17,7 +18,6 @@ import urllib.error
 import urllib.request
 
 ENV_FILE = os.path.expanduser("~/.config/cloudflare/racoon-api.env")
-TUNNEL_ID = "<tunnel-id>-129c-4e8c-850a-1cf474b27295"
 API = "https://api.cloudflare.com/client/v4"
 BACKUP = "/tmp/opencode/cf-tunnel-config-backup.json"
 
@@ -63,7 +63,7 @@ def call(method: str, path: str, token: str, payload=None):
             return exc.code, {"success": False, "errors": [{"message": raw[:200]}]}
 
 
-def find_account_id(token: str) -> str:
+def find_account_id(token: str, tunnel_id: str) -> str:
     # 1) Dari zone domainkamu.com (token DNS Edit dapat membaca zone ini).
     status, body = call("GET", "/zones?name=domainkamu.com", token)
     if status == 200 and body.get("success"):
@@ -77,7 +77,7 @@ def find_account_id(token: str) -> str:
         if len(accounts) == 1:
             return str(accounts[0]["id"])
     # 3) Dari file kredensial tunnel lokal (hanya AccountID yang dibaca).
-    creds = os.path.expanduser("~/.cloudflared/<tunnel-id>-129c-4e8c-850a-1cf474b27295.json")
+    creds = os.path.expanduser(f"~/.cloudflared/{tunnel_id}.json")
     if os.path.isfile(creds):
         data = json.loads(open(creds, encoding="utf-8").read())
         if data.get("AccountID"):
@@ -86,6 +86,18 @@ def find_account_id(token: str) -> str:
 
 
 def main() -> int:
+    if "--tunnel-id" in sys.argv:
+        idx = sys.argv.index("--tunnel-id")
+        if idx + 1 >= len(sys.argv):
+            print("--tunnel-id butuh nilai", file=sys.stderr)
+            return 2
+        tunnel_id = sys.argv[idx + 1].strip()
+    else:
+        tunnel_id = os.environ.get("CF_TUNNEL_ID", "").strip()
+    if not tunnel_id:
+        print("CF_TUNNEL_ID atau --tunnel-id wajib diisi.", file=sys.stderr)
+        return 2
+
     payload = {"config": {"ingress": INGRESS, "warp-routing": {"enabled": False}}}
     if "--dry-run" in sys.argv:
         print(json.dumps(payload, indent=2))
@@ -102,10 +114,10 @@ def main() -> int:
         return 2
     print("token valid, status:", (verify.get("result") or {}).get("status"))
 
-    account_id = find_account_id(token)
+    account_id = find_account_id(token, tunnel_id)
     print("akun ditemukan:", account_id)
 
-    base = f"/accounts/{account_id}/cfd_tunnel/{TUNNEL_ID}/configurations"
+    base = f"/accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations"
     status, current = call("GET", base, token)
     if status == 200 and current.get("success"):
         with open(BACKUP, "w", encoding="utf-8") as fh:

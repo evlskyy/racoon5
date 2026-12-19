@@ -161,6 +161,18 @@ sandbox.window.rac_soc('proxy.test:8443', '1', 's3cret');
 const ws3 = FakeWebSocket.instances.at(-1);
 ws3.open();
 check(JSON.parse(ws3.sent[0]).secret === 's3cret', 'hello membawa secret bila diisi');
+
+// --- 7. secret ikut dikirim saat reconnect setelah close ---
+timers.length = 0;
+ws3.fireClose();
+const reconnectTimer = timers.find((t) => t.ms === 5000);
+check(!!reconnectTimer, 'reconnect dijadwalkan setelah close');
+if (reconnectTimer) {
+  reconnectTimer.fn();
+  const ws4 = FakeWebSocket.instances.at(-1);
+  ws4.open();
+  check(JSON.parse(ws4.sent[0]).secret === 's3cret', 'secret ikut saat reconnect');
+}
 sandbox.window.rac_stop();
 
 target.close();

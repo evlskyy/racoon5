@@ -253,7 +253,7 @@
       <li><strong>Laporan disimpan.</strong> <code>/beacon.php</code> melakukan rate limit/cap body, menulis/menghubungkan laporan, lalu dashboard dan <code>/reports.php</code> menampilkannya. Share publik hanya <code>/s/&lt;slug&gt;</code> bila share aktif dan read-only.</li>
       <li><strong>Sesi/diagnostic dipakai.</strong> Dari laporan/sesi, pilih client; console/proxy/nexus/skyX dipakai untuk diagnosa atau tindakan. Nexus menjalankan pipeline/agent, tetapi aksi tetap perlu approval sesuai desain; skyX punya job/worker dan quota per user.</li>
       <li><strong>Alert dan audit.</strong> <code>/alerts.php</code> mengirim email/Telegram/Slack/Discord/callback dengan tombol test; secret disamarkan. Audit dan log lokal menyimpan jejak; <code>racoon-data/</code> tidak di-commit.</li>
-      <li><strong>Tunnel hanya lane yang diizinkan.</strong> <code>racoon.domainkamu.com</code> meneruskan lane collector (root/<code>/p.php</code>/<code>/beacon.php</code>/html2canvas) ke blind <code>:18081</code>; dashboard dan WAF di edge membalas 404 sampai/sepanjang lockdown. <code>waf.domainkamu.com</code> sengaja dikunci; <code>domainkamu.com</code> apex dan <code>xss.domainkamu.com</code> terpisah.</li>
+      <li><strong>Tunnel hanya lane yang diizinkan.</strong> <code>racoon.domainkamu.com</code> meneruskan lane collector (root/<code>/p.php</code>/<code>/beacon.php</code>/html2canvas) ke blind <code>:18081</code>; dashboard dan WAF di edge membalas 404 sampai/sepanjang lockdown (target; live perlu verifikasi). <code>waf.domainkamu.com</code> sengaja dikunci (target; live perlu verifikasi); <code>domainkamu.com</code> apex dan <code>xss.domainkamu.com</code> terpisah.</li>
     </ol>
   </section>
 
@@ -280,8 +280,8 @@
       <table>
         <thead><tr><th>Host</th><th>Lane / service</th><th>Nyambung ke</th><th>Fungsi</th><th>Status / catatan</th></tr></thead>
         <tbody>
-          <tr><td><code>racoon.domainkamu.com</code></td><td>Tunnel racoon; root, <code>/p.php</code>, <code>/beacon.php</code>, html2canvas → blind <code>:18081</code></td><td><code>racoon_skyProxy</code>/blind → origin collector</td><td>Snippet publik dan collector; endpoint publik untuk XSS/collector.</td><td>Dashboard tidak dipublikasikan. Dash/racoon path lain 404 di edge; Cloudflare Access belum aktif.</td></tr>
-          <tr><td><code>waf.domainkamu.com</code></td><td>Tunnel racoon → racoonwanWAF <code>:18082</code> → origin</td><td>WAF plugin/service</td><td>Konsol WAF: keputusan, host, policy, skyproxy, service, telemetry.</td><td>Sengaja dikunci: edge 404; konsol hanya <code>127.0.0.1:18082</code>/localhost. Access opsional bila diaktifkan.</td></tr>
+          <tr><td><code>racoon.domainkamu.com</code></td><td>Tunnel racoon; root, <code>/p.php</code>, <code>/beacon.php</code>, html2canvas → blind <code>:18081</code></td><td><code>racoon_skyProxy</code>/blind → origin collector</td><td>Snippet publik dan collector; endpoint publik untuk XSS/collector.</td><td>Dashboard tidak dipublikasikan. Dash/racoon path lain 404 di edge (target); live perlu verifikasi. Cloudflare Access belum aktif.</td></tr>
+          <tr><td><code>waf.domainkamu.com</code></td><td>Tunnel racoon → racoonwanWAF <code>:18082</code> → origin</td><td>WAF plugin/service</td><td>Konsol WAF: keputusan, host, policy, skyproxy, service, telemetry.</td><td>Sengaja dikunci (target): edge 404; live perlu verifikasi; konsol hanya <code>127.0.0.1:18082</code>/localhost. Access opsional bila diaktifkan.</td></tr>
           <tr><td><code>domainkamu.com</code> (apex)</td><td>Host apex</td><td>Bukan collector/dashboard publik</td><td>Identitas/dokumen/apex; verifikasi 200.</td><td>Jangan jadikan public app dashboard; DNS/edge dipisah dari lane racoon.</td></tr>
           <tr><td><code>xss.domainkamu.com</code></td><td>Tunnel sistem → Apache <code>:80</code></td><td>Sistem asli/ekosistem terpisah</td><td>Aplikasi sistem asli; jangan disentuh oleh racoon.</td><td>Ecosystem terpisah; tunnel/izin terpisah.</td></tr>
         </tbody>
@@ -332,11 +332,15 @@
       <div class="audit-item"><strong>Port loopback</strong><span><code>racoon</code> 8080→80/8443→443, <code>waf</code> 18082, <code>lab</code> 18080, <code>blind</code> tidak punya port host (18081 internal). Jangan anggap 80/443 sebagai port host default.</span></div>
       <div class="audit-item"><strong>URL bersih</strong><span>Gunakan <code>/p.php</code>, <code>/beacon.php</code>, <code>/api.php</code>. Di Apache, <code>/p</code>, <code>/beacon</code>, dan <code>/api</code> jatuh ke fallback collector; <code>/reports/&lt;non-angka&gt;</code> juga tidak terpetakan.</span></div>
       <div class="audit-item"><strong>Contoh nginx/apache</strong><span><code>deploy/nginx/racoon.conf</code> dan <code>deploy/apache/racoon.conf</code> hanya untuk <code>/s/&lt;slug&gt;</code>; aturan clean URL penuh ada di <code>racoon-rewrites.conf</code>. Jangan pakai contoh itu sebagai gerbang penuh.</span></div>
-      <div class="audit-item"><strong>Tunnel terkunci</strong><span>Publik hanya lane collector; dashboard/WAF 404 di edge. Dashboard/konsol di localhost. Access Cloudflare belum aktif; bila diaktifkan, pasang di depan dashboard tanpa membuka tunnel lagi.</span></div>
+      <div class="audit-item"><strong>Tunnel terkunci (target)</strong><span>Publik hanya lane collector; dashboard/WAF 404 di edge. Dashboard/konsol di localhost. Live perlu verifikasi; Access Cloudflare belum aktif; bila diaktifkan, pasang di depan dashboard tanpa membuka tunnel lagi.</span></div>
+      <div class="audit-item"><strong>Secret WS</strong><span><code>RACOON_PR_WS_SECRET</code> ada di <code>localStorage</code> dan queue (0700) untuk auto-reconnect. Ini trade-off, bukan perlindungan anti-XSS: XSS bisa membacanya dan mengusir sesi lain; satu kebocoran merusak semua client di proxy. Bila butuh isolasi, pakai secret per client/nonce; jangan taruh secret publik di collector.</span></div>
       <div class="audit-item"><strong>Data</strong><span><code>racoon-data/</code> berisi laporan/sesi/pengguna/log; di-ignore dan tidak di-commit. Backup/restore di luar repo; jangan screenshot data nyata.</span></div>
       <div class="audit-item"><strong>Shortboost</strong><span>Fitur nyata di builder + normalisasi host, tetapi bukan endpoint HTTP terpisah. Data di-generate oleh <code>ops/build-shortboost.php</code>.</span></div>
       <div class="audit-item"><strong>CLI</strong><span><code>skyx_worker.py</code> butuh <code>&lt;job-id&gt;</code>; <code>skyx_control.py</code> butuh <code>on/off</code>, bukan argparse <code>--help</code>.</span></div>
       <div class="audit-item"><strong>Kebijakan</strong><span>Blind XSS/rekon hanya target sendiri/berizin. Jangan bocorkan kredensial, data pengguna, atau laporan nyata.</span></div>
+    </div>
+    <div class="callout">
+      <strong>Status live vs target:</strong> lockdown tunnel di atas adalah target/intended, bukan jaminan live. Verifikasi terakhir pada zona live yang diamati (spa1.my.id) menunjukkan tunnel masih broad/path-less dan host waf terbuka; jangan anggap 404 sebelum dicek. Terapkan path rules di dashboard/ops, lalu uji ulang.
     </div>
     <div class="callout rose">
       <strong>Catatan penting:</strong> dokumen ini menggambarkan arsitektur dan keadaan terverifikasi, bukan jaminan keamanan. Setelah deploy, uji dengan target berizin, pertahankan tunnel lockdown, dan rotasi secret bila ada kecurigaan bocor.
@@ -534,24 +538,24 @@
     {
       id: "tunnel-racoon", title: "racoon.domainkamu.com", sub: "tunnel racoon / collector", layer: "tunnel",
       x: 120, y: 1112, w: 260, h: 112,
-      desc: "Tunnel racoon publik: root, /p.php, /beacon.php, html2canvas → blind :18081; sisanya 404 di edge. Dashboard tidak publik.",
+      desc: "Tunnel racoon publik: root, /p.php, /beacon.php, html2canvas → blind :18081; sisanya 404 di edge (target; live perlu verifikasi). Dashboard tidak publik.",
       details: [
         { label: "Fungsi", text: "Meneruskan lane collector publik ke racoon_skyProxy/blind; dashboard tidak diteruskan." },
         { label: "Kunci", text: "racoon.domainkamu.com → blind :18081 → origin collector; route root, /p.php, /beacon.php, html2canvas." },
-        { label: "Alur", text: "Internet → tunnel/edge → blind lane → collector; dashboard path 404." },
-        { label: "Keamanan", text: "Tunnel terkunci; hanya lane collector; Access belum aktif; dashboard/console localhost." },
+        { label: "Alur", text: "Internet → tunnel/edge → blind lane → collector; dashboard path 404 (target)." },
+        { label: "Keamanan", text: "Tunnel terkunci (target); hanya lane collector; live perlu verifikasi; Access belum aktif; dashboard/console localhost." },
         { label: "Terkait", text: "Collector, Laporan, Payload; bukan dashboard publik." }
       ]
     },
     {
       id: "tunnel-waf", title: "waf.domainkamu.com", sub: "tunnel WAF / konsol", layer: "tunnel",
       x: 450, y: 1112, w: 260, h: 112,
-      desc: "Tunnel WAF: sengaja dikunci. Intended → racoonwanWAF :18082 → origin; konsol hanya localhost.",
+      desc: "Tunnel WAF: dikunci (target). Intended → racoonwanWAF :18082 → origin; live perlu verifikasi; konsol hanya localhost.",
       details: [
-        { label: "Fungsi", text: "Lane untuk konsol WAF; saat ini edge membalas 404." },
-        { label: "Kunci", text: "waf.domainkamu.com → racoonwanWAF :18082 → origin; localhost 18082." },
-        { label: "Alur", text: "Internet → edge 404 (lockdown); localhost → WAF konsol." },
-        { label: "Keamanan", text: "WAF publik dikunci; Access opsional; jangan buka konsol tanpa guard." },
+        { label: "Fungsi", text: "Lane untuk konsol WAF; target edge 404, live perlu verifikasi." },
+        { label: "Kunci", text: "waf.domainkamu.com → racoonwanWAF :18082 → origin; localhost 18082; target 404, live perlu verifikasi." },
+        { label: "Alur", text: "Internet → edge 404 (target lockdown); live perlu verifikasi; localhost → WAF konsol." },
+        { label: "Keamanan", text: "WAF publik dikunci (target); live perlu verifikasi; Access opsional; jangan buka konsol tanpa guard." },
         { label: "Terkait", text: "WAF, Proxy, Plugins." }
       ]
     },
