@@ -38,8 +38,8 @@
   flex: 0 0 auto;
 }
 
-/* ezXSS-style builder. Scoped to #payload-builder so the upstream
-   ezXSS.ui component CSS (same .pbuilder__* class names, loaded last
+/* original-style builder. Scoped to #payload-builder so the racoon
+   component CSS (same .pbuilder__* class names, loaded last
    in that theme) cannot override this layout with its own anatomy. */
 #payload-builder .builder-head {
   display: flex; align-items: flex-start; justify-content: space-between;
@@ -76,9 +76,9 @@
   scrollbar-width: thin; -webkit-overflow-scrolling: touch;
 }
 #payload-builder .pbuilder__types button {
-  flex: 1 0 auto; white-space: nowrap; font-size: 11px; padding: 8px 8px;
+  flex: 1 0 auto; white-space: nowrap; font-size: 12px; padding: 9px 14px;
   border: 0; border-right: 1px solid var(--line); border-radius: 0;
-  background: transparent; color: var(--muted); cursor: pointer; font-family: inherit;
+  background: transparent; color: var(--muted); cursor: pointer; font: inherit;
 }
 #payload-builder .pbuilder__types button:last-child { border-right: 0; }
 #payload-builder .pbuilder__types button:hover { color: var(--text); }

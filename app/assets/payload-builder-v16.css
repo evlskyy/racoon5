@@ -1,4 +1,13 @@
 /* Served copy of payload-builder.css (cache-bust filename behind CDN). Edit payload-builder.css, then re-copy. */
+/* Create-payload form: two-column grid so fields are not squeezed. */
+#payload-create-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+#payload-create-form label { flex: none; }
+#payload-create-form .span2,
+#payload-create-form .builder-options,
+#payload-create-form .filter-box { grid-column: 1 / -1; }
+#payload-create-form > .btn { justify-self: end; }
+@media (max-width: 640px) { #payload-create-form { grid-template-columns: 1fr; } }
+
 /* Payload builder: mode/collection options */
 .builder-options {
   width: 100%;
@@ -38,8 +47,8 @@
   flex: 0 0 auto;
 }
 
-/* ezXSS-style builder. Scoped to #payload-builder so the upstream
-   ezXSS.ui component CSS (same .pbuilder__* class names, loaded last
+/* original-style builder. Scoped to #payload-builder so the racoon
+   racoon component CSS (same .pbuilder__* class names, loaded last
    in that theme) cannot override this layout with its own anatomy. */
 #payload-builder .builder-head {
   display: flex; align-items: flex-start; justify-content: space-between;
@@ -76,9 +85,9 @@
   scrollbar-width: thin; -webkit-overflow-scrolling: touch;
 }
 #payload-builder .pbuilder__types button {
-  flex: 1 0 auto; white-space: nowrap; font-size: 12px; padding: 9px 14px;
+  flex: 1 0 auto; white-space: nowrap; font-size: 11px; padding: 8px 8px;
   border: 0; border-right: 1px solid var(--line); border-radius: 0;
-  background: transparent; color: var(--muted); cursor: pointer; font: inherit;
+  background: transparent; color: var(--muted); cursor: pointer; font-family: inherit;
 }
 #payload-builder .pbuilder__types button:last-child { border-right: 0; }
 #payload-builder .pbuilder__types button:hover { color: var(--text); }
@@ -172,6 +181,11 @@
 .modal-head h2 { margin: 0; font-size: 14px; }
 .modal-body { padding: 14px 16px 18px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.autopick-box textarea { width: 100%; box-sizing: border-box; margin-top: 10px; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+#autopick-modal { position: fixed; inset: 0; z-index: 210; display: flex; align-items: center; justify-content: center; padding: 20px; }
+#autopick-modal[hidden] { display: none; }
+#autopick-modal .modal-backdrop { z-index: 1; }
+.autopick-box { position: relative; z-index: 2; width: min(560px, 100%); }
 .tester-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr);
@@ -183,7 +197,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
-  background: #0b0d12;
+  background: color-mix(in srgb, var(--bg) 75%, #000);
 }
 .tester-frame { width: 100%; height: 420px; display: block; border: 0; }
 .tester-side { display: flex; flex-direction: column; gap: 10px; }
@@ -207,7 +221,7 @@
   margin-top: 10px;
   max-height: 220px;
   overflow: auto;
-  background: #0b0d12;
+  background: color-mix(in srgb, var(--bg) 75%, #000);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px;
@@ -221,3 +235,71 @@
 @media (max-width: 640px) {
   .builder-csp { grid-template-columns: 1fr; }
 }
+/* Payloads page: original-style list table + two-column create panels.
+   Colours come from theme variables only. */
+.payload-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.payload-searchrow { margin: 12px 0; }
+.payload-searchrow input { width: 100%; box-sizing: border-box; }
+.tbl-wrap { overflow-x: auto; }
+.mode-chip { display: inline-block; padding: 2px 9px; margin-right: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--card-2); font-family: var(--mono, ui-monospace, monospace); font-size: 10.5px; color: var(--muted); }
+.payload-detail td { background: var(--card-2); }
+#payload-create-form .rac-panels { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+@media (max-width: 900px) { #payload-create-form .rac-panels { grid-template-columns: 1fr; } }
+.rac-panel { margin: 0; }
+.rac-panel h3 { margin: 0 0 12px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.rac-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 640px) { .rac-toggles { grid-template-columns: 1fr; } }
+.rac-stack { display: flex; flex-direction: column; gap: 8px; }
+.rac-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); cursor: pointer; font-size: 13px; }
+.rac-toggle small { display: block; font-weight: 400; margin-top: 2px; }
+.rac-toggle input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 38px; height: 22px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; border: 0; margin: 0; }
+.rac-toggle input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.rac-toggle input[type="checkbox"]:checked { background: var(--accent); }
+.rac-toggle input[type="checkbox"]:checked::after { transform: translateX(16px); background: var(--on-accent, #fff); }
+.rac-toggle.is-static { cursor: default; }
+.rac-panel textarea { width: 100%; box-sizing: border-box; }
+.rac-panel .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rac-panel .filter-row input { flex: 1 1 160px; }
+.payload-detail-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.payload-detail-bar .spacer { margin-left: auto; }
+.modal.centered { position: fixed; inset: 0; z-index: 210; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal.centered[hidden] { display: none; }
+.modal.centered .modal-backdrop { z-index: 1; }
+.modal.centered .modal-box { position: relative; z-index: 2; width: min(560px, 100%); }
+.field { margin-bottom: 12px; }
+.field-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+.access-add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.access-add-row input[name="username"] { flex: 1 1 180px; }
+.level-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.level-seg label { margin: 0; cursor: pointer; }
+.level-seg input { position: absolute; opacity: 0; width: 0; height: 0; }
+.level-seg span { display: inline-block; padding: 7px 14px; font-size: 12.5px; color: var(--muted); background: var(--card-2); }
+.level-seg input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.access-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.access-list li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); }
+.payload-list-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.payload-list-toolbar .payload-searchrow { flex: 1 1 280px; margin: 0; }
+.payload-table tbody tr.payload-row { cursor: pointer; }
+.payload-table tbody tr.payload-row:hover td { background: var(--card-2); }
+.modal.centered .modal-box { margin: auto; }
+#create-modal, #access-modal, #transfer-modal, #delete-modal { justify-content: center; }
+#create-modal.centered, #access-modal.centered, #transfer-modal.centered, #delete-modal.centered, #autopick-modal { width: auto; }
+.autopick-verdict { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); }
+.autopick-verdict[hidden] { display: none; }
+.autopick-verdict-title { font-size: 13px; font-weight: 700; }
+.autopick-verdict-title.runs { color: var(--ok); }
+.autopick-verdict-title.inline { color: #d9a441; }
+.autopick-verdict-title.blocked { color: var(--err); }
+.autopick-verdict-reason { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+.autopick-best-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.autopick-best-label { color: var(--muted); font-size: 12.5px; }
+.autopick-best-chip { display: inline-block; padding: 3px 10px; border: 0; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-family: var(--mono, ui-monospace, monospace); font-size: 12px; font-weight: 600; cursor: pointer; }
+.autopick-note { display: flex; gap: 10px; margin-top: 9px; font-size: 12.5px; line-height: 1.5; }
+.autopick-note-word { flex: 0 0 auto; width: 44px; color: var(--muted); font-weight: 600; }
+.autopick-note-dir { flex: 0 0 auto; min-width: 92px; font-family: var(--mono, ui-monospace, monospace); color: var(--muted); }
+.autopick-note-text { flex: 1 1 auto; min-width: 0; }
+#payload-create-form .rac-toggle { flex-direction: row; align-items: center; text-align: left; }
+#payload-create-form .rac-panels { gap: 20px; }
+#payload-create-form .rac-panel { padding: 20px; }
+#payload-create-form .rac-toggles { gap: 10px; }
+#payload-create-form .rac-toggle { padding: 11px 14px; }

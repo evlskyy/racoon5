@@ -20,7 +20,7 @@ html[data-theme="dracula"] {
 }
 
 html[data-theme="dracula"] body {
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   background:
     radial-gradient(1100px 620px at 78% -12%, rgba(99, 102, 241, .14), transparent 62%),
     var(--bg);
@@ -299,7 +299,7 @@ html[data-theme="dracula"] .status-pill.warn {
 html[data-theme="dracula"] .tbl,
 html[data-theme="dracula"] .tbl th,
 html[data-theme="dracula"] .tbl td {
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html[data-theme="dracula"] .tbl td {
@@ -391,9 +391,6 @@ html[data-theme="racoon"] {
   --on-accent: #08131a;
   --err: #ff6b6b;
   --ok: #83c167;
-}
-html[data-theme="racoon"] body {
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
 
 /* ===== Racoon flows-page tokens: the full UI must follow the dashboard theme ===== */
@@ -535,7 +532,7 @@ html[data-theme="ares"] {
 }
 
 html[data-theme="ares"] body {
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   background-color: var(--bg);
   background-image:
     radial-gradient(1100px 620px at 82% -12%, rgba(209, 75, 63, .18), transparent 62%),
@@ -861,8 +858,8 @@ html[data-theme="ares"] .flows-rule-kind.block {
   color: var(--flows-red);
 }
 
-/* ===== ezXSS.ui: fallback palette before/after the ezXSS stylesheet ===== */
-html[data-theme="ezXSS.ui"] {
+/* ===== racoon: fallback palette before/after the original stylesheet ===== */
+html[data-theme="racoon"] {
   --bg: #23284b;
   --card: #2b3157;
   --card-2: #343a60;
@@ -875,7 +872,7 @@ html[data-theme="ezXSS.ui"] {
   --ok: #31b131;
 }
 
-html[data-theme="ezXSS.ui"] body {
+html[data-theme="racoon"] body {
   background:
     radial-gradient(1100px 620px at 78% -12%, rgba(61, 127, 214, .18), transparent 62%),
     radial-gradient(900px 520px at 8% 110%, rgba(138, 106, 211, .16), transparent 60%),

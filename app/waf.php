@@ -7,7 +7,7 @@ boot();
 $user = require_admin();
 $lang = lang_current();
 $theme = (string) ($_COOKIE['racoon_theme'] ?? 'racoon');
-if (!in_array($theme, ['dracula', 'racoon', 'ares', 'ezXSS.ui'], true)) {
+if (!in_array($theme, ['dracula', 'racoon', 'ares', 'racoon'], true)) {
     $theme = 'racoon';
 }
 $tab = (string) ($_GET['tab'] ?? 'overview');
@@ -17,7 +17,7 @@ if (!in_array($tab, ['overview', 'events', 'hosts', 'policies', 'skyproxy', 'ser
 
 function wafc_db_path(): string
 {
-    return __DIR__ . '/../racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3';
+    return __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3';
 }
 
 function wafc_sqlite_json(string $sql, array $params = []): array
@@ -37,7 +37,7 @@ function wafc_sqlite_json(string $sql, array $params = []): array
 
 function wafc_sites_path(): string
 {
-    return __DIR__ . '/../racoon-data/waf/sites.json';
+    return __DIR__ . '/../../racoon-data/waf/sites.json';
 }
 
 function wafc_load_sites(): array
@@ -61,7 +61,7 @@ function wafc_save_sites(array $sites): void
 
 function wafc_manifest_path(): string
 {
-    return __DIR__ . '/../racoon-data/plugins/skyproxy/racoonwan-waf/plugin.manifest.json';
+    return __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/plugin.manifest.json';
 }
 
 function wafc_manifest(): array
@@ -82,7 +82,7 @@ function wafc_save_list(string $key, array $values): void
 
 function wafc_sync_site_routes(): void
 {
-    $cfgPath = getenv('WAF_RUNTIME_CONFIG') ?: __DIR__ . '/skyProxy-waf.json';
+    $cfgPath = getenv('WAF_RUNTIME_CONFIG') ?: __DIR__ . '/../../proxy/skyProxy-waf.json';
     $cfg = json_decode((string) @file_get_contents($cfgPath), true);
     if (!is_array($cfg)) {
         return;
@@ -116,7 +116,7 @@ function wafc_sync_site_routes(): void
 
 function wafc_redirect(string $tab, string $saved): void
 {
-    header('Location: waf.php?tab=' . rawurlencode($tab) . '&saved=' . rawurlencode($saved));
+    header('Location: /waf?tab=' . rawurlencode($tab) . '&saved=' . rawurlencode($saved));
     exit;
 }
 
@@ -325,7 +325,7 @@ foreach (['racoon-waf', 'racoon_skyProxy', 'racoon-dashboard', 'cloudflared-raco
 }
 
 $manifest = [];
-$manifestPath = __DIR__ . '/../racoon-data/plugins/skyproxy/racoonwan-waf/plugin.manifest.json';
+$manifestPath = __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/plugin.manifest.json';
 if (is_file($manifestPath)) {
     $decodedMan = json_decode((string) file_get_contents($manifestPath), true);
     if (is_array($decodedMan)) {
@@ -452,9 +452,9 @@ $ruleInfo = [
 
 $skyInstances = [];
 $instanceDefs = [
-    ['label' => 'racoonwanWAF', 'port' => 18082, 'unit' => 'racoon-waf', 'config' => getenv('WAF_RUNTIME_CONFIG') ?: __DIR__ . '/skyProxy-waf.json'],
-    ['label' => 'racoon_skyProxy', 'port' => 18081, 'unit' => 'racoon_skyProxy', 'config' => __DIR__ . '/skyProxy_racoon.json'],
-    ['label' => 'skyProxy lab', 'port' => 18080, 'unit' => 'racoon-dashboard', 'config' => __DIR__ . '/skyProxy-lab.local.json'],
+    ['label' => 'racoonwanWAF', 'port' => 18082, 'unit' => 'racoon-waf', 'config' => getenv('WAF_RUNTIME_CONFIG') ?: __DIR__ . '/../../proxy/skyProxy-waf.json'],
+    ['label' => 'racoon_skyProxy', 'port' => 18081, 'unit' => 'racoon_skyProxy', 'config' => __DIR__ . '/../../proxy/skyProxy_racoon.json'],
+    ['label' => 'skyProxy lab', 'port' => 18080, 'unit' => 'racoon-dashboard', 'config' => __DIR__ . '/../../proxy/skyProxy-lab.local.json'],
 ];
 foreach ($instanceDefs as $def) {
     $routes = [];
@@ -498,7 +498,13 @@ $tabSubtitles = [
     'service' => t('wafdash.service_subtitle'),
     'telemetry' => t('wafdash.telemetry_subtitle'),
 ];
-$wafActive = (($svcStatus['racoon-waf'] ?? '') === 'active');
+$wafSvc = (string) ($svcStatus['racoon-waf'] ?? '');
+$wafActive = $wafSvc === 'active';
+$wafDefinitelyOff = in_array($wafSvc, ['inactive', 'failed', 'activating', 'deactivating'], true);
+$wafStateLabel = $wafActive
+    ? t('wafdash.status_active')
+    : ($wafDefinitelyOff ? t('wafdash.status_inactive') : t('wafdash.status_unknown'));
+$wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknown');
 ?>
 <!doctype html>
 <html lang="<?= $lang === 'en' ? 'en' : 'id' ?>" data-theme="<?= e($theme) ?>">
@@ -531,9 +537,9 @@ $wafActive = (($svcStatus['racoon-waf'] ?? '') === 'active');
       <a class="<?= $tab === 'telemetry' ? 'active' : '' ?>" href="waf.php?tab=telemetry"><?= e($tabs['telemetry']) ?></a>
     </nav>
     <div class="wafc-side-foot">
-      <span class="wafc-dot <?= $wafActive ? 'is-on' : 'is-off' ?>"></span>
-      <?= $wafActive ? e(t('wafdash.status_active')) : e(t('wafdash.status_inactive')) ?>
-      <span class="wafc-side-who"><?= e((string) ($user['username'] ?? '')) ?></span>
+      <span class="wafc-dot <?= e($wafDotClass) ?>"></span>
+      <span>WAF: <?= e($wafStateLabel) ?></span>
+      <span class="wafc-side-who"><span class="wafc-who-label"><?= e(t('wafdash.signed_in')) ?></span> <?= e((string) ($user['username'] ?? '')) ?></span>
     </div>
   </aside>
 
@@ -558,7 +564,7 @@ $wafActive = (($svcStatus['racoon-waf'] ?? '') === 'active');
     <div class="kpi-row">
       <div class="kpi">
         <div class="kpi-label"><?= e(t('wafdash.kpi_service')) ?></div>
-        <div class="kpi-num"><?= e((string) ($services[0]['status'] ?? '-')) ?></div>
+        <div class="kpi-num"><?= e($wafStateLabel) ?></div>
         <div class="kpi-foot">127.0.0.1:18082 · <?= e((string) ($pluginSettings['mode'] ?? '-')) ?></div>
       </div>
       <div class="kpi">
@@ -580,14 +586,18 @@ $wafActive = (($svcStatus['racoon-waf'] ?? '') === 'active');
 
     <div class="card">
       <h2><?= e(t('wafdash.hourly')) ?></h2>
-      <div class="wafc-chart" role="img" aria-label="<?= e(t('wafdash.hourly')) ?>">
-        <?php foreach ($hourly as $h): ?>
-          <div class="wafc-bar" title="<?= e(date('m-d H:i', (int) $h['ts'])) ?>: <?= (int) $h['n'] ?>">
-            <span style="height:<?= max(2, (int) round((int) $h['n'] * 100 / $hourlyMax)) ?>%"></span>
-          </div>
-        <?php endforeach; ?>
-      </div>
-      <p class="muted small"><?= e(t('waf.hourly_total', ['total' => (int) ($summary['total'] ?? 0)])) ?></p>
+      <?php if ((int) ($summary['total'] ?? 0) > 0): ?>
+        <div class="wafc-chart" role="img" aria-label="<?= e(t('wafdash.hourly')) ?>">
+          <?php foreach ($hourly as $h): ?>
+            <div class="wafc-bar" title="<?= e(date('m-d H:i', (int) $h['ts'])) ?>: <?= (int) $h['n'] ?>">
+              <span style="height:<?= max(2, (int) round((int) $h['n'] * 100 / $hourlyMax)) ?>%"></span>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <p class="muted small"><?= e(t('waf.hourly_total', ['total' => (int) ($summary['total'] ?? 0)])) ?></p>
+      <?php else: ?>
+        <p class="muted small"><?= e(t('wafdash.no_decisions')) ?></p>
+      <?php endif; ?>
     </div>
 
     <div class="card">
@@ -848,17 +858,17 @@ $wafActive = (($svcStatus['racoon-waf'] ?? '') === 'active');
 
 <?php elseif ($tab === 'telemetry'): ?>
 <style>
-.kpi-ic{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:10px;background:var(--card-2,#182338);border:1px solid var(--line,#26334d);margin-bottom:10px;color:var(--accent,#38bdf8)}
+.kpi-ic{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:10px;background:var(--card-2,var(--card));border:1px solid var(--line,#26334d);margin-bottom:10px;color:var(--accent,#38bdf8)}
 .kpi-ic svg{width:18px;height:18px}
 .kpi-ic img{width:100%;height:100%;object-fit:contain;border-radius:9px;filter:hue-rotate(-6deg);transition:filter .35s ease}
 html[data-theme="dracula"] .kpi-ic img{filter:hue-rotate(42deg)}
 html[data-theme="ares"] .kpi-ic img{filter:hue-rotate(167deg)}
-html[data-theme="ezXSS.ui"] .kpi-ic img{filter:hue-rotate(16deg)}
+html[data-theme="racoon"] .kpi-ic img{filter:hue-rotate(16deg)}
 .kpi-brandcard{display:flex;align-items:center;justify-content:center;padding:18px}
 .kpi-brandcard img{height:64px;width:auto;max-width:100%;object-fit:contain;filter:hue-rotate(-6deg);transition:filter .35s ease}
 html[data-theme="dracula"] .kpi-brandcard img{filter:hue-rotate(42deg)}
 html[data-theme="ares"] .kpi-brandcard img{filter:hue-rotate(167deg)}
-html[data-theme="ezXSS.ui"] .kpi-brandcard img{filter:hue-rotate(16deg)}
+html[data-theme="racoon"] .kpi-brandcard img{filter:hue-rotate(16deg)}
 @media (min-width:941px){.kpi-brandcard{grid-column:span 3}}
 @media (max-width:560px){.kpi-brandcard img{height:44px}}
 .hourly-chart{width:100%;height:auto;display:block}
@@ -883,7 +893,7 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
   $topPaths = wafc_sqlite_json("SELECT path, count(*) AS n FROM decisions WHERE decision = 'block' GROUP BY path ORDER BY n DESC LIMIT 10");
   $containersActive = count(array_filter($services, static fn ($c): bool => ($c['status'] ?? '') === 'active'));
   $flowsTotal = null;
-  $flowsPath = __DIR__ . '/../racoon-data/skyproxy-flows-lab.sqlite3';
+  $flowsPath = __DIR__ . '/../../racoon-data/skyproxy-flows-lab.sqlite3';
   if (is_file($flowsPath)) {
       $pyCode = 'import sqlite3,sys; c=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro", uri=True); print(c.execute("SELECT count(*) FROM flows").fetchone()[0])';
       $out = shell_exec('python3 -c ' . escapeshellarg($pyCode) . ' ' . escapeshellarg($flowsPath) . ' 2>/dev/null');
@@ -961,7 +971,7 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
                   }
               }
               if ($zoneId === '') {
-                  $cfError = 'zone ' . $cfZoneName . ' tidak ditemukan (HTTP ' . $lastStatus . '): ' . $lastDetail . '. Set CF_ZONE_NAME/CF_ZONE_ID eksplisit (contoh CF_ZONE_NAME=spas1.my.id).';
+                  $cfError = 'zone ' . $cfZoneName . ' tidak ditemukan (HTTP ' . $lastStatus . '): ' . $lastDetail . '. Set CF_ZONE_NAME/CF_ZONE_ID eksplisit (contoh CF_ZONE_NAME=domainmu.com).';
               }
           }
       }

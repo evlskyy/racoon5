@@ -137,7 +137,7 @@
 
 html[data-theme="dracula"] .nexus-brandcard img { filter: hue-rotate(21deg); }
 html[data-theme="ares"] .nexus-brandcard img { filter: hue-rotate(147deg); }
-html[data-theme="ezXSS.ui"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
+html[data-theme="racoon"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
 
 @media (min-width: 561px) {
   .nexus-brandcard { grid-column: span 2; }
@@ -393,7 +393,7 @@ html[data-theme="ezXSS.ui"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
 .nexus-pre {
   max-height: 420px;
   overflow: auto;
-  background: rgba(0, 0, 0, .28);
+  background: color-mix(in srgb, var(--bg) 75%, #000);
   border: 1px solid var(--border, rgba(255, 255, 255, .10));
   border-radius: 10px;
   padding: 12px;

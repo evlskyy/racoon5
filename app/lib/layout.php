@@ -12,14 +12,14 @@ function dashboard_theme(): string
     if ($theme === 'cobra') {
         $theme = 'racoon';
     }
-    return in_array($theme, ['dracula',  'racoon', 'ares', 'ezXSS.ui'], true) ? $theme :  'racoon';
+    return in_array($theme, ['dracula',  'racoon', 'ares', 'racoon'], true) ? $theme :  'racoon';
 }
 
 function layout_header(string $title, array $user, bool $compact = false, string $brandIcon = 'assets/racoon-icon.png', string $brandClass = '', array $styles = [], bool $showPageTitle = true): void
 {
     lang_boot();
     $theme = dashboard_theme();
-    $themeNames = ['dracula' => 'Dracula', 'racoon' => 'RaCoon', 'ares' => 'Ares', 'ezXSS.ui' => 'ezXSS.ui'];
+    $themeNames = ['dracula' => 'Dracula', 'racoon' => 'RaCoon', 'ares' => 'Ares', 'racoon' => 'racoon'];
     $themeName = $themeNames[$theme] ?? 'RaCoon';
 
     $lang = lang_current();
@@ -46,7 +46,6 @@ function layout_header(string $title, array $user, bool $compact = false, string
         'box' => $ico('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>'),
         'crosshair' => $ico('<circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/>'),
         'monitor' => $ico('<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
-        'sliders' => $ico('<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>'),
         'bell' => $ico('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
         'code' => $ico('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'),
         'checkfile' => $ico('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
@@ -87,36 +86,30 @@ function layout_header(string $title, array $user, bool $compact = false, string
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · <?= e(APP_NAME) ?></title>
-<link rel="icon" href="/favicon.ico?v=5" sizes="32x32">
+<link rel="icon" href="/assets/favicon.ico?v=5" sizes="32x32">
 <link rel="icon" href="/assets/favicon.svg?v=5" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32x32.png?v=5" sizes="32x32" type="image/png">
 <link rel="icon" href="/assets/favicon-16x16.png?v=5" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=5">
 <link rel="manifest" href="/site.webmanifest?v=5">
-<meta name="theme-color" content="<?= $theme === 'ares' ? '#0a0605' : (($theme ===  'dracula' || $theme === 'ezXSS.ui') ? ($theme ===  'dracula' ? '#020203' : '#23284b') : '#0d1117') ?>">
-<link rel="stylesheet" href="/assets/style.css?v=32">
-<link rel="stylesheet" href="/assets/app.css?v=7">
+<meta name="theme-color" content="<?= $theme === 'ares' ? '#0a0605' : (($theme ===  'dracula' || $theme === 'racoon') ? ($theme ===  'dracula' ? '#020203' : '#23284b') : '#0d1117') ?>">
+<link rel="stylesheet" href="/assets/style.css?v=33">
+<link rel="stylesheet" href="/assets/app.css?v=8">
 <?php foreach ($styles as $style): ?>
 <link rel="stylesheet" href="<?= e(str_starts_with($style, 'assets/') ? '/' . $style : $style) ?>">
 <?php endforeach; ?>
-<link rel="stylesheet" href="/assets/theme-v5.css?v=8">
-<link id="ezxss-ui-css" rel="stylesheet" href="/assets/ezxss/app.css?v=6" disabled>
+<link rel="stylesheet" href="/assets/theme-v5.css?v=9">
 <script>
 (function () {
   try {
     var theme = document.documentElement.getAttribute('data-theme') ||  'racoon';
     if (theme === 'cobra') theme = 'racoon';
-    if (['dracula',  'racoon', 'ares', 'ezXSS.ui'].indexOf(theme) === -1) theme =  'racoon';
+    if (['dracula',  'racoon', 'ares', 'racoon'].indexOf(theme) === -1) theme =  'racoon';
     document.documentElement.setAttribute('data-theme', theme);
-    var ez = document.getElementById('ezxss-ui-css');
-    if (ez) {
-      if (theme === 'ezXSS.ui') ez.removeAttribute('disabled');
-      else ez.setAttribute('disabled', '');
-    }
     var select = document.getElementById('theme-select');
     if (select && select.value !== theme) select.value = theme;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'ares' ? '#0a0605' : (theme ===  'dracula' ? '#020203' : (theme === 'ezXSS.ui' ? '#23284b' : '#0d1117'));
+    if (meta) meta.content = theme === 'ares' ? '#0a0605' : (theme ===  'dracula' ? '#020203' : (theme === 'racoon' ? '#23284b' : '#0d1117'));
   } catch (e) {}
 })();
 </script>
@@ -126,7 +119,7 @@ function layout_header(string $title, array $user, bool $compact = false, string
 <noscript><style>.task-loader{display:none!important}</style></noscript>
 <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 <?php if (!$compact): ?>
-<header class="topbar ez-topbar">
+<header class="topbar rac-topbar">
   <div class="topbar__inner">
     <div class="brand"><?= $brandMark ?></div>
     <nav class="topnav topbar-nav" aria-label="Primary">
@@ -136,14 +129,13 @@ function layout_header(string $title, array $user, bool $compact = false, string
       <a href="/sessions" class="<?= $active('sessions.php') ?>"><?= $icons['activity'] ?><?= e(t('nav.sessions')) ?></a>
       <a href="/waf" target="_blank" rel="noopener"><?= $icons['shield'] ?>racoonWAF</a>
       <div class="nav-group">
-        <button type="button" class="nav-group-btn <?= in_array($script, ['proxy.php', 'flows.php', 'nexus.php', 'plugins.php', 'skyx.php', 'tools.php'], true) ? 'active' : '' ?>" data-toggle aria-expanded="false" aria-controls="nav-lab-dropdown"><?= $icons['flask'] ?>Lab <span aria-hidden="true">▾</span></button>
+        <button type="button" class="nav-group-btn <?= in_array($script, ['proxy.php', 'flows.php', 'nexus.php', 'plugins.php', 'skyx.php'], true) ? 'active' : '' ?>" data-toggle aria-expanded="false" aria-controls="nav-lab-dropdown"><?= $icons['flask'] ?>Lab <span aria-hidden="true">▾</span></button>
         <div class="nav-group-menu" id="nav-lab-dropdown" hidden>
           <a href="proxy" class="<?= $active('proxy.php') ?>"><?= $icons['shuffle'] ?><?= e(t('nav.proxy')) ?></a>
           <a href="flows" class="<?= $active('flows.php') ?>"><?= $icons['list'] ?><?= e(t('nav.flows')) ?></a>
           <a href="nexus" class="<?= $active('nexus.php') ?>"><?= $icons['hex'] ?><?= e(t('nav.nexus')) ?></a>
           <a href="plugins" class="<?= $active('plugins.php') ?>"><?= $icons['box'] ?><?= e(t('nav.plugins')) ?></a>
           <a href="skyx" class="<?= $active('skyx.php') ?>"><?= $icons['crosshair'] ?>skyX</a>
-          <a href="tools" class="<?= $active('tools.php') ?>"><?= $icons['sliders'] ?>Tools</a>
         </div>
       </div>
     </nav>
@@ -207,10 +199,56 @@ function layout_header(string $title, array $user, bool $compact = false, string
     <span><?= e(t('version.title')) ?></span>
     <button type="button" class="version-pop-close" data-version-close aria-label="Tutup">×</button>
   </div>
-  <div class="version-row"><span class="muted"><?= e(t('version.current')) ?></span><strong>racoon⁵</strong></div>
-  <div class="version-row"><span class="muted"><?= e(t('version.latest')) ?></span><strong>—</strong></div>
-  <p class="muted small"><?= e(t('version.note')) ?></p>
-  <button type="button" class="btn ghost small" disabled><?= e(t('version.github')) ?></button>
+  <pre class="version-pop-art"><?php
+    $versionArt = <<<'ART'
+// racoon⁵
+// github.com/evlskyy/racoon5
+
+⠀⠀⠀⠀⠀⣰⡾⠿⢷⣦⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣴⡾⠻⢷⡄⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⢿⡇⠀⠀⠙⢷⡶⠿⠛⠛⠛⠛⠛⠿⢶⡿⠋⠀⠀⣸⡇⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠘⣿⣴⡿⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢷⣦⡿⠁⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⣰⣿⣯⣴⡶⠾⠟⠛⣷⡀⠀⢠⣿⠛⠻⠷⢶⣦⣽⣿⡄⠀⠀⠀⠀
+⠀⠀⠀⠀⣰⡿⠛⢉⣠⣤⣤⣶⡾⢿⡇⠀⣸⡿⢶⣶⣤⣤⣄⡉⠛⢿⡆⠀⠀⠀
+⠀⠀⠀⢀⣿⣡⡾⠟⠉⠁⠀⣤⡄⠸⣷⠀⣿⠃⢠⣄⠀⠈⠙⠻⣷⣜⣿⠀⠀⠀
+⠀⠀⠀⢸⣿⠋⠀⠀⠀⠀⠀⠈⣀⣼⡿⠶⢿⣦⣈⠁⠀⠀⠀⠀⠈⠻⣿⡇⠀⠀
+⠀⠀⠀⠈⠻⠷⠶⠶⠶⠶⣶⣴⡟⠁⣠⣤⣀⠈⢻⣦⡶⠶⠶⠶⠶⠾⠟⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢷⣾⣏⠉⣹⣷⡿⠋⠀⠀
+⠀⠀⢀⣠⣶⣾⡿⠿⠷⣦⣄⣀⠀⠉⠛⠛⠛⠉⠀⠀⠀
+
+666d666  6666b.   .d6666b  .d66b.     .d66b.   66666b.
+666P"      "66b  d66P"    d66""66b   d66""66b  666 "66b
+666    .d666666  666     666    666 666    666 666  666
+666    666  666  Y66b.    Y66..66P   Y66..66P  666  666
+666    "Y666666   "Y6666P  "Y66P"     "Y66P"   666  666
+
+Racoon⁵ © 2026
+<script src=//x🅍.sky >_
+iamsky - Made with 🖤️
+ART;
+    $racoonHue = 0;
+    $wordHue = 0;
+    foreach (explode("\n", $versionArt) as $line) {
+        if ($line === '') {
+            echo "\n";
+        } elseif (str_starts_with($line, '// github.com/')) {
+            echo '<a class="vp-gh" href="https://github.com/evlskyy/racoon5" target="_blank" rel="noopener">' . e($line) . "</a>\n";
+        } elseif (str_starts_with($line, '//')) {
+            echo '<span class="vp-comment">' . e($line) . "</span>\n";
+        } elseif (preg_match('/^[⠀-⣿]/u', $line)) {
+            echo '<span class="vp-racoon" style="--h:' . ((165 + $racoonHue * 22) % 360) . '">' . e($line) . "</span>\n";
+            $racoonHue++;
+        } elseif (str_starts_with($line, '666')) {
+            echo '<span class="vp-word" style="--h:' . ((330 + $wordHue * 14) % 360) . '">' . e($line) . "</span>\n";
+            $wordHue++;
+        } elseif (str_starts_with($line, '<script')) {
+            echo '<span class="vp-script">' . e($line) . "</span>\n";
+        } elseif (str_starts_with($line, 'iamsky')) {
+            echo '<span class="vp-made">' . e($line) . "</span>\n";
+        } else {
+            echo '<span class="vp-copy">' . e($line) . "</span>\n";
+        }
+    }
+  ?></pre>
 </div>
 <script>
 (function () {
@@ -342,7 +380,7 @@ function layout_footer(array $scripts = []): void
 <script>
 (function () {
   var select = document.getElementById('theme-select');
-  var valid = ['dracula',  'racoon', 'ares', 'ezXSS.ui'];
+  var valid = ['dracula',  'racoon', 'ares', 'racoon'];
 
   function cookieTheme() {
     var m = document.cookie.match(/(?:^|;\s*)racoon_theme=([^;]+)/);
@@ -356,12 +394,7 @@ function layout_footer(array $scripts = []): void
     if (valid.indexOf(theme) === -1) return;
     document.documentElement.setAttribute('data-theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'ares' ? '#0a0605' : (theme ===  'dracula' ? '#020203' : (theme === 'ezXSS.ui' ? '#23284b' : '#0d1117'));
-    var ez = document.getElementById('ezxss-ui-css');
-    if (ez) {
-      if (theme === 'ezXSS.ui') ez.removeAttribute('disabled');
-      else ez.setAttribute('disabled', '');
-    }
+    if (meta) meta.content = theme === 'ares' ? '#0a0605' : (theme ===  'dracula' ? '#020203' : (theme === 'racoon' ? '#23284b' : '#0d1117'));
     if (select && select.value !== theme) select.value = theme;
     syncThemePanel(theme);
     if (persist) {
@@ -377,7 +410,7 @@ function layout_footer(array $scripts = []): void
   if (initial === 'cobra') initial = 'racoon';
   if (valid.indexOf(initial) === -1) initial = 'racoon';
   function syncThemePanel(theme) {
-    var labels = { dracula: 'Dracula', racoon: 'RaCoon', ares: 'Ares', 'ezXSS.ui': 'ezXSS.ui' };
+    var labels = { dracula: 'Dracula', racoon: 'RaCoon', ares: 'Ares', 'racoon': 'racoon' };
     document.querySelectorAll('.theme-box').forEach(function (box) {
       var on = box.getAttribute('data-theme-value') === theme;
       box.classList.toggle('active', on);

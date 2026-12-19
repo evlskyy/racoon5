@@ -38,8 +38,8 @@
   flex: 0 0 auto;
 }
 
-/* ezXSS-style builder. Scoped to #payload-builder so the upstream
-   ezXSS.ui component CSS (same .pbuilder__* class names, loaded last
+/* original-style builder. Scoped to #payload-builder so the racoon
+   component CSS (same .pbuilder__* class names, loaded last
    in that theme) cannot override this layout with its own anatomy. */
 #payload-builder .builder-head {
   display: flex; align-items: flex-start; justify-content: space-between;

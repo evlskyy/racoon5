@@ -1,24 +1,24 @@
-/* Dashboard report list — ezXSS-style structure, clone theme colors. */
-.ez-reports-wrap { overflow-x: auto; }
+/* Dashboard report list — original-style structure, clone theme colors. */
+.rac-reports-wrap { overflow-x: auto; }
 
-.ez-reports { table-layout: fixed; }
+.rac-reports { table-layout: fixed; }
 
-.ez-reports th {
+.rac-reports th {
   font-size: 10px;
   letter-spacing: .09em;
   padding: 0 10px 8px;
   white-space: nowrap;
 }
 
-.ez-reports td {
+.rac-reports td {
   padding: 11px 10px;
   font-size: 12.5px;
   vertical-align: middle;
 }
 
-.ez-reports tbody tr { transition: background .12s ease; }
+.rac-reports tbody tr { transition: background .12s ease; }
 
-.ez-host {
+.rac-host {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 6px;
@@ -30,7 +30,7 @@
   white-space: nowrap;
 }
 
-.ez-path {
+.rac-path {
   color: var(--muted);
   max-width: 300px;
   overflow: hidden;
@@ -40,7 +40,7 @@
   font-size: 12px;
 }
 
-.ez-path .ez-legacy {
+.rac-path .rac-legacy {
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 4px;
@@ -54,35 +54,35 @@
   white-space: nowrap;
 }
 
-.ez-ip { white-space: nowrap; }
+.rac-ip { white-space: nowrap; }
 
-.ez-actions {
+.rac-actions {
   display: inline-flex;
   gap: 6px;
   justify-content: flex-end;
   align-items: center;
 }
 
-.ez-actions .icon-btn {
+.rac-actions .icon-btn {
   width: 26px;
   height: 26px;
   font-size: 13px;
   border-radius: 7px;
 }
 
-.ez-reports-note {
+.rac-reports-note {
   margin: 10px 2px 0;
 }
 
 @media (max-width: 1180px) {
-  .ez-path { max-width: 190px; }
+  .rac-path { max-width: 190px; }
 }
 
 @media (max-width: 860px) {
-  .ez-reports th,
-  .ez-reports td { padding-left: 8px; padding-right: 8px; }
-  .ez-path { max-width: 140px; }
-  .ez-reports-wrap { overflow-x: auto; }
+  .rac-reports th,
+  .rac-reports td { padding-left: 8px; padding-right: 8px; }
+  .rac-path { max-width: 140px; }
+  .rac-reports-wrap { overflow-x: auto; }
 }
 
 .dash-search {
@@ -108,9 +108,9 @@
   .dash-search { flex: 1 1 100%; }
 }
 
-/* Overview stat cards + most-common panels (ezXSS anatomy, theme vars). */
-.ez-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-@media (max-width: 900px) { .ez-stats { grid-template-columns: 1fr; } }
+/* Overview stat cards + most-common panels (original anatomy, theme vars). */
+.rac-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media (max-width: 900px) { .rac-stats { grid-template-columns: 1fr; } }
 .statcard .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .delta-chip { padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); font-family: var(--mono, ui-monospace, monospace); font-size: 11px; font-weight: 600; }
 .statnums { display: flex; gap: 0; margin-top: 10px; }
@@ -119,9 +119,9 @@
 .statfig { font-family: var(--mono, "IBM Plex Mono", ui-monospace, monospace); font-weight: 600; font-size: 1.75rem; line-height: 1; color: var(--text); }
 .statlab { margin-top: 5px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .statsubs { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-.ez-common { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
-@media (max-width: 1100px) { .ez-common { grid-template-columns: 1fr; } }
-.ez-common .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rac-common { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 1100px) { .rac-common { grid-template-columns: 1fr; } }
+.rac-common .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mc-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .mc-list li { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--line); font-size: 13px; }
 .mc-list li:first-child { border-top: 0; }

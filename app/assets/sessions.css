@@ -8,7 +8,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 14px;
-  background: color-mix(in srgb, var(--panel, #101319) 92%, transparent);
+  background: color-mix(in srgb, var(--panel, var(--card)) 92%, transparent);
 }
 
 .session-head {
@@ -41,11 +41,11 @@
   gap: 6px;
 }
 
-.ez-host {
+.rac-host {
   font-weight: 600;
 }
 
-.ez-path {
+.rac-path {
   display: inline-block;
   max-width: 420px;
   overflow: hidden;

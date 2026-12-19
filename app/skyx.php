@@ -20,6 +20,13 @@ define('SKYX_REPORTS', SKYX_BASE . '/reports');
 const SKYX_COMMANDS = ['scan', 'vuln', 'cve-2026-32746', 'headers', 'fingerprint', 'api', 'subdomains', 'recon', 'nettacker', 'terminal', 'skill', 'list-scans'];
 const SKYX_FORMATS = ['json', 'html', 'txt'];
 const SKYX_SKIP_KEYS = ['skip_subdomains', 'skip_vuln', 'skip_auth', 'skip_api'];
+// Batas anti-abuse: daftar job dibaca terbatas, tiap user hanya boleh punya
+// beberapa job aktif, dan job selesai dipangkas menurut jumlah/umur.
+const SKYX_JOB_LIST_SCAN = 200;
+const SKYX_MAX_ACTIVE_PER_USER = 3;
+const SKYX_MAX_JOBS_PER_USER = 100;
+const SKYX_JOB_RETENTION_DAYS = 14;
+const SKYX_MAX_FIELD_CHARS = 2048;
 
 function skyx_user_job_dir(): string
 {
@@ -44,6 +51,80 @@ function skyx_load_job(string $id): ?array
     }
     $data = json_decode((string) file_get_contents($path), true);
     return is_array($data) ? $data : null;
+}
+
+/**
+ * Ringkas job milik satu user: jumlah job aktif dan daftar job selesai
+ * (terbaru dulu) untuk retensi.
+ *
+ * @return array{active:int, finished:array<int, array{id:string, file:string, at:int}>}
+ */
+function skyx_owner_job_stats(string $ownerId): array
+{
+    $stats = ['active' => 0, 'finished' => []];
+    if (!is_dir(SKYX_JOBS)) {
+        return $stats;
+    }
+    try {
+        $entries = iterator_to_array(new FilesystemIterator(SKYX_JOBS, FilesystemIterator::SKIP_DOTS), false);
+    } catch (Throwable) {
+        return $stats;
+    }
+    foreach ($entries as $entry) {
+        if (!$entry->isFile() || $entry->getExtension() !== 'json') {
+            continue;
+        }
+        $data = json_decode((string) file_get_contents($entry->getPathname()), true);
+        if (!is_array($data) || (string) ($data['owner_id'] ?? '') !== $ownerId) {
+            continue;
+        }
+        $id = (string) ($data['id'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id)) {
+            continue;
+        }
+        if (in_array((string) ($data['status'] ?? ''), ['queued', 'running'], true)) {
+            $stats['active']++;
+            continue;
+        }
+        $stamp = (string) ($data['finished'] ?? $data['created'] ?? '');
+        $stats['finished'][] = [
+            'id' => $id,
+            'file' => $entry->getPathname(),
+            'at' => (int) (strtotime($stamp) ?: $entry->getMTime()),
+        ];
+    }
+    usort($stats['finished'], static fn (array $a, array $b): int => $b['at'] <=> $a['at']);
+    return $stats;
+}
+
+/** Hapus job selesai milik user yang melewati batas jumlah/umur retensi. */
+function skyx_prune_owner_jobs(string $ownerId): void
+{
+    $cutoff = time() - SKYX_JOB_RETENTION_DAYS * 86400;
+    foreach (skyx_owner_job_stats($ownerId)['finished'] as $index => $item) {
+        if ($index < SKYX_MAX_JOBS_PER_USER && $item['at'] >= $cutoff) {
+            continue;
+        }
+        @unlink($item['file']);
+        @unlink(SKYX_JOBS . '/' . $item['id'] . '.stop');
+        @unlink(SKYX_LOGS . '/' . $item['id'] . '.log');
+        $report = SKYX_REPORTS . '/' . $item['id'];
+        if (!is_dir($report)) {
+            continue;
+        }
+        try {
+            $it = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($report, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::CHILD_FIRST
+            );
+            foreach ($it as $f) {
+                $f->isDir() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+            }
+            @rmdir($report);
+        } catch (Throwable) {
+            // Report rusak/tidak terbaca: biarkan, job tetap dipangkas.
+        }
+    }
 }
 
 function skyx_export_job(string $id, array $user): ?string
@@ -200,6 +281,7 @@ function skyx_settings(): array
     return [
         'enabled' => $data['enabled'] ?? true,
         'updated' => $data['updated'] ?? null,
+        'nettacker_bin' => trim((string) ($data['nettacker_bin'] ?? '')),
         'seccollection_path' => trim((string) ($data['seccollection_path'] ?? '')) ?: (dirname(dirname($path)) . '/seccollection'),
     ];
 }
@@ -298,10 +380,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
     if (preg_match('/^[A-Za-z0-9_-]{1,64}$/', $did)) {
         $dJob = skyx_load_job($did);
         if (!is_array($dJob) || !skyx_job_can_access($dJob, $user)) {
-            header('Location: skyx');
+            header('Location: /skyx');
             exit;
         }
-        $dBase = __DIR__ . '/../racoon-data/skyx';
+        $dBase = __DIR__ . '/../../racoon-data/skyx';
         $dStatus = (string) ($dJob['status'] ?? '');
         if (!in_array($dStatus, ['queued', 'running'], true)) {
             @unlink($dBase . '/jobs/' . $did . '.json');
@@ -317,7 +399,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
             }
         }
     }
-    header('Location: skyx');
+    header('Location: /skyx');
     exit;
 }
 
@@ -327,16 +409,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
     if (preg_match('/^[A-Za-z0-9_-]{1,64}$/', $cid)) {
         $cJob = skyx_load_job($cid);
         if (!is_array($cJob) || !skyx_job_can_access($cJob, $user)) {
-            header('Location: skyx');
+            header('Location: /skyx');
             exit;
         }
-        $jobsDir = __DIR__ . '/../racoon-data/skyx/jobs';
+        $jobsDir = __DIR__ . '/../../racoon-data/skyx/jobs';
         if (!is_dir($jobsDir)) {
             mkdir($jobsDir, 0775, true);
         }
         @touch($jobsDir . '/' . $cid . '.stop');
     }
-    header('Location: skyx?job=' . rawurlencode($cid));
+    header('Location: /skyx?job=' . rawurlencode($cid));
     exit;
 }
 
@@ -383,7 +465,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'proxy
         exit;
     }
     $enable = !empty($_POST['enable']);
-    $helper = __DIR__ . '/skyx_control.py';
+    $helper = __DIR__ . '/../../skyx-engine/skyx_control.py';
     $command = '/usr/bin/python3 ' . escapeshellarg($helper) . ' ' . ($enable ? 'on' : 'off') . ' 2>&1';
     $output = [];
     exec($command, $output, $code);
@@ -392,7 +474,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'proxy
         $data = ['ok' => false, 'error' => 'control_failed'];
     }
     $_SESSION['skyx_flash'] = $data;
-    header('Location: skyx');
+    header('Location: /skyx');
     exit;
 }
 
@@ -421,6 +503,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
 
     if (!$masterOn) {
         $error = t('skyx.master_off_error');
+    } elseif (mb_strlen($wordlist) > SKYX_MAX_FIELD_CHARS
+        || mb_strlen($spec) > SKYX_MAX_FIELD_CHARS
+        || mb_strlen($seccollectFile) > SKYX_MAX_FIELD_CHARS) {
+        // Nilai ini disimpan mentah ke job JSON; batasi supaya job tidak
+        // bisa dipakai menulis berkas raksasa.
+        $error = t('skyx.invalid_file');
     } elseif (skyx_is_admin_only_command($command) && !is_admin($user)) {
         $error = $command === 'nettacker'
             ? t('skyx.nettacker_admin_only')
@@ -587,11 +675,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
         }
     }
 
+    $ownerId = (string) ($user['id'] ?? '');
+    if ($error === '') {
+        // Kuota konkurensi per user: cegah satu akun membanjiri worker.
+        if (skyx_owner_job_stats($ownerId)['active'] >= SKYX_MAX_ACTIVE_PER_USER) {
+            $error = lang_current() === 'en'
+                ? 'Too many active jobs (max ' . SKYX_MAX_ACTIVE_PER_USER . '). Wait for one to finish or cancel it.'
+                : 'Terlalu banyak job aktif (maks ' . SKYX_MAX_ACTIVE_PER_USER . '). Tunggu salah satu selesai atau batalkan.';
+        }
+    }
+
     if ($error === '') {
         $id = 'sk' . gmdate('YmdHis') . bin2hex(random_bytes(4));
         $job = [
             'id' => $id,
-            'owner_id' => (string) ($user['id'] ?? ''),
+            'owner_id' => $ownerId,
             'command' => $command,
             'target' => $target,
             'threads' => $threads,
@@ -625,11 +723,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
         if (!skyx_atomic_write_json(skyx_job_path($id), $job)) {
             $error = t('skyx.create_job_error');
         } else {
-            $worker = __DIR__ . '/skyx_worker.py';
-            $spawn = 'setsid /usr/bin/python3 ' . escapeshellarg($worker) . ' '
-                . escapeshellarg($id) . ' >/dev/null 2>&1 < /dev/null &';
-            exec($spawn);
-            header('Location: skyx?job=' . rawurlencode($id));
+            skyx_prune_owner_jobs($ownerId);
+            // Nettacker butuh executable eksternal. Bila container ini tidak
+            // bisa menjalankannya, biarkan job queued: supervisor skyx_queue
+            // di host (yang memiliki biner/wrapper-nya) yang mengeksekusi.
+            $deferWorker = false;
+            if ($command === 'nettacker') {
+                $bin = (string) (getenv('NETTACKER_BIN') ?: skyx_settings()['nettacker_bin']);
+                $runnable = $bin !== ''
+                    ? is_executable($bin)
+                    : trim((string) @shell_exec('command -v nettacker')) !== '';
+                $deferWorker = !$runnable;
+            }
+            if (!$deferWorker) {
+                $worker = __DIR__ . '/../../skyx-engine/skyx_worker.py';
+                $spawn = 'setsid /usr/bin/python3 ' . escapeshellarg($worker) . ' '
+                    . escapeshellarg($id) . ' >/dev/null 2>&1 < /dev/null &';
+                exec($spawn);
+            }
+            header('Location: /skyx?job=' . rawurlencode($id));
             exit;
         }
     }
@@ -653,10 +765,25 @@ $modal = (string) ($_GET['modal'] ?? '') === '1';
 $jobPage = $job !== null && !$modal;
 
 $jobs = [];
-foreach (glob(SKYX_JOBS . '/*.json') ?: [] as $file) {
-    $data = json_decode((string) file_get_contents($file), true);
-    if (is_array($data) && !empty($data['id'])) {
-        $jobs[] = $data;
+if (is_dir(SKYX_JOBS)) {
+    // Hanya baca berkas terbaru (mtime) sampai batas; isi direktori yang
+    // tumbuh terus tidak lagi dibaca dan di-decode seluruhnya tiap request.
+    $candidates = [];
+    try {
+        foreach (new FilesystemIterator(SKYX_JOBS, FilesystemIterator::SKIP_DOTS) as $entry) {
+            if ($entry->isFile() && $entry->getExtension() === 'json') {
+                $candidates[] = [$entry->getMTime(), $entry->getPathname()];
+            }
+        }
+    } catch (Throwable) {
+        // Direktori berubah saat dibaca: pakai kandidat yang sudah terkumpul.
+    }
+    usort($candidates, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+    foreach (array_slice($candidates, 0, SKYX_JOB_LIST_SCAN) as [, $file]) {
+        $data = json_decode((string) file_get_contents($file), true);
+        if (is_array($data) && !empty($data['id'])) {
+            $jobs[] = $data;
+        }
     }
 }
 $jobs = array_values(array_filter($jobs, static fn (array $j): bool => skyx_job_can_access($j, $user)));
@@ -666,8 +793,9 @@ $jobs = array_slice($jobs, 0, 20);
 $nettackerJobs = array_values(array_filter($jobs, static fn (array $j): bool => ($j['command'] ?? '') === 'nettacker'));
 $jobsForTable = array_values(array_filter($jobs, static fn (array $j): bool => ($j['command'] ?? '') !== 'nettacker' || $canUseNettacker));
 $nettackerFindings = [];
-if ($job !== null && $canUseNettacker && ($job['command'] ?? '') === 'nettacker' && !empty($job['nettacker_findings']) && is_file((string) $job['nettacker_findings'])) {
-    $raw = json_decode((string) file_get_contents((string) $job['nettacker_findings']), true);
+$nettackerFindingsPath = $job !== null ? skyx_local_data_path((string) ($job['nettacker_findings'] ?? '')) : '';
+if ($job !== null && $canUseNettacker && ($job['command'] ?? '') === 'nettacker' && $nettackerFindingsPath !== '' && is_file($nettackerFindingsPath)) {
+    $raw = json_decode((string) file_get_contents($nettackerFindingsPath), true);
     if (is_array($raw) && isset($raw['findings']) && is_array($raw['findings'])) {
         $nettackerFindings = $raw['findings'];
     }
@@ -677,8 +805,9 @@ $isHistory = $job !== null && ($job['command'] ?? '') === 'list-scans';
 $reconData = null;
 $reconJsIdx = 0;
 $reconJsLines = [];
-if ($job !== null && ($job['command'] ?? '') === 'recon' && !empty($job['recon_report']) && is_file((string) $job['recon_report'])) {
-    $rawRecon = json_decode((string) file_get_contents((string) $job['recon_report']), true);
+$reconReportPath = $job !== null ? skyx_local_data_path((string) ($job['recon_report'] ?? '')) : '';
+if ($job !== null && ($job['command'] ?? '') === 'recon' && $reconReportPath !== '' && is_file($reconReportPath)) {
+    $rawRecon = json_decode((string) file_get_contents($reconReportPath), true);
     if (is_array($rawRecon)) {
         $reconData = $rawRecon;
         $analysis = is_array($rawRecon['js_analysis'] ?? null) ? $rawRecon['js_analysis'] : [];
@@ -688,14 +817,14 @@ if ($job !== null && ($job['command'] ?? '') === 'recon' && !empty($job['recon_r
         }
         if ($analysis && isset($analysis[$reconJsIdx]['file'])) {
             $jsName = basename((string) $analysis[$reconJsIdx]['file']);
-            $jsPath = dirname((string) $job['recon_report']) . '/js/' . $jsName;
+            $jsPath = dirname($reconReportPath) . '/js/' . $jsName;
             if ($jsName !== '' && is_file($jsPath)) {
                 $reconJsLines = preg_split('/\r\n|\r|\n/', (string) file_get_contents($jsPath)) ?: [];
             }
         }
     }
 }
-$logTail = $job && !empty($job['log']) ? skyx_tail((string) $job['log']) : '';
+$logTail = $job && !empty($job['log']) ? skyx_tail(skyx_local_data_path((string) $job['log'])) : '';
 $proxyUp = @fsockopen('127.0.0.1', 18080, $errno, $errstr, 0.5);
 if ($proxyUp) {
     fclose($proxyUp);
@@ -713,16 +842,38 @@ layout_header('skyX · racoon', $user, false, 'assets/racoon-icon.png', '', [], 
 <style>
 .skyx-wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}
 .skyx-head h1{margin:0 0 6px;font-size:26px}
-.skyx-head-logo{display:block;height:76px;width:auto;max-width:min(340px,80vw);object-fit:contain;filter:hue-rotate(-27deg);transition:filter .35s ease}
-html[data-theme="dracula"] .skyx-head-logo{filter:hue-rotate(21deg)}
-html[data-theme="ares"] .skyx-head-logo{filter:hue-rotate(147deg)}
-html[data-theme="ezXSS.ui"] .skyx-head-logo{filter:hue-rotate(-5deg)}
+.skyx-head-logo{display:block;height:76px;width:auto;max-width:min(340px,80vw);object-fit:contain;transition:filter .35s ease}
 .skyx-ascii{margin:0 0 14px;padding:0;overflow-x:auto;font:11px/1.22 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;opacity:.82}
+.skyx-brand{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.skyx-brand-mark{width:84px;height:84px;object-fit:contain;flex:0 0 auto}
+.skyx-brand-text{display:flex;flex-direction:column;gap:3px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+.skyx-brand-line{color:var(--text)}
+.skyx-brand-dim{color:color-mix(in srgb,var(--muted) 72%,var(--bg))}
 .skyx-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skyx-head p{margin:0 0 18px;opacity:.72;max-width:960px;line-height:1.5}
 .skyx-grid{display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:980px){.skyx-grid{grid-template-columns:minmax(0,1fr)}}
-.skyx-card{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:18px;margin-bottom:18px;min-width:0}
+.skyx-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;min-width:0}
+.skyx-console-card{background:color-mix(in srgb,var(--card) 55%,var(--bg));border-color:var(--line);padding:0;overflow:hidden}
+.skyx-console-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.skyx-dot{width:13px;height:13px;border-radius:50%;display:inline-block;flex:0 0 auto;border:0;padding:0;cursor:pointer;transition:transform .15s ease,filter .15s ease}
+.skyx-dot:hover{transform:scale(1.18);filter:brightness(1.1)}
+.skyx-dot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skyx-dot.red{background:var(--err)}.skyx-dot.yellow{background:#f59e0b}.skyx-dot.green{background:var(--ok)}
+.skyx-console-card.is-min .skyx-console-body{display:none}
+.skyx-console-card.is-max{grid-column:1/-1}
+.skyx-console-restore{display:inline-flex;align-items:center;gap:8px;justify-self:start;background:color-mix(in srgb,var(--card) 55%,var(--bg));color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer}
+.skyx-console-restore:hover{color:var(--text);border-color:var(--accent)}
+.skyx-console-restore[hidden]{display:none}
+.skyx-console-title{margin-left:6px;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);letter-spacing:.04em}
+.skyx-console-badge{margin-left:auto;font:10.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:999px;padding:2px 9px;background:color-mix(in srgb,var(--card) 55%,var(--bg));letter-spacing:.08em;text-transform:uppercase}
+.skyx-console-body{padding:16px 18px 20px}
+.skyx-prompt{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px;font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:color-mix(in srgb,var(--muted) 72%,var(--bg))}
+.skyx-prompt .skyx-user{color:var(--accent)}
+.skyx-prompt .skyx-path{color:#f472b6}
+.skyx-prompt .skyx-cmd{color:var(--text)}
+.skyx-form>[data-options] label:not(.skyx-check)::before,.skyx-console-body>form>label::before{content:"› ";color:var(--accent);opacity:.85}
+.skyx-form .skyx-btn{width:100%;padding:12px 16px;font-size:14.5px;letter-spacing:.02em}
 @media(max-width:700px){.skyx-table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
 .skyx-card h2{margin:0 0 4px;font-size:18px}
 .skyx-card h3{margin:20px 0 8px;font-size:15px}
@@ -755,7 +906,7 @@ html[data-theme="ezXSS.ui"] .skyx-head-logo{filter:hue-rotate(-5deg)}
 .skyx-side-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skyx-side-chevron{flex:0 0 auto;transition:transform .18s ease}
 .skyx-side-select.is-open .skyx-side-chevron{transform:rotate(180deg)}
-.skyx-side-panel{position:absolute;top:0;left:calc(100% + 12px);width:min(380px,calc(100vw - 48px));max-height:min(440px,72vh);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:80;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.skyx-side-panel{position:absolute;top:calc(100% + 8px);left:0;right:0;width:auto;max-height:min(440px,72vh);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:80;box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .skyx-side-panel[hidden]{display:none}
 .skyx-side-option{width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;background:transparent;color:var(--text);border:0;border-radius:8px;padding:8px 9px;font:inherit;font-size:13px;text-align:left;cursor:pointer;box-sizing:border-box}
 .skyx-side-option:hover,.skyx-side-option:focus{background:var(--card-2);outline:none}
@@ -764,7 +915,6 @@ html[data-theme="ezXSS.ui"] .skyx-head-logo{filter:hue-rotate(-5deg)}
 .skyx-side-check{flex:0 0 auto;color:var(--accent);visibility:hidden}
 .skyx-side-option.is-selected .skyx-side-check{visibility:visible}
 .skyx-side-group{padding:8px 9px 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
-@media(max-width:980px){.skyx-side-panel{left:auto;right:0;top:calc(100% + 8px);width:min(380px,calc(100vw - 36px))}}
 .skyx-cancel-btn{color:var(--err);border-color:color-mix(in srgb,var(--err) 55%,var(--line))}
 .skyx-pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
 .skyx-ok{background:color-mix(in srgb,var(--ok) 16%,var(--card));color:color-mix(in srgb,var(--ok) 60%,var(--text));border:1px solid color-mix(in srgb,var(--ok) 55%,var(--line))}
@@ -825,40 +975,47 @@ html[data-theme="ezXSS.ui"] .skyx-head-logo{filter:hue-rotate(-5deg)}
 .skyx-chip[data-type=load]{border-color:color-mix(in srgb,#f59e0b 55%,var(--line))}
 .skyx-chip[data-type=exploit]{border-color:color-mix(in srgb,var(--err) 55%,var(--line))}
 .skyx-chip[data-type=error]{border-color:color-mix(in srgb,var(--err) 55%,var(--line))}
-.skyx-terminal{margin-top:12px;background:#0b1220;border:1px solid #1f2937;border-radius:12px;overflow:hidden}
-.skyx-term-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1f2937;background:#0f172a}
+.skyx-terminal{margin-top:12px;background:color-mix(in srgb,var(--card) 55%,var(--bg));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.skyx-term-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
 .skyx-live{font-size:11px;opacity:.7;letter-spacing:.08em;text-transform:uppercase}
 .skyx-terminal-output{height:420px;overflow:auto;padding:12px;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.skyx-console-banner{display:flex;align-items:center;gap:12px;color:var(--muted);margin:0 0 10px;line-height:1.35}
+.skyx-console-mark{width:64px;height:64px;object-fit:contain;flex:0 0 auto}
+.skyx-console-brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.skyx-console-banner .b{color:var(--text);font-weight:600}
+.skyx-console-banner .c{color:var(--accent)}
+.skyx-console-banner .d{color:color-mix(in srgb,var(--muted) 72%,var(--bg))}
+.skyx-prompt-line{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .skyx-line{padding:1px 0;border-left:2px solid transparent;padding-left:8px}
-.skyx-line.skyx-success{border-left-color:#22c55e}
+.skyx-line.skyx-success{border-left-color:var(--ok)}
 .skyx-line.skyx-load{border-left-color:#f59e0b}
-.skyx-line.skyx-exploit{border-left-color:#ef4444}
-.skyx-line.skyx-error{border-left-color:#ef4444;background:rgba(239,68,68,.06)}
-.skyx-log{background:#0b1220;border:1px solid #1f2937;border-radius:10px;padding:12px;max-height:420px;overflow:auto;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;opacity:.92}
+.skyx-line.skyx-exploit{border-left-color:var(--err)}
+.skyx-line.skyx-error{border-left-color:var(--err);background:rgba(239,68,68,.06)}
+.skyx-log{background:color-mix(in srgb,var(--card) 55%,var(--bg));border:1px solid var(--line);border-radius:10px;padding:12px;max-height:420px;overflow:auto;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;opacity:.92}
 .skyx-terminal{position:relative;overflow:hidden}
-.skyx-terminal::before{content:'';position:absolute;top:0;left:-45%;width:45%;height:2px;background:linear-gradient(90deg,transparent,#38bdf8,transparent);animation:skyx-scan 1.8s linear infinite;z-index:2;pointer-events:none;display:none}
+.skyx-terminal::before{content:'';position:absolute;top:0;left:-45%;width:45%;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:skyx-scan 1.8s linear infinite;z-index:2;pointer-events:none;display:none}
 .skyx-terminal.is-running::before{display:block}
 @keyframes skyx-scan{0%{left:-45%}100%{left:105%}}
-.skyx-spinner{width:14px;height:14px;border:2px solid #334155;border-top-color:#38bdf8;border-radius:50%;display:none;animation:skyx-spin .8s linear infinite;flex:0 0 auto}
+.skyx-spinner{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;display:none;animation:skyx-spin .8s linear infinite;flex:0 0 auto}
 .skyx-terminal.is-running .skyx-spinner{display:inline-block}
 .skyx-term-running{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
 .skyx-term-racoon{width:20px;height:20px;object-fit:contain;flex:0 0 auto;opacity:.95}
 @media (prefers-reduced-motion: no-preference){.skyx-terminal.is-running .skyx-term-racoon{animation:rac-blink 1s ease-in-out infinite}}
 @keyframes skyx-spin{to{transform:rotate(360deg)}}
-.skyx-progress{display:none;height:6px;border-radius:999px;background:#0f172a;overflow:hidden;margin:8px 0 0}
+.skyx-progress{display:none;height:6px;border-radius:999px;background:var(--bg);overflow:hidden;margin:8px 0 0}
 .skyx-terminal.is-running .skyx-progress{display:block}
-.skyx-progress::after{content:'';display:block;height:100%;width:40%;background:linear-gradient(90deg,transparent,#38bdf8,transparent);animation:skyx-progress 1.4s linear infinite}
+.skyx-progress::after{content:'';display:block;height:100%;width:40%;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:skyx-progress 1.4s linear infinite}
 @keyframes skyx-progress{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-.skyx-processing{display:none;font-size:11px;color:#94a3b8;margin-top:6px}
+.skyx-processing{display:none;font-size:11px;color:var(--muted);margin-top:6px}
 .skyx-terminal.is-running .skyx-processing{display:block}
-.skyx-live::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;animation:skyx-pulse 1s ease-in-out infinite}
+.skyx-live::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:skyx-pulse 1s ease-in-out infinite}
 .skyx-live.is-done::before{animation:none;opacity:.35}
 .skyx-terminal.is-done::before,.skyx-terminal.is-failed::before{display:none}
 @keyframes skyx-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
 .skyx-master-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
 .skyx-toggle{display:inline-flex;align-items:center;gap:10px;background:var(--card-2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
 .skyx-toggle:disabled{opacity:.6;cursor:not-allowed}
-.skyx-switch{width:34px;height:18px;border-radius:999px;background:#475569;position:relative;display:inline-block;transition:background .15s}
+.skyx-switch{width:34px;height:18px;border-radius:999px;background:var(--line);position:relative;display:inline-block;transition:background .15s}
 .skyx-switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
 .skyx-toggle.toggle-off .skyx-switch{background:#b91c1c}
 .skyx-toggle.toggle-off .skyx-switch::after{transform:translateX(16px)}
@@ -874,7 +1031,7 @@ html[data-theme="ezXSS.ui"] .skyx-head-logo{filter:hue-rotate(-5deg)}
 .skyx-banner-logo{display:block;height:44px;width:auto;max-width:190px;object-fit:contain;filter:hue-rotate(-27deg);transition:filter .35s ease}
 html[data-theme="dracula"] .skyx-banner-logo{filter:hue-rotate(21deg)}
 html[data-theme="ares"] .skyx-banner-logo{filter:hue-rotate(147deg)}
-html[data-theme="ezXSS.ui"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
+html[data-theme="racoon"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
 .skyx-banner strong{display:block;font-size:16px;margin-bottom:4px}
 @media(max-width:640px){.skyx-banner{flex-direction:column}}
 </style>
@@ -883,33 +1040,16 @@ html[data-theme="ezXSS.ui"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
   <div class="skyx-head">
     <h1 class="skyx-sr-only"><?= e(t('skyx.title')) ?> · racoon / skyProxy</h1>
     <?php if ($jobPage): ?>
-    <img class="skyx-head-logo" src="/assets/skyx-logo.png" alt="skyX⁵">
+    <img class="skyx-head-logo" src="/assets/skyx-logo.png" alt="skyX">
     <?php else: ?>
-    <pre class="skyx-ascii" aria-hidden="true">// racoon⁵
-// github.com/evlskyy/racoon5
-
-⠀⠀⠀⠀⠀⣰⡾⠿⢷⣦⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣴⡾⠻⢷⡄⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⢿⡇⠀⠀⠙⢷⡶⠿⠛⠛⠛⠛⠛⠿⢶⡿⠋⠀⠀⣸⡇⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⠘⣿⣴⡿⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢷⣦⡿⠁⠀⠀⠀⠀
-⠀⠀⠀⠀⠀⣰⣿⣯⣴⡶⠾⠟⠛⣷⡀⠀⢠⣿⠛⠻⠷⢶⣦⣽⣿⡄⠀⠀⠀⠀
-⠀⠀⠀⠀⣰⡿⠛⢉⣠⣤⣤⣶⡾⢿⡇⠀⣸⡿⢶⣶⣤⣤⣄⡉⠛⢿⡆⠀⠀⠀
-⠀⠀⠀⢀⣿⣡⡾⠟⠉⠁⠀⣤⡄⠸⣷⠀⣿⠃⢠⣄⠀⠈⠙⠻⣷⣜⣿⠀⠀⠀
-⠀⠀⠀⢸⣿⠋⠀⠀⠀⠀⠀⠈⣀⣼⡿⠶⢿⣦⣈⠁⠀⠀⠀⠀⠈⠻⣿⡇⠀⠀
-⠀⠀⠀⠈⠻⠷⠶⠶⠶⠶⣶⣴⡟⠁⣠⣤⣀⠈⢻⣦⡶⠶⠶⠶⠶⠾⠟⠀⠀⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢷⣾⣏⠉⣹⣷⡿⠋⠀⠀
-⠀⠀⢀⣠⣶⣾⡿⠿⠷⣦⣄⣀⠀⠉⠛⠛⠛⠉⠀⠀⠀
-
-██████╗  █████╗  ██████╗ ██████╗  ██████╗ ███╗   ██╗
-██╔══██╗██╔══██╗██╔════╝██╔═══██╗██╔═══██╗████╗  ██║
-██████╔╝███████║██║     ██║   ██║██║   ██║██╔██╗ ██║
-██╔══██╗██╔══██║██║     ██║   ██║██║   ██║██║╚██╗██║
-██║  ██║██║  ██║╚██████╗╚██████╔╝╚██████╔╝██║ ╚████║
-╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═══╝
-
-Racoon⁵ © 2026
-&lt;script src=//x🅍.s &gt;_
-iamsky - Made with 🖤️
----------------------------------</pre>
+    <div class="skyx-brand" aria-hidden="true">
+      <img class="skyx-brand-mark" src="/assets/racoon-icon.png" alt="">
+      <div class="skyx-brand-text">
+        <span class="skyx-brand-line">// racoon⁵</span>
+        <span class="skyx-brand-line skyx-brand-dim">// github.com/evlskyy/racoon5</span>
+        <span class="skyx-brand-line skyx-brand-dim">Racoon⁵ © 2026 · iamsky - Made with 🖤️</span>
+      </div>
+    </div>
     <?php endif; ?>
   </div>
 
@@ -937,8 +1077,18 @@ iamsky - Made with 🖤️
   </form>
 
   <div class="skyx-grid">
-    <section class="skyx-card">
-      <h2><?= e(t('skyx.run')) ?></h2>
+    <button type="button" class="skyx-console-restore" id="skyx-console-restore" hidden>▸ racoon⁵ ~ skyX · <?= e(t('skyx.win_reopen')) ?></button>
+    <section class="skyx-card skyx-console-card">
+      <div class="skyx-console-bar">
+        <button type="button" class="skyx-dot red" id="skyx-dot-close" title="<?= e(t('skyx.win_close')) ?>" aria-label="<?= e(t('skyx.win_close')) ?>"></button>
+        <button type="button" class="skyx-dot yellow" id="skyx-dot-min" title="<?= e(t('skyx.win_min')) ?>" aria-label="<?= e(t('skyx.win_min')) ?>" aria-pressed="false"></button>
+        <button type="button" class="skyx-dot green" id="skyx-dot-max" title="<?= e(t('skyx.win_max')) ?>" aria-label="<?= e(t('skyx.win_max')) ?>" aria-pressed="false"></button>
+        <span class="skyx-console-title">racoon⁵ ~ skyX</span>
+        <span class="skyx-console-badge">engine</span>
+      </div>
+      <div class="skyx-console-body">
+      <h2 class="skyx-sr-only"><?= e(t('skyx.run')) ?></h2>
+      <p class="skyx-prompt" aria-hidden="true"><span class="skyx-user">racoon@skyx</span><span>:</span><span class="skyx-path">~</span><span class="skyx-cmd">$ skyx --run</span></p>
       <?php if (!$masterOn): ?>
         <div class="skyx-error"><?= e(t('skyx.master_off_error')) ?></div>
       <?php endif; ?>
@@ -1088,7 +1238,6 @@ iamsky - Made with 🖤️
           <datalist id="skyx-skill-list">
             <option value="subagent-driven-development"></option>
             <option value="scrapling-official"></option>
-            <option value="replica-design"></option>
           </datalist>
           <div class="skyx-hint"><?= e(t('skyx.skill_name_help')) ?></div>
 
@@ -1153,9 +1302,10 @@ iamsky - Made with 🖤️
           </label>
         </div>
 
-        <button type="submit" class="skyx-btn" style="margin-top:16px" <?= $masterOn ? '' : 'disabled' ?>><?= e(t('skyx.run')) ?></button>
+        <button type="submit" class="skyx-btn" style="margin-top:16px" <?= $masterOn ? '' : 'disabled' ?>>▶ <?= e(t('skyx.run')) ?></button>
       </form>
       <p class="skyx-hint"><?= e(t('skyx.hint_authorized')) ?></p>
+      </div>
     </section>
 
     <section class="skyx-card">
@@ -1192,33 +1342,31 @@ iamsky - Made with 🖤️
           </table>
         </div>
       <?php endif; ?>
+      <?php if ($canUseNettacker && $nettackerJobs): ?>
+        <h3><?= e(t('skyx.nettacker_results')) ?></h3>
+        <p class="skyx-hint"><?= e(t('skyx.nettacker_panel_hint')) ?></p>
+        <div style="overflow:auto">
+          <table class="skyx-table">
+            <thead><tr><th><?= e(t('skyx.target')) ?></th><th><?= e(t('skyx.modules')) ?></th><th><?= e(t('skyx.findings')) ?></th><th><?= e(t('skyx.status')) ?></th><th><?= e(t('skyx.report')) ?></th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($nettackerJobs as $j): ?>
+              <?php $jId = (string) ($j['id'] ?? ''); ?>
+              <tr>
+                <td><a href="skyx?job=<?= e(rawurlencode($jId)) ?>"><span class="skyx-target"><?= e(skyx_target_label($j)) ?></span></a></td>
+                <td><code><?= e((string) ($j['modules'] ?? '-')) ?></code></td>
+                <td><?= (int) ($j['findings_count'] ?? 0) ?></td>
+                <td><span class="skyx-pill <?= e(skyx_status_class((string) ($j['status'] ?? ''))) ?>"><?= e(skyx_status_label((string) ($j['status'] ?? ''))) ?></span></td>
+                <td><?php if (!empty($j['report'])): ?><a href="skyx_download.php?job=<?= e(rawurlencode($jId)) ?>&amp;type=report"><?= e(t('skyx.download_report')) ?></a><?php else: ?><?= e(t('skyx.no_report')) ?><?php endif; ?></td>
+                <td><a href="skyx?job=<?= e(rawurlencode($jId)) ?>"><?= e(t('skyx.detail')) ?></a></td>
+              </tr>
+            <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
     </section>
   </div>
 
-  <?php if ($canUseNettacker && $nettackerJobs): ?>
-    <section class="skyx-card">
-      <h2><?= e(t('skyx.nettacker_results')) ?></h2>
-      <p class="skyx-hint"><?= e(t('skyx.nettacker_panel_hint')) ?></p>
-      <div style="overflow:auto">
-        <table class="skyx-table">
-          <thead><tr><th><?= e(t('skyx.target')) ?></th><th><?= e(t('skyx.modules')) ?></th><th><?= e(t('skyx.findings')) ?></th><th><?= e(t('skyx.status')) ?></th><th><?= e(t('skyx.report')) ?></th><th></th></tr></thead>
-          <tbody>
-          <?php foreach ($nettackerJobs as $j): ?>
-            <?php $jId = (string) ($j['id'] ?? ''); ?>
-            <tr>
-              <td><a href="skyx?job=<?= e(rawurlencode($jId)) ?>"><span class="skyx-target"><?= e(skyx_target_label($j)) ?></span></a></td>
-              <td><code><?= e((string) ($j['modules'] ?? '-')) ?></code></td>
-              <td><?= (int) ($j['findings_count'] ?? 0) ?></td>
-              <td><span class="skyx-pill <?= e(skyx_status_class((string) ($j['status'] ?? ''))) ?>"><?= e(skyx_status_label((string) ($j['status'] ?? ''))) ?></span></td>
-              <td><?php if (!empty($j['report'])): ?><a href="skyx_download.php?job=<?= e(rawurlencode($jId)) ?>&amp;type=report"><?= e(t('skyx.download_report')) ?></a><?php else: ?><?= e(t('skyx.no_report')) ?><?php endif; ?></td>
-              <td><a href="skyx?job=<?= e(rawurlencode($jId)) ?>"><?= e(t('skyx.detail')) ?></a></td>
-            </tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  <?php endif; ?>
   <?php endif; ?>
 
   <?php if ($job !== null): ?>
@@ -1275,8 +1423,9 @@ iamsky - Made with 🖤️
         <?php
           $cveVerdict = (string) ($job['cve_2026_32746'] ?? '');
           $cveReport = [];
-          if (!empty($job['report']) && is_file((string) $job['report'])) {
-              $cveRaw = json_decode((string) file_get_contents((string) $job['report']), true);
+          $cveReportPath = skyx_local_data_path((string) ($job['report'] ?? ''));
+          if ($cveReportPath !== '' && is_file($cveReportPath)) {
+              $cveRaw = json_decode((string) file_get_contents($cveReportPath), true);
               if (is_array($cveRaw)) {
                   $cveReport = $cveRaw;
               }
@@ -1562,6 +1711,15 @@ iamsky - Made with 🖤️
         <div class="skyx-progress" aria-hidden="true"></div>
         <div class="skyx-processing"><?= e(t('skyx.processing')) ?></div>
         <div id="skyx-output" class="skyx-terminal-output">
+          <div class="skyx-console-banner" aria-hidden="true">
+            <img class="skyx-console-mark" src="/assets/racoon-icon.png" alt="">
+            <div class="skyx-console-brand">
+              <span class="b">// racoon⁵</span>
+              <span class="d">// github.com/evlskyy/racoon5</span>
+              <span class="d">Racoon⁵ © 2026 · iamsky - Made with 🖤️</span>
+            </div>
+          </div>
+          <div class="skyx-line skyx-prompt-line" aria-hidden="true">racoon@skyx:~$ skyx <?= e((string) ($job['command'] ?? '')) ?> <?= e((string) ($job['target'] ?? '')) ?></div>
           <div class="skyx-line skyx-muted" data-placeholder="1"><?= e($jobFinished && $logTail === '' ? t('skyx.log_empty') : t('skyx.stream_wait')) ?></div>
         </div>
       </div>
@@ -1824,6 +1982,41 @@ iamsky - Made with 🖤️
   }
   command.addEventListener('change', sync);
   sync();
+})();
+(function () {
+  var card = document.querySelector('.skyx-console-card');
+  if (!card) return;
+  var closeBtn = document.getElementById('skyx-dot-close');
+  var minBtn = document.getElementById('skyx-dot-min');
+  var maxBtn = document.getElementById('skyx-dot-max');
+  var restore = document.getElementById('skyx-console-restore');
+  if (!closeBtn || !minBtn || !maxBtn || !restore) return;
+  function syncPressed() {
+    minBtn.setAttribute('aria-pressed', card.classList.contains('is-min') ? 'true' : 'false');
+    maxBtn.setAttribute('aria-pressed', card.classList.contains('is-max') ? 'true' : 'false');
+  }
+  closeBtn.addEventListener('click', function () {
+    card.hidden = true;
+    restore.hidden = false;
+    restore.focus();
+  });
+  restore.addEventListener('click', function () {
+    card.hidden = false;
+    restore.hidden = true;
+    closeBtn.focus();
+  });
+  minBtn.addEventListener('click', function () {
+    if (card.hidden) return;
+    var min = card.classList.toggle('is-min');
+    if (min) card.classList.remove('is-max');
+    syncPressed();
+  });
+  maxBtn.addEventListener('click', function () {
+    if (card.hidden) return;
+    var max = card.classList.toggle('is-max');
+    if (max) card.classList.remove('is-min');
+    syncPressed();
+  });
 })();
 </script>
 

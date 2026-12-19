@@ -38,8 +38,8 @@
   flex: 0 0 auto;
 }
 
-/* ezXSS-style builder. Scoped to #payload-builder so the upstream
-   ezXSS.ui component CSS (same .pbuilder__* class names, loaded last
+/* original-style builder. Scoped to #payload-builder so the racoon
+   component CSS (same .pbuilder__* class names, loaded last
    in that theme) cannot override this layout with its own anatomy. */
 #payload-builder .builder-head {
   display: flex; align-items: flex-start; justify-content: space-between;
@@ -76,9 +76,9 @@
   scrollbar-width: thin; -webkit-overflow-scrolling: touch;
 }
 #payload-builder .pbuilder__types button {
-  flex: 1 0 auto; white-space: nowrap; font-size: 12px; padding: 9px 14px;
+  flex: 1 0 auto; white-space: nowrap; font-size: 11px; padding: 8px 8px;
   border: 0; border-right: 1px solid var(--line); border-radius: 0;
-  background: transparent; color: var(--muted); cursor: pointer; font: inherit;
+  background: transparent; color: var(--muted); cursor: pointer; font-family: inherit;
 }
 #payload-builder .pbuilder__types button:last-child { border-right: 0; }
 #payload-builder .pbuilder__types button:hover { color: var(--text); }
@@ -95,6 +95,13 @@
 #payload-builder .pbuilder__opts .checkitem:has(input:checked) { border-color: var(--accent); }
 #payload-builder .pbuilder__opts .checkitem:has(input:disabled) { opacity: .45; cursor: not-allowed; }
 #payload-builder .pbuilder__opts .checkitem input { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; accent-color: var(--accent); }
+#payload-builder .pbuilder__opts .checkitem[hidden] { display: none; }
+#payload-builder .pbuilder__types { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#payload-builder .pbuilder__types::-webkit-scrollbar { height: 6px; }
+#payload-builder .pbuilder__types::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+#payload-builder .pbuilder__types::-webkit-scrollbar-track { background: transparent; }
+#payload-builder .builder-csp .btn { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 600; }
+#payload-builder .builder-csp .btn:hover { border-color: var(--accent); filter: none; }
 
 #payload-builder .copyfield { display: flex; align-items: stretch; margin-top: 2px; }
 #payload-builder .copyfield input {

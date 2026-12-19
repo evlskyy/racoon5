@@ -147,7 +147,7 @@ html[data-theme="dracula"] .flows-shell {
 
 .theme-switch select {
   min-height: 34px;
-  background: #101319;
+  background: var(--bg);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -180,7 +180,7 @@ html[data-theme="dracula"] .login-brand .brand-primary {
 
 html[data-theme="dracula"] .topbar nav a.active,
 html[data-theme="dracula"] .topbar nav a:hover {
-  background: #101319;
+  background: var(--bg);
   color: var(--text);
 }
 
@@ -268,7 +268,7 @@ html[data-theme="dracula"] .profile-dropdown {
 
 html[data-theme="dracula"] .lang-dropdown a:hover,
 html[data-theme="dracula"] .profile-dropdown > a:hover {
-  background: #101319;
+  background: var(--bg);
 }
 
 html[data-theme="dracula"] .dropdown-logout:hover {
@@ -379,141 +379,108 @@ html[data-theme="dracula"] .note-meta {
 }
 
 /* ===== Racoon theme tokens (brand cyan palette from :root) ===== */
-html[data-theme="racoon"] {
-  --bg: #0f1115;
-  --card: #161a21;
-  --card-2: #1b1f27;
-  --line: #262b34;
-  --text: #e6e8ec;
-  --muted: #8b93a1;
-  --accent: #58c4dd;
-  --accent-2: #3f9fbf;
-  --on-accent: #08131a;
-  --err: #ff6b6b;
-  --ok: #83c167;
-}
 html[data-theme="racoon"] body {
   font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-}
-
-/* ===== Racoon flows-page tokens: the full UI must follow the dashboard theme ===== */
-html[data-theme="racoon"] .flows-shell {
-  --flows-bg: #0f1115;
-  --flows-panel: #161a21;
-  --flows-panel-2: #1b1f27;
-  --flows-line: #262b34;
-  --flows-line-2: #3a4150;
-  --flows-text: #e6e8ec;
-  --flows-muted: #8b93a1;
-  --flows-faint: #6b7280;
-  --flows-accent: #58c4dd;
-  --flows-accent-2: #a5f3fc;
-  --flows-green: #83c167;
-  --flows-green-soft: #10210f;
-  --flows-red: #ff6b6b;
-  --flows-red-soft: #2a1212;
-  --flows-amber: #e7af42;
-  --flows-amber-soft: #3a2a10;
 }
 
 html[data-theme="racoon"] .flows-pill.ok,
 html[data-theme="racoon"] .flows-badge.ok {
   color: var(--flows-green);
-  border-color: #275c2b;
-  background: #10210f;
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--bg));
+  background: color-mix(in srgb, var(--ok) 16%, var(--bg));
 }
 
 html[data-theme="racoon"] .flows-pill.err,
 html[data-theme="racoon"] .flows-badge.err {
   color: var(--flows-red);
-  border-color: #7f1d1d;
-  background: #2a1212;
+  border-color: color-mix(in srgb, var(--err) 45%, var(--bg));
+  background: color-mix(in srgb, var(--err) 16%, var(--bg));
 }
 
 html[data-theme="racoon"] .flows-btn:not(.ghost) {
-  background: #1b1f27;
-  color: #e6e8ec;
+  background: var(--card-2);
+  color: var(--text);
 }
 
 html[data-theme="racoon"] .flows-instance-form select,
 html[data-theme="racoon"] .flows-filters select,
 html[data-theme="racoon"] .flows-filters input[type="search"] {
-  background: #101319;
+  background: var(--bg);
   color: var(--flows-text);
 }
 
-/* ===== Dracula flows-page surfaces (proxy-flow.css has hard Cobrapy values) ===== */
+/* ===== Permukaan flows mengikuti palet racoon ===== */
 html[data-theme="racoon"] .flows-table td {
-  border-bottom-color: #262b34;
+  border-bottom-color: var(--line);
 }
 
 html[data-theme="racoon"] .flows-table tbody tr:hover {
-  background: #1b1f27;
+  background: var(--card-2);
 }
 
 html[data-theme="racoon"] .flows-table-compact td {
-  border-bottom-color: #262b34;
+  border-bottom-color: var(--line);
 }
 
 html[data-theme="racoon"] .flows-hvalue {
-  color: #e6e8ec;
+  color: var(--text);
 }
 
 html[data-theme="racoon"] .flows-target-text code,
 html[data-theme="racoon"] .flows-detail-head h1 code,
 html[data-theme="racoon"] .flows-meta-grid code,
 html[data-theme="racoon"] .flows-rule-card summary code {
-  color: #a5f3fc;
+  color: color-mix(in srgb, var(--accent) 45%, var(--text));
 }
 
 html[data-theme="racoon"] .flows-code,
 html[data-theme="racoon"] .flows-code-inline {
-  background: #0b0f14;
-  color: #e6e8ec;
+  background: color-mix(in srgb, var(--bg) 70%, #000);
+  color: var(--text);
 }
 
 html[data-theme="racoon"] .flows-code-inline {
-  color: #a5f3fc;
+  color: color-mix(in srgb, var(--accent) 45%, var(--text));
 }
 
 html[data-theme="racoon"] .flows-badge {
-  background: #10212a;
-  color: #a5f3fc;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  color: color-mix(in srgb, var(--accent) 45%, var(--text));
 }
 
 html[data-theme="racoon"] .flows-method.get {
-  background: #10210f;
-  color: #83c167;
+  background: color-mix(in srgb, var(--ok) 16%, var(--bg));
+  color: var(--ok);
 }
 
 html[data-theme="racoon"] .flows-method.post {
-  background: #101a2e;
-  color: #a5f3fc;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  color: color-mix(in srgb, var(--accent) 45%, var(--text));
 }
 
 html[data-theme="racoon"] .flows-method.put {
-  background: #241b3d;
+  background: color-mix(in srgb, #a78bfa 18%, var(--bg));
   color: #d8b4fe;
 }
 
 html[data-theme="racoon"] .flows-method.patch {
-  background: #3a2a10;
+  background: color-mix(in srgb, #e7af42 18%, var(--bg));
   color: #e7af42;
 }
 
 html[data-theme="racoon"] .flows-method.delete {
-  background: #2a1212;
-  color: #ff6b6b;
+  background: color-mix(in srgb, var(--err) 16%, var(--bg));
+  color: var(--err);
 }
 
 html[data-theme="racoon"] .flows-rule-kind.mock {
-  background: #10212a;
-  color: #a5f3fc;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  color: color-mix(in srgb, var(--accent) 45%, var(--text));
 }
 
 html[data-theme="racoon"] .flows-rule-kind.block {
-  background: #2a1212;
-  color: #ff6b6b;
+  background: color-mix(in srgb, var(--err) 16%, var(--bg));
+  color: var(--err);
 }
 
 /* ===== Ares: war-god — crimson and bronze ===== */
@@ -861,8 +828,8 @@ html[data-theme="ares"] .flows-rule-kind.block {
   color: var(--flows-red);
 }
 
-/* ===== ezXSS.ui: fallback palette before/after the ezXSS stylesheet ===== */
-html[data-theme="ezXSS.ui"] {
+/* ===== racoon: fallback palette before/after the original stylesheet ===== */
+html[data-theme="racoon"] {
   --bg: #23284b;
   --card: #2b3157;
   --card-2: #343a60;
@@ -877,8 +844,8 @@ html[data-theme="ezXSS.ui"] {
 }
 
 /* Flows (skyProxy) memakai palet --flows-* sendiri; petakan ke variabel
-   tema ini agar tidak terjebak palet dracula hitam di tema ezXSS.ui. */
-html[data-theme="ezXSS.ui"] .flows-shell {
+   tema ini agar tidak terjebak palet dracula hitam di tema racoon. */
+html[data-theme="racoon"] .flows-shell {
   --flows-bg: var(--bg);
   --flows-panel: var(--card);
   --flows-panel-2: var(--card-2);
@@ -897,7 +864,7 @@ html[data-theme="ezXSS.ui"] .flows-shell {
   --flows-amber-soft: color-mix(in srgb, #fde68a 18%, var(--bg));
 }
 
-html[data-theme="ezXSS.ui"] body {
+html[data-theme="racoon"] body {
   background:
     radial-gradient(1100px 620px at 78% -12%, rgba(61, 127, 214, .18), transparent 62%),
     radial-gradient(900px 520px at 8% 110%, rgba(138, 106, 211, .16), transparent 60%),

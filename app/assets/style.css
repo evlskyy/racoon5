@@ -49,7 +49,7 @@ a:hover { text-decoration: underline; }
   align-items: center;
   gap: 16px;
   padding: 12px 22px;
-  background: rgba(22, 26, 33, .85);
+  background: color-mix(in srgb, var(--card) 85%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
@@ -173,7 +173,7 @@ html[data-theme="racoon"] .theme-box.active {
 .theme-box[data-theme-value="dracula"] .theme-box__preview { --pv-bg: #020203; --pv-card: #101319; --pv-accent: #6366f1; --pv-text: #f8fafc; }
 .theme-box[data-theme-value="racoon"] .theme-box__preview { --pv-bg: #0f1115; --pv-card: #1b1f27; --pv-accent: #58c4dd; --pv-text: #e6e8ec; }
 .theme-box[data-theme-value="ares"] .theme-box__preview { --pv-bg: #0a0605; --pv-card: #1b100c; --pv-accent: #d14b3f; --pv-text: #f6e9db; }
-.theme-box[data-theme-value="ezXSS.ui"] .theme-box__preview { --pv-bg: #23284b; --pv-card: #2b3157; --pv-accent: #3d7fd6; --pv-text: #ffffff; }
+.theme-box[data-theme-value="racoon"] .theme-box__preview { --pv-bg: #23284b; --pv-card: #2b3157; --pv-accent: #3d7fd6; --pv-text: #ffffff; }
 .pv-card { position: absolute; left: 6px; top: 6px; right: 6px; height: 10px; border-radius: 3px; background: var(--pv-card, var(--card-2)); }
 .pv-accent { position: absolute; left: 6px; bottom: 6px; width: 26px; height: 8px; border-radius: 4px; background: var(--pv-accent, var(--accent)); }
 .pv-text { position: absolute; left: 38px; bottom: 8px; width: 34px; height: 4px; border-radius: 2px; background: var(--pv-text, var(--text)); opacity: .75; }
@@ -187,7 +187,7 @@ html[data-theme="racoon"] .theme-box.active {
   left: 18px;
   bottom: 18px;
   z-index: 80;
-  width: min(350px, calc(100vw - 36px));
+  width: min(420px, calc(100vw - 36px));
   padding: 16px 18px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -218,6 +218,30 @@ html[data-theme="racoon"] .theme-box.active {
   cursor: pointer;
 }
 .version-pop-close:hover { color: var(--text); }
+.version-pop-art {
+  margin: 0;
+  padding: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 8.5px;
+  line-height: 1.3;
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--text);
+}
+.version-pop-art .vp-comment { color: var(--accent); opacity: .85; }
+.version-pop-art .vp-gh {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.version-pop-art .vp-gh:hover { text-decoration-style: solid; }
+.version-pop-art .vp-racoon,
+.version-pop-art .vp-word { color: hsl(var(--h) 85% 72%); }
+.version-pop-art .vp-word { font-weight: 700; }
+.version-pop-art .vp-copy { color: var(--muted); }
+.version-pop-art .vp-script { color: var(--accent); }
+.version-pop-art .vp-made { color: hsl(340 90% 78%); }
 .version-row {
   display: flex;
   align-items: center;
@@ -389,7 +413,7 @@ table.reports th, table.reports td { padding-left: 12px; padding-right: 12px; }
 .bar-top span:last-child { color: var(--muted); }
 .track {
   height: 6px;
-  background: #101319;
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 999px;
   overflow: hidden;
@@ -466,7 +490,7 @@ input:focus, textarea:focus { outline: 1px solid var(--accent); border-color: va
 .check input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; accent-color: var(--accent); }
 
 .code {
-  background: #101319;
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px;
@@ -615,7 +639,7 @@ fieldset.filter-box {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(16, 19, 25, .55);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
 fieldset.filter-box legend {
   padding: 0 6px;
@@ -626,7 +650,7 @@ fieldset.filter-box legend {
 .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .filter-row input { flex: 1 1 220px; min-width: 0; }
 .filter-row select {
-  background: #101319;
+  background: var(--bg);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -660,10 +684,10 @@ fieldset.filter-box legend {
 }
 .chip-x:hover { color: var(--err); }
 
-/* ezXSS 5.0 shell anatomy: one-row header holding brand, primary pill
+/* original 5.0 shell structure: one-row header holding brand, primary pill
    nav and controls; pagehead below carries only the page title.
    Colours come from theme variables only. */
-.ez-topbar { display: block; }
+.rac-topbar { display: block; }
 .topbar__inner { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .topbar__right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin-left: auto; }
 .topbar .brand { flex: 0 0 auto; }
@@ -752,7 +776,7 @@ html[data-theme] .topbar .topnav .nav-group-btn.active {
 }
 html[data-theme="ares"] { --pill-mix: 78%; }
 html[data-theme="dracula"] { --pill-mix: 80%; }
-html[data-theme="ezXSS.ui"] { --pill-mix: 78%; }
+html[data-theme="racoon"] { --pill-mix: 78%; }
 /* Page load screen: small blinking racoon mark while a tab page loads.
    Hidden again on window load (or after a safety timeout); also shown
    again when following an internal link or submitting a plain form. */
