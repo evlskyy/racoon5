@@ -5,6 +5,8 @@ declare(strict_types=1);
 // Stored outside the docroot (DATA_DIR/audit.jsonl), JSON Lines, hash-chained.
 // It deliberately never logs request bodies, DOM, cookies, tokens, or passwords.
 
+require_once __DIR__ . '/request.php';
+
 function audit_path(): string
 {
     return DATA_DIR . '/audit.jsonl';
@@ -92,6 +94,17 @@ function audit_count(): int
     return count(audit_read_all());
 }
 
+// Netralkan sel yang diawali karakter formula spreadsheet (= + - @ tab CR)
+// supaya nilai dari User-Agent/detail tidak dieksekusi saat CSV dibuka.
+function audit_csv_cell(mixed $value): string
+{
+    $value = (string) $value;
+    if ($value !== '' && strpbrk($value[0], "=+-@\t\r") !== false) {
+        return "'" . $value;
+    }
+    return $value;
+}
+
 function audit_export_csv(): string
 {
     $entries = audit_read_all();
@@ -105,7 +118,7 @@ function audit_export_csv(): string
             if ($column === 'detail') {
                 $value = json_encode($entry['detail'] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             }
-            $row[] = $value;
+            $row[] = audit_csv_cell($value);
         }
         fputcsv($tmp, $row);
     }
@@ -154,7 +167,7 @@ function audit_log(string $action, array $detail = [], ?array $actor = null): bo
         'action' => $action,
         'actor_id' => (string) ($actor['id'] ?? ''),
         'actor_username' => (string) ($actor['username'] ?? ''),
-        'ip' => mb_substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64),
+        'ip' => mb_substr(client_ip(), 0, 64),
         'ua' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300),
         'detail' => audit_redact($detail),
         'prev' => $lastHash,

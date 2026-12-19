@@ -4,12 +4,62 @@ declare(strict_types=1);
 require_once __DIR__ . '/filters.php';
 require_once __DIR__ . '/payload-config.php';
 require_once __DIR__ . '/report_access.php';
+require_once __DIR__ . '/settings.php';
+require_once __DIR__ . '/request.php';
+
+// Batasi laju probe per sumber supaya endpoint publik tidak bisa
+// menumbuhkan reports.json tanpa batas. true = kena batas.
+// Satu file per bucket supaya window yang berbeda tidak saling memangkas.
+function probe_rate_limited(string $bucket, string $key, int $max, int $window): bool
+{
+    $file = DATA_DIR . '/.' . preg_replace('/[^a-z0-9_-]/i', '', $bucket) . '_rate.json';
+    $fp = @fopen($file, 'c+');
+    if (!$fp) {
+        return false;
+    }
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        return false;
+    }
+    $now = time();
+    $data = json_decode((string) stream_get_contents($fp), true);
+    $data = is_array($data) ? $data : [];
+    foreach ($data as $k => $times) {
+        $times = array_values(array_filter(
+            is_array($times) ? $times : [],
+            static fn ($t): bool => is_int($t) && $t > $now - $window
+        ));
+        if ($times === []) {
+            unset($data[$k]);
+        } else {
+            $data[$k] = $times;
+        }
+    }
+    if (count($data) > 2000) {
+        $data = array_slice($data, -2000, null, true);
+    }
+    $limited = count($data[$key] ?? []) >= $max;
+    if (!$limited) {
+        $data[$key][] = $now;
+    }
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, (string) json_encode($data));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $limited;
+}
 
 // Simpan satu laporan ringan untuk probe GET/HEAD (image/svg/details/no-JS).
 // Ini dipakai p.php saat diberi kind=image|svg|details|html|probe, dan bisa
 // juga dipakai langsung oleh callback yang hanya melakukan request GET.
 function probe_log(array $payload, array $params, array $server): ?array
 {
+    if (racoon_killswitch_enabled()) {
+        return null;
+    }
+
     $pid = (string) ($payload['slug'] ?? '');
     if ($pid === '') {
         return null;
@@ -35,6 +85,18 @@ function probe_log(array $payload, array $params, array $server): ?array
     $test = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($params['test'] ?? ''), 0, 80)) ?: '';
     $title = substr((string) ($params['title'] ?? ''), 0, 300);
     $csp = substr((string) ($params['csp'] ?? ''), 0, 2000);
+
+    // Probe identik dalam window singkat cukup dicatat sekali, dan tiap
+    // sumber dibatasi supaya reports.json tidak bisa ditumbuhkan tanpa batas.
+    $clientIp = client_ip($server);
+    $fingerprint = hash('sha256', (string) json_encode([
+        $pid, $clientIp, $kind, $probe, $test, $url, $title, $csp,
+        (string) ($params['d'] ?? ''), (string) ($params['bid'] ?? ''),
+    ]));
+    if (probe_rate_limited('probe_dedupe', $fingerprint, 1, 60)
+        || probe_rate_limited('probe', $pid . '|' . $clientIp, 60, 300)) {
+        return null;
+    }
 
     $headers = [
         'referer' => !empty($collectCfg['referer']) && $referer !== '' ? mb_substr($referer, 0, 2000) : '',
@@ -67,7 +129,7 @@ function probe_log(array $payload, array $params, array $server): ?array
         'origin'      => !empty($collectCfg['url']) ? $origin : '',
         'referer'     => !empty($collectCfg['referer']) ? mb_substr($referer, 0, 2000) : '',
         'ua'          => !empty($collectCfg['ua']) ? mb_substr((string) ($server['HTTP_USER_AGENT'] ?? ''), 0, 1000) : '',
-        'ip'          => !empty($collectCfg['ip']) ? (string) ($server['HTTP_CF_CONNECTING_IP'] ?? ($server['REMOTE_ADDR'] ?? '')) : '',
+        'ip'          => !empty($collectCfg['ip']) ? client_ip($server) : '',
         'at'          => date('c'),
         'created_at'  => time(),
         'title'       => $title,

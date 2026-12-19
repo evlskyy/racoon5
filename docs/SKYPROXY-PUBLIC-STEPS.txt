@@ -11,7 +11,7 @@ STATUS SAAT INI (2026-12-09 06:30 WIB)
 - DNS public.domainkamu.com sudah dibuat (CNAME ke tunnel clone).
 - Tes: dashboard 200 dengan Basic auth / 401 tanpa; public p.php 200 JS,
   beacon 204. Data test dikembalikan.
-- Catatan: sisa DNS 6d46a718-...domainkamu.com -> tunnel ezxss (salah urutan
+- Catatan: sisa DNS 6d46a718-...domainkamu.com -> tunnel racoon (salah urutan
   argumen); hapus di Cloudflare DNS. Tidak mempengaruhi public.domainkamu.com.
 
 FILE YANG SIAP
@@ -41,12 +41,12 @@ racoon.domainkamu.com bisa 502 sebentar.
 
 1) Restart dashboard proxy + start public proxy
    cd /opt/racoon
-   pgrep -af 'skyProxy.py serve-local --config skyProxy-lab.local.json'
+   pgrep -af 'proxy/skyProxy.py serve-local --config proxy/skyProxy-lab.local.json'
    # hentikan PID lama (misal 1987134), lalu:
      # SKYPROXY_LAB_USER/SKYPROXY_LAB_PASSWORD diambil dari secret manager, bukan ditulis di repo.
      prUser="$SKYPROXY_LAB_USER" prPassword="$SKYPROXY_LAB_PASSWORD" \
-       nohup python3 skyProxy.py serve-local --config skyProxy-lab.local.json > /tmp/skytest/dashboard.log 2>&1 &
-     nohup python3 skyProxy.py serve-local --config skyProxy-racoon-public.json > /tmp/skytest/public.log 2>&1 &
+       nohup python3 proxy/skyProxy.py serve-local --config proxy/skyProxy-lab.local.json > /tmp/skytest/dashboard.log 2>&1 &
+     nohup python3 proxy/skyProxy.py serve-local --config proxy/skyProxy_racoon.json > /tmp/skytest/public.log 2>&1 &
 
    Cek lokal:
    # dashboard harus 200 dengan Basic auth, 401 tanpa auth
@@ -82,7 +82,7 @@ racoon.domainkamu.com bisa 502 sebentar.
    - racoon.domainkamu.com: sudah ada dan sudah ke tunnel; tidak perlu ubah DNS.
      Ingress tunnel sekarang ke 18080.
    - public.domainkamu.com: tambah CNAME ke
-     6d46a718-3a25-448c-81ca-8a3e92bdbf31.cfargotunnel.com
+     <tunnel-id>.cfargotunnel.com
      dengan status proxied (orange cloud).
      Atau pakai Cloudflare Zero Trust > Networks > Tunnels >
      racoon clone (6d46a718...) > Public Hostname:

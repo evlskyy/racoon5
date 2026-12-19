@@ -5,7 +5,9 @@ require_once __DIR__ . '/lib/store.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/api_keys.php';
 require_once __DIR__ . '/lib/api_scope.php';
+require_once __DIR__ . '/lib/api_console.php';
 boot();
+panel_guard();
 
 $header = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
 if (!preg_match('/^Bearer\s+([A-Za-z0-9._~-]+)$/i', $header, $m)) {
@@ -81,6 +83,68 @@ if ($surface === 'reports') {
         $out[] = $item;
     }
     json_response(['data' => $out]);
+}
+
+if ($surface === 'sessions') {
+    $clientId = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($_GET['client_id'] ?? ''), 0, 32));
+    if ($clientId === '') {
+        json_response(['error' => 'client_id_required'], 400);
+    }
+    $origin = isset($_GET['origin']) ? trim((string) $_GET['origin']) : null;
+    $payloadSlug = isset($_GET['payload']) ? trim((string) $_GET['payload']) : null;
+    $matches = api_sessions_for_client($user, $clientId, reports_store()->all(), $origin, $payloadSlug);
+    if ($matches === []) {
+        json_response(['data' => []]);
+    }
+    json_response(['data' => api_session_rows($matches, $clientId, session_queue_read($clientId))]);
+}
+
+if ($surface === 'console') {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        json_response(['error' => 'method_not_allowed'], 405);
+    }
+    $clientId = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($_GET['client_id'] ?? ''), 0, 32));
+    if ($clientId === '') {
+        json_response(['error' => 'client_id_required'], 400);
+    }
+    $action = (string) ($_GET['action'] ?? '');
+    $matches = api_sessions_for_client($user, $clientId, reports_store()->all());
+    if ($matches === []) {
+        json_response(['error' => 'session_not_found'], 404);
+    }
+    $targetPid = (string) ($matches[0]['pid'] ?? '');
+
+    if ($action === 'proxy') {
+        $body = json_decode((string) file_get_contents('php://input'), true);
+        if (!is_array($body)) {
+            json_response(['error' => 'invalid_json'], 400);
+        }
+        $ipport = api_console_ipport((string) ($body['ipport'] ?? ''));
+        if ($ipport === null) {
+            json_response(['error' => 'invalid_ipport'], 422);
+        }
+        $passorigin = !empty($body['passorigin']);
+        $autoreconnect = !empty($body['autoreconnect']);
+        foreach (api_console_proxy_commands($ipport, $passorigin, $autoreconnect) as $command) {
+            session_queue_push($clientId, $targetPid, $command);
+        }
+        json_response(['data' => [
+            'queued' => true,
+            'ipport' => $ipport,
+            'passorigin' => $passorigin,
+            'autoreconnect' => $autoreconnect,
+            'message' => sprintf('Proxy connect queued for %s on %s', $clientId, $ipport),
+        ]]);
+    }
+
+    if ($action === 'kill') {
+        foreach (api_console_kill_commands() as $command) {
+            session_queue_push($clientId, $targetPid, $command);
+        }
+        json_response(['data' => ['queued' => true, 'message' => 'Kill (rac_stop) queued']]);
+    }
+
+    json_response(['error' => 'unknown_action'], 400);
 }
 
 json_response(['error' => 'unknown_surface'], 404);

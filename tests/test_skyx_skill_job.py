@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 import skyx_worker  # noqa: E402
 
-PHP_LIB = ROOT / "lib" / "skyx_jobs.php"
+PHP_LIB = ROOT / "app" / "lib" / "skyx_jobs.php"
 
 
 class SkillSchemaTest(unittest.TestCase):

@@ -4,18 +4,29 @@ require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/audit.php';
 require_once __DIR__ . '/lib/layout.php';
 boot();
+panel_guard();
 
 $loginPath = defined('RAC_LOGIN_PATH') ? trim((string) RAC_LOGIN_PATH, '/') : 'login.php';
 $loginAction = '/' . ltrim($loginPath, '/');
-$requestPath = trim((string) (parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/');
-if ($loginPath !== 'login.php' && $requestPath === 'login.php') {
-    http_response_code(404);
-    exit;
+$requestPath = trim((string) preg_replace('/[?#].*$/', '', (string) ($_SERVER['REQUEST_URI'] ?? '')), '/');
+// Apache menormalkan dot-segment, slash ganda dan path-info sebelum memetakan
+// file, jadi path mentah dinormalkan sama dulu sebelum dibandingkan.
+$requestPath = rawurldecode($requestPath);
+$pathSegments = [];
+foreach (explode('/', $requestPath) as $segment) {
+    if ($segment === '' || $segment === '.') {
+        continue;
+    }
+    if ($segment === '..') {
+        array_pop($pathSegments);
+        continue;
+    }
+    $pathSegments[] = $segment;
 }
-
-if (isset($_GET['cancel'])) {
-    unset($_SESSION['pending_2fa']);
-    header('Location: /' . $loginPath);
+$requestPath = implode('/', $pathSegments);
+if ($loginPath !== 'login.php'
+    && ($requestPath === 'login.php' || str_starts_with($requestPath, 'login.php/'))) {
+    http_response_code(404);
     exit;
 }
 
@@ -31,11 +42,17 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
+    if (isset($_POST['cancel'])) {
+        unset($_SESSION['pending_2fa']);
+        header('Location: /' . $loginPath);
+        exit;
+    }
+
     if ($step === '2fa') {
         $pendingBefore = $_SESSION['pending_2fa'] ?? null;
         $u = complete_2fa((string)($_POST['code'] ?? ''));
         if ($u) {
-            $okIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+            $okIp = client_ip();
             login_throttle_scope_clear('user', login_throttle_key($okIp, (string) $u['username']));
             login_throttle_scope_clear('ip', login_throttle_ip_key($okIp));
             audit_log('auth.login_success_2fa', ['username' => (string) $u['username']], $u);
@@ -55,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Hitung kegagalan 2FA ke throttle persisten yang sama dengan login,
         // supaya tebakan kode tidak bisa diulang tanpa batas.
-        $alertIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $alertIp = client_ip();
         if ($alertUser !== '') {
             login_throttle_scope_fail('user', login_throttle_key($alertIp, $alertUser));
         }
@@ -76,13 +93,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $username = trim((string)($_POST['username'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
-        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        $ip = client_ip();
         $throttleKey = login_throttle_key($ip, $username);
         $ipKey = login_throttle_ip_key($ip);
-        $globalKey = login_throttle_global_key();
-        $throttled = login_throttle_scope_blocked('ip', $ipKey, 30, 900)
-            || login_throttle_scope_blocked('global', $globalKey, 200, 900)
-            || login_throttle_scope_blocked('user', $throttleKey, 10, 900);
+        // Cek dan catat dalam satu lock: request paralel tidak boleh berbagi
+        // satu increment, kalau tidak batas per-user/per-IP bisa dilewati.
+        $throttled = !login_throttle_attempt([
+            'ip' => ['key' => $ipKey, 'max' => 30, 'window' => 900],
+            'user' => ['key' => $throttleKey, 'max' => 10, 'window' => 900],
+        ]);
         $u = $throttled ? null : authenticate_user($username, $password);
 
         if ($u && !empty($u['totp_enabled'])) {
@@ -103,6 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($u) {
             login_throttle_scope_clear('user', $throttleKey);
+            login_throttle_scope_clear('ip', $ipKey);
             start_session($u);
             audit_log('auth.login_success', ['username' => (string) $u['username']], $u);
             security_alert('login_success', ['username' => (string) $u['username']]);
@@ -115,11 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        if (!$throttled) {
-            login_throttle_scope_fail('user', $throttleKey);
-            login_throttle_scope_fail('ip', $ipKey);
-            login_throttle_scope_fail('global', $globalKey);
-        }
+        // Percobaan sudah dicatat atomik oleh login_throttle_attempt().
         audit_log('auth.login_failed', ['username' => $username, 'throttled' => $throttled ? 1 : 0]);
         security_alert($throttled ? 'login_throttled' : 'login_failed', [
             'username' => $username,
@@ -162,8 +178,9 @@ layout_header(t('login.title'), [], true, 'assets/racoon-icon.png');
         <p class="message" id="login-message" role="status" aria-live="polite" aria-atomic="true"><?= e($error) ?></p>
 
         <button class="btn login-submit" type="submit" id="login-submit-2fa"><?= e(t('login.verify_2fa')) ?></button>
+        <button type="submit" name="cancel" value="1" formnovalidate
+                style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline"><?= e(t('login.cancel')) ?></button>
       </form>
-      <p class="login-foot muted"><a href="<?= e($loginAction) ?>?cancel=1"><?= e(t('login.cancel')) ?></a></p>
     <?php else: ?>
       <?php if ($error !== '' && !$isAjax): ?>
         <div class="alert err" role="alert"><?= e($error) ?></div>

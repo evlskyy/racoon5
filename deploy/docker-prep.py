@@ -89,6 +89,24 @@ def main() -> None:
             route["host_exact"] = rewrite_host(route["host_exact"])
         routes.append(route)
 
+    # Host panel tambahan (mis. konsol WAF di domain terpisah): route penuh ke
+    # origin. Daftar dipisah koma lewat PANEL_DOMAINS; tanpa nilai tidak ada
+    # route tambahan, jadi instalasi publik tetap bersih.
+    extra_hosts = [h.strip().lower() for h in (os.environ.get("PANEL_DOMAINS") or "").split(",") if h.strip()]
+    known_hosts = {str(r.get("host_exact") or "").lower() for r in routes}
+    for host in extra_hosts:
+        if host in known_hosts:
+            continue
+        slug = re.sub(r"[^a-z0-9]+", "-", host).strip("-")
+        routes.append({
+            "id": f"panel-{slug}",
+            "host_exact": host,
+            "path_prefix": "/",
+            "target": f"http://{ORIGIN_TARGET}",
+            "cache": False,
+        })
+        known_hosts.add(host)
+
     if runtime is not None:
         try:
             sites = json.loads(SITES_JSON.read_text(encoding="utf-8"))

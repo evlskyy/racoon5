@@ -7,9 +7,11 @@ define('APP_NAME', 'racoon⁵');
 // APP_URL=https://racoon.example.com; bila kosong, halaman memakai host
 // dari request yang sedang berjalan. Di Docker nilainya dari docker-compose/.env.
 define('APP_URL', rtrim(trim((string) getenv('APP_URL')), '/'));
-// Gerbang login tersamarkan. Ganti juga rule RewriteRule di httpd.conf agar sinkron.
-define('RAC_LOGIN_PATH', 'racoon');
-define('DATA_DIR', dirname(__DIR__) . '/racoon-data');
+// Gerbang login tersamarkan. Pindahkan lewat env PANEL_PATH bila perlu;
+// rule RewriteRule di httpd.conf/racoon-rewrites.conf harus ikut disesuaikan.
+define('PANEL_PATH', trim((string) (getenv('PANEL_PATH') ?: 'manage'), '/'));
+define('RAC_LOGIN_PATH', PANEL_PATH);
+define('DATA_DIR', dirname(dirname(__DIR__)) . '/racoon-data');
 const MAX_DOM    = 400000;   // byte maks DOM yang disimpan
 const MAX_BODY   = 600000;   // byte maks request beacon
 

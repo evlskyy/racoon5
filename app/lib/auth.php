@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/totp.php';
 require_once __DIR__ . '/telegram.php';
+require_once __DIR__ . '/request.php';
 
 function boot(): void
 {
@@ -38,7 +39,7 @@ function boot(): void
 }
 
 function users_store(): Store { return new Store('users'); }
-function payloads_store(): Store { return new Store('payloads'); }
+function payloads_store(): Store { return new Store('payloads', true); }
 function reports_store(): Store { return new Store('reports', true); }
 function notes_store(): Store { return new Store('notes'); }
 
@@ -85,10 +86,20 @@ function current_user(): ?array
 function authenticate_user(string $username, string $password): ?array
 {
     $username = trim($username);
+    $matched = false;
     foreach (users_store()->all() as $u) {
-        if (hash_equals((string) $u['username'], $username) && password_verify($password, (string) $u['pass'])) {
+        if (!hash_equals((string) $u['username'], $username)) {
+            continue;
+        }
+        $matched = true;
+        if (password_verify($password, (string) $u['pass'])) {
             return $u;
         }
+    }
+    if (!$matched) {
+        // Username tidak terdaftar: tetap jalankan satu bcrypt dengan hash
+        // dummy supaya waktu balasan tidak membocorkan username yang ada.
+        password_verify($password, '$2y$12$Ybg9QK4ViwE9kMD/CcikguOVMnAnJjhOO7erPVkX.7NpTW2krXh.e');
     }
     return null;
 }
@@ -98,38 +109,54 @@ function login_throttle_key(string $ip, string $username): string
     return hash('sha256', $ip . '|' . strtolower(trim($username)));
 }
 
-function login_throttle_read(?string $dataDir = null): array
+// null berarti store throttle tidak bisa dibaca/dikunci; pemanggil harus
+// memperlakukannya sebagai blocked, bukan sebagai "belum ada kegagalan".
+function login_throttle_read(?string $dataDir = null): ?array
 {
     $file = rtrim($dataDir ?? DATA_DIR, '/') . '/.login_throttle.json';
     $fp = @fopen($file, 'c+');
     if (!$fp) {
-        return ['failures' => []];
+        error_log('login_throttle: tidak bisa membuka ' . $file);
+        return null;
     }
-    flock($fp, LOCK_EX);
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        error_log('login_throttle: tidak bisa mengunci ' . $file);
+        return null;
+    }
     $raw = stream_get_contents($fp);
     $data = json_decode((string) $raw, true);
-    if (!is_array($data) || !isset($data['failures']) || !is_array($data['failures'])) {
-        $data = ['failures' => []];
+    if (!is_array($data)) {
+        $data = [];
+    }
+    if (!isset($data['failures']) || !is_array($data['failures'])) {
+        $data['failures'] = [];
     }
     flock($fp, LOCK_UN);
     fclose($fp);
     return $data;
 }
 
-function login_throttle_write(array $data, ?string $dataDir = null): void
+function login_throttle_write(array $data, ?string $dataDir = null): bool
 {
     $file = rtrim($dataDir ?? DATA_DIR, '/') . '/.login_throttle.json';
     $fp = @fopen($file, 'c+');
     if (!$fp) {
-        return;
+        error_log('login_throttle: gagal menulis ' . $file);
+        return false;
     }
-    flock($fp, LOCK_EX);
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        error_log('login_throttle: gagal mengunci ' . $file);
+        return false;
+    }
     ftruncate($fp, 0);
     rewind($fp);
-    fwrite($fp, json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    fwrite($fp, (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     fflush($fp);
     flock($fp, LOCK_UN);
     fclose($fp);
+    return true;
 }
 
 function login_throttle_prune(array $data, int $window): array
@@ -151,7 +178,11 @@ function login_throttle_prune(array $data, int $window): array
 
 function login_throttle_blocked(string $key, int $max = 10, int $window = 900): bool
 {
-    $data = login_throttle_prune(login_throttle_read(), $window);
+    $data = login_throttle_read();
+    if ($data === null) {
+        return true;
+    }
+    $data = login_throttle_prune($data, $window);
     $count = count($data['failures'][$key] ?? []);
     if ($count >= $max) {
         login_throttle_write($data);
@@ -161,7 +192,11 @@ function login_throttle_blocked(string $key, int $max = 10, int $window = 900): 
 
 function login_throttle_fail(string $key, int $window = 900): void
 {
-    $data = login_throttle_prune(login_throttle_read(), $window);
+    $data = login_throttle_read();
+    if ($data === null) {
+        return;
+    }
+    $data = login_throttle_prune($data, $window);
     $data['failures'][$key][] = time();
     login_throttle_write($data);
 }
@@ -169,6 +204,9 @@ function login_throttle_fail(string $key, int $window = 900): void
 function login_throttle_clear(string $key): void
 {
     $data = login_throttle_read();
+    if ($data === null) {
+        return;
+    }
     unset($data['failures'][$key]);
     login_throttle_write($data);
 }
@@ -201,7 +239,11 @@ function login_throttle_scope_blocked(
     int $window = 900,
     ?string $dataDir = null
 ): bool {
-    $data = login_throttle_scope_prune(login_throttle_read($dataDir), $scope, $window);
+    $data = login_throttle_read($dataDir);
+    if ($data === null) {
+        return true;
+    }
+    $data = login_throttle_scope_prune($data, $scope, $window);
     $count = count($data[$scope][$key] ?? []);
     if ($count >= $max) {
         login_throttle_write($data, $dataDir);
@@ -215,7 +257,11 @@ function login_throttle_scope_fail(
     int $window = 900,
     ?string $dataDir = null
 ): void {
-    $data = login_throttle_scope_prune(login_throttle_read($dataDir), $scope, $window);
+    $data = login_throttle_read($dataDir);
+    if ($data === null) {
+        return;
+    }
+    $data = login_throttle_scope_prune($data, $scope, $window);
     $data[$scope][$key][] = time();
     login_throttle_write($data, $dataDir);
 }
@@ -223,8 +269,58 @@ function login_throttle_scope_fail(
 function login_throttle_scope_clear(string $scope, string $key, ?string $dataDir = null): void
 {
     $data = login_throttle_read($dataDir);
+    if ($data === null) {
+        return;
+    }
     unset($data[$scope][$key]);
     login_throttle_write($data, $dataDir);
+}
+
+/**
+ * Cek semua scope sekaligus dan catat satu percobaan di bawah satu LOCK_EX.
+ * Dipakai sebelum autentikasi supaya request paralel tidak membaca counter
+ * yang sama dan berbagi satu increment; scope yang berhasil login dibersihkan
+ * pemanggil.
+ *
+ * @param array<string,array{key:string,max:int,window:int}> $scopes
+ * @return bool true bila percobaan boleh lanjut, false bila kena batas
+ */
+function login_throttle_attempt(array $scopes, ?string $dataDir = null): bool
+{
+    $file = rtrim($dataDir ?? DATA_DIR, '/') . '/.login_throttle.json';
+    $fp = @fopen($file, 'c+');
+    if (!$fp || !flock($fp, LOCK_EX)) {
+        if ($fp) {
+            fclose($fp);
+        }
+        error_log('login_throttle: tidak bisa membuka ' . $file);
+        return false;
+    }
+
+    $data = json_decode((string) stream_get_contents($fp), true);
+    $data = is_array($data) ? $data : [];
+    $now = time();
+    $blocked = false;
+    foreach ($scopes as $scope => $limit) {
+        $data = login_throttle_scope_prune($data, $scope, $limit['window']);
+        if (count($data[$scope][$limit['key']] ?? []) >= $limit['max']) {
+            $blocked = true;
+        }
+    }
+    if (!$blocked) {
+        foreach ($scopes as $scope => $limit) {
+            $data[$scope][$limit['key']][] = $now;
+        }
+    }
+
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+
+    return !$blocked;
 }
 
 function login_throttle_ip_key(string $ip): string
@@ -364,6 +460,7 @@ function logout_user(): void
 
 function require_login(): array
 {
+    panel_guard();
     $u = current_user();
     if (!$u) {
         header('Location: ' . (defined('RAC_LOGIN_PATH') ? '/' . trim((string) RAC_LOGIN_PATH, '/') : '/login.php'));

@@ -3,8 +3,8 @@ set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA="$(cd "$ROOT/.." && pwd)/racoon-data"
-LAB_CFG="$ROOT/skyProxy-lab.local.json"
-PUB_CFG="$ROOT/skyProxy_racoon.json"
+LAB_CFG="$ROOT/proxy/skyProxy-lab.local.json"
+PUB_CFG="$ROOT/proxy/skyProxy_racoon.json"
 
 ok=0
 bad=0
@@ -26,12 +26,18 @@ check() {
 }
 
 proxy_ping() {
-    local cfg="$1" port="$2" user pass
+    local cfg="$1" port="$2" user pass cred
     [ -f "$cfg" ] || return 1
     user="$(jq -r '.auth.username // ""' "$cfg" 2>/dev/null || true)"
     pass="$(jq -r '.auth.password // ""' "$cfg" 2>/dev/null || true)"
     if [ -n "$user" ] && [ -n "$pass" ]; then
-        curl -fsS -u "$user:$pass" "http://127.0.0.1:$port/__sky/ping" >/dev/null
+        # Kredensial lewat stdin (curl -K -), bukan argv: password tidak
+        # terlihat di ps atau /proc/<pid>/cmdline milik pengguna lokal lain.
+        cred="$user:$pass"
+        cred="${cred//\\/\\\\}"
+        cred="${cred//\"/\\\"}"
+        printf 'user = "%s"\n' "$cred" \
+            | curl -fsS -K - "http://127.0.0.1:$port/__sky/ping" >/dev/null
     else
         curl -fsS "http://127.0.0.1:$port/__sky/ping" >/dev/null
     fi
@@ -51,8 +57,8 @@ raise SystemExit(0 if result == "ok" else 1)
 PY
 }
 
-LOGIN_PATH="$(grep -o "RAC_LOGIN_PATH', '[^']*'" "$ROOT/config.php" 2>/dev/null | sed "s/.*'\([^']*\)'.*/\1/")"
-check "Apache/PHP (8099)" curl -fsS "http://127.0.0.1:8099/${LOGIN_PATH:-login.php}"
+LOGIN_PATH="$(grep -E '^[[:space:]]*PANEL_PATH=' "$ROOT/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'" | tr -d '[:space:]')"
+check "Apache/PHP (8099)" curl -fsS "http://127.0.0.1:8099/${LOGIN_PATH:-manage}"
 for u in racoon-app racoon-dashboard racoon_skyProxy; do
     check "unit $u" systemctl --user is-active "$u"
 done

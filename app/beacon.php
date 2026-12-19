@@ -10,6 +10,50 @@ require_once __DIR__ . '/lib/alerts.php';
 require_once __DIR__ . '/lib/settings.php';
 require_once __DIR__ . '/lib/session-queue.php';
 
+// Batasi laju tulis dari satu sumber supaya endpoint publik tidak bisa
+// menumbuhkan store atau memicu alert tanpa batas. true = kena batas.
+// Satu file per bucket supaya window yang berbeda tidak saling memangkas.
+function beacon_rate_limited(string $bucket, string $key, int $max, int $window): bool
+{
+    $file = DATA_DIR . '/.' . preg_replace('/[^a-z0-9_-]/i', '', $bucket) . '_rate.json';
+    $fp = @fopen($file, 'c+');
+    if (!$fp) {
+        return false;
+    }
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        return false;
+    }
+    $now = time();
+    $data = json_decode((string) stream_get_contents($fp), true);
+    $data = is_array($data) ? $data : [];
+    foreach ($data as $k => $times) {
+        $times = array_values(array_filter(
+            is_array($times) ? $times : [],
+            static fn ($t): bool => is_int($t) && $t > $now - $window
+        ));
+        if ($times === []) {
+            unset($data[$k]);
+        } else {
+            $data[$k] = $times;
+        }
+    }
+    if (count($data) > 2000) {
+        $data = array_slice($data, -2000, null, true);
+    }
+    $limited = count($data[$key] ?? []) >= $max;
+    if (!$limited) {
+        $data[$key][] = $now;
+    }
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, (string) json_encode($data));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $limited;
+}
+
 if (($_GET['kind'] ?? '') === 'session-poll') {
     header('Content-Type: application/json');
     if (racoon_killswitch_enabled()) {
@@ -41,7 +85,7 @@ if (($_GET['kind'] ?? '') === 'session-poll') {
         exit;
     }
 
-    $pollSlot = session_poll_acquire((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $pollSlot = session_poll_acquire($pollBid);
     if ($pollSlot === null) {
         echo '{"commands":[]}';
         exit;
@@ -107,7 +151,14 @@ if (racoon_killswitch_enabled()) {
     exit;
 }
 
-$raw = file_get_contents('php://input');
+// Cek Content-Length dulu lalu baca paling banyak MAX_BODY+1 byte: body besar
+// tidak boleh dialokasikan penuh sebelum ditolak (post_max_size 64M).
+$contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+if ($contentLength > MAX_BODY) {
+    http_response_code(413);
+    exit;
+}
+$raw = file_get_contents('php://input', false, null, 0, MAX_BODY + 1);
 if ($raw === false || strlen($raw) > MAX_BODY) {
     http_response_code(413);
     exit;
@@ -120,10 +171,6 @@ if (!is_array($d)) {
 }
 
 $pid = preg_replace('/[^a-z0-9_-]/i', '', substr((string)($d['pid'] ?? ''), 0, 32));
-// Collector lama dengan pid slug lama tetap diterima sebagai alias.
-if ($pid === 'spas1') {
-    $pid = 'racoon';
-}
 $payload = null;
 foreach (payloads_store()->all() as $p) {
     if (($p['slug'] ?? '') === $pid) {
@@ -157,7 +204,7 @@ if ((string) ($d['kind'] ?? '') === 'session-result') {
 }
 
 if ((string) ($d['kind'] ?? '') === 'attach') {
-    $attachToken = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ($d['ez_at'] ?? '')), 0, 64));
+    $attachToken = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ($d['rac_at'] ?? '')), 0, 64));
     $attachField = (string) ($d['field'] ?? '');
     $attachValue = (string) ($d['value'] ?? '');
     if ($attachToken === '' || !in_array($attachField, ['dom', 'screenshot'], true)) {
@@ -179,9 +226,18 @@ if ((string) ($d['kind'] ?? '') === 'attach') {
 }
 
 $str = fn($v, int $max): string => mb_substr((string)$v, 0, $max);
+
+// Batasi jumlah report yang disimpan per payload+sumber; ini juga yang
+// membatasi berapa banyak alert yang bisa dipicu dari satu sumber.
+$clientIp = client_ip();
+if (beacon_rate_limited('beacon', 'report|' . $pid . '|' . $clientIp, 60, 300)) {
+    http_response_code(429);
+    exit;
+}
+
 $test = preg_replace('/[^a-z0-9_-]/i', '', substr((string)($d['test'] ?? $_GET['test'] ?? $_POST['test'] ?? ''), 0, 80)) ?: '';
-$bid = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_bid'] ?? ($d['ez_bid'] ?? ($d['bid'] ?? ''))), 0, 32));
-$attachTokenMain = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ($d['ez_at'] ?? '')), 0, 64));
+$bid = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_bid'] ?? ($d['rac_bid'] ?? ($d['bid'] ?? ''))), 0, 32));
+$attachTokenMain = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ($d['rac_at'] ?? '')), 0, 64));
 $kind = substr((string)($d['kind'] ?? $_GET['kind'] ?? ''), 0, 40);
 $probe = substr((string)($d['probe'] ?? $_GET['probe'] ?? ''), 0, 80);
 $screenshotRaw = $d['screenshot'] ?? null;
@@ -226,7 +282,7 @@ $headersRaw = $d['headers'] ?? '';
     'origin'      => !empty($serverCollect['url']) ? $str($d['origin'] ?? parse_url((string)($d['url'] ?? ''), PHP_URL_HOST) ?: '', 2000) : '',
     'referer'     => !empty($serverCollect['referer']) ? $str($d['referer'] ?? '', 2000) : '',
     'ua'          => !empty($serverCollect['ua']) ? $str($d['ua'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? ''), 1000) : '',
-    'ip'          => !empty($serverCollect['ip']) ? $str($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['REMOTE_ADDR'] ?? ''), 64) : '',
+    'ip'          => !empty($serverCollect['ip']) ? $str(client_ip(), 64) : '',
     'at'          => date('c'),
     'created_at'  => time(),
     'title'       => $str($d['title'] ?? '', 300),
@@ -250,7 +306,7 @@ $headersRaw = $d['headers'] ?? '';
 
 reports_store()->add($report);
 
-if ($owner !== null) {
+if ($owner !== null && !beacon_rate_limited('alert', 'owner|' . (string) ($owner['id'] ?? ''), 1, 60)) {
     try {
         alerts_dispatch($report, $owner);
     } catch (Throwable $e) {

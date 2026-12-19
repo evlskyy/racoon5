@@ -4,6 +4,8 @@ declare(strict_types=1);
 // Alert Telegram opsional. Token/chat id bisa dari env atau
 // DATA_DIR/telegram.json (file di luar docroot, jangan web-publik).
 
+require_once __DIR__ . '/request.php';
+
 function telegram_config(): array
 {
     static $config = null;
@@ -104,15 +106,19 @@ function security_alert(string $event, array $data = []): void
         'racoon⁵ alert',
         'Event: ' . $event,
         'Time: ' . date('c'),
-        'IP: ' . ($_SERVER['REMOTE_ADDR'] ?? '-'),
-        'UA: ' . substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? '-'), 0, 300),
+        'IP: ' . (client_ip() ?: '-'),
+        'UA: ' . mb_substr(mb_scrub((string) ($_SERVER['HTTP_USER_AGENT'] ?? '-'), 'UTF-8'), 0, 300),
     ];
 
     foreach ($data as $key => $value) {
         if (is_array($value)) {
             $value = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
-        $lines[] = e($key) . ': ' . e(substr((string) $value, 0, 500));
+        // Strip control characters so a value cannot forge extra lines in the
+        // plain-text Telegram message.
+        $label = (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $key);
+        $text = (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', mb_scrub((string) $value, 'UTF-8'));
+        $lines[] = e($label) . ': ' . e(mb_substr($text, 0, 500));
     }
 
     telegram_send(implode("\n", $lines));

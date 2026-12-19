@@ -48,6 +48,20 @@ class IngressTests(unittest.TestCase):
         # dashboard tidak pernah diekspos lewat tunnel
         self.assertFalse(any("/racoon" in r.get("path", "") for r in rules))
 
+    def test_waf_host_optional(self):
+        rules = st.build_ingress("racoon.domainkamu.com", "racoonwaf.domainkamu.com")
+        self.assertEqual(len(rules), 7)
+        self.assertEqual(rules[-1], {"service": "http_status:404"})
+        waf = [r for r in rules if r.get("hostname") == "racoonwaf.domainkamu.com"]
+        self.assertEqual(waf, [{"hostname": "racoonwaf.domainkamu.com", "service": st.WAF_SERVICE}])
+        # host collector tetap dibatasi ke jalur collector
+        collector = [r for r in rules if r.get("hostname") == "racoon.domainkamu.com"]
+        self.assertTrue(all(r.get("path") or r.get("service") == "http_status:404" for r in collector))
+
+    def test_waf_host_invalid(self):
+        with self.assertRaises(st.CloudflareError):
+            st.build_ingress("racoon.domainkamu.com", "bukan domain")
+
 
 class ApiTests(unittest.TestCase):
     def setUp(self):
