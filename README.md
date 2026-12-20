@@ -88,10 +88,10 @@ The wizard asks for a mode: local or Cloudflare Tunnel. Public mode needs a doma
 Non-interactive version:
 
 ```
-python3 -I install.py --local --yes --mode public --domain racoon.domainkamu.com
+python3 -I install.py --wizard --local --yes --mode public --domain racoon.domainkamu.com
 ```
 
-`--local` uses this directory as the source, without cloning the repo. Public mode requires a Cloudflare token; put it in `CF_API_TOKEN` or `~/.config/cloudflare/racoon-api.env`. If the token is missing, the installer stops and asks you to fill it in.
+`--wizard` is what makes `--mode public` take effect; without it the installer stays local even if `--mode public` is passed. `--local` uses this directory as the source, without cloning the repo. Public mode requires a Cloudflare token; put it in `CF_API_TOKEN` or `~/.config/cloudflare/racoon-api.env`. If the token is missing, the installer stops and asks you to fill it in.
 
 For other installs, clone the repo first, then run `python3 -I install.py --wizard` from that directory.
 
@@ -150,10 +150,37 @@ ingress:
   - service: http_status:404
 ```
 
-If you use Docker, point `service` to `http://blind:18081`, because the tunnel container runs on the Compose network.
+The stock `tunnel` Compose service is Mode 2 only: it reads `TUNNEL_TOKEN` and does not read `~/.cloudflared/racoon/config.yml`. For Mode 1, run cloudflared on the host. If you need Docker with a local config, run a separate one-off container on the Compose network and mount the config and credentials; do not use the stock `tunnel` service for Mode 1. After `docker compose up -d racoon blind waf`, for example:
+
+```
+docker compose --profile tunnel run --rm --no-deps --entrypoint cloudflared \
+  -v "$HOME/.cloudflared/racoon/config.yml:/etc/cloudflared/config.yml:ro" \
+  -v "$HOME/.cloudflared:/home/USER/.cloudflared:ro" \
+  tunnel tunnel --config /etc/cloudflared/config.yml run
+```
+
+Replace `USER` with the path prefix used in `config.yml` (for example `evilsky`), so the mounted `~/.cloudflared` is visible at that path. In Docker, the `blind` container rewrites its collector upstream to `racoon:80` through `deploy/docker-prep.py`, and the tunnel routes to `blind:18081`.
 
 3. Route DNS: create a CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com` with status proxied. You can also use `cloudflared tunnel route dns racoon racoon.domainkamu.com`.
-4. Enable and start the unit:
+4. Create the user unit `~/.config/systemd/user/cloudflared-racoon.service` before enabling it. Replace `/usr/local/bin/cloudflared` with the output of `command -v cloudflared`:
+
+```ini
+[Unit]
+Description=racoon Cloudflare tunnel (locally managed)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/cloudflared tunnel --config %h/.cloudflared/racoon/config.yml run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+5. Enable and start the unit:
 
 ```
 systemctl --user daemon-reload
@@ -170,8 +197,8 @@ loginctl enable-linger $USER
 
 Ingress is stored in Cloudflare, not in a local file. The daemon runs with a token.
 
-1. Create a remotely managed tunnel in your own Cloudflare account dashboard, then copy `TUNNEL_TOKEN`. Treat that token as your secret; never share it or use another installation's token.
-2. Store the token in `.env` for the Docker profile and in `~/.config/cloudflare/racoon-tunnel.env` for the systemd unit (permission 600):
+1. Let `deploy/setup_tunnel.py` create or reuse the `racoon` tunnel. If you create it manually, name it `racoon` (or pass `--tunnel-name`) so the script reuses it; do not use a token from a different tunnel. The script gets the token for that tunnel and can write it with `--write-env`.
+2. If you run the Docker `tunnel` profile, `.env` must contain `TUNNEL_TOKEN` for that same tunnel; the stock service reads it. If you run the systemd unit, put the same token in `~/.config/cloudflare/racoon-tunnel.env` (permission 600). Do not run both for the same tunnel.
 
 ```
 install -m 600 /dev/null ~/.config/cloudflare/racoon-tunnel.env
@@ -181,17 +208,44 @@ printf 'TUNNEL_TOKEN=%s\n' '<token>' > ~/.config/cloudflare/racoon-tunnel.env
 3. Set up ingress and DNS through the API. `deploy/setup_tunnel.py` creates or reuses the `racoon` tunnel, writes collector-only ingress (plus the WAF host if requested), then creates the CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com`:
 
 ```
-python3 deploy/setup_tunnel.py --domain racoon.domainkamu.com --waf-domain racoonwaf.domainkamu.com --write-env .env
+python3 deploy/setup_tunnel.py --domain racoon.domainkamu.com --waf-domain waf.domainkamu.com --write-env .env
 ```
 
-The Cloudflare API token is read from `CF_API_TOKEN` or `~/.config/cloudflare/racoon-api.env`. Run `--dry-run` first if you want to see the plan without calling the API. `--domain` and `--waf-domain` must be domains you own; `--waf-domain` is optional and is used for the racoonwanWAF door (for example `racoonwaf.domainkamu.com`). Do not use someone else's host or a private installer host.
+The Cloudflare API token is read from `CF_API_TOKEN` or `~/.config/cloudflare/racoon-api.env`. Run `--dry-run` first if you want to see the plan without calling the API. `--domain` and `--waf-domain` must be domains you own; `--waf-domain` is optional and is used for the racoonwanWAF door. The default WAF host in the repo is `waf.<apex>` (for example `waf.domainkamu.com` when the collector is `racoon.domainkamu.com`). If you use another host such as `racoonwaf.domainkamu.com`, make sure its DNS and WAF routes point to the same setup. Do not use someone else's host or a private installer host.
 
-4. Enable and start the unit:
+4. Create the user unit `~/.config/systemd/user/cloudflared-racoon-remote.service` before enabling it. Replace `/usr/local/bin/cloudflared` with the output of `command -v cloudflared`:
+
+```ini
+[Unit]
+Description=racoon Cloudflare tunnel (remotely managed)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/cloudflare/racoon-tunnel.env
+ExecStart=/usr/local/bin/cloudflared tunnel run --token ${TUNNEL_TOKEN}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+5. Enable and start the unit:
 
 ```
 systemctl --user daemon-reload
 systemctl --user enable --now cloudflared-racoon-remote.service
 ```
+
+For Docker, use the stock `tunnel` profile instead of the systemd unit:
+
+```
+docker compose --profile tunnel up -d
+```
+
+It reads `TUNNEL_TOKEN` from `.env` and routes the collector to `blind:18081`. Do not run both the systemd unit and the Docker tunnel service for the same tunnel.
 
 The written ingress only uses collector paths: `/`, `/p.php`, `/beacon.php`, and `/assets/vendor/html2canvas.min.js`. If `--waf-domain` is used, that host is pointed entirely at the racoonwanWAF service. Every other path, including `/racoon`, `/login.php`, and `/waf.php` on the collector host, returns 404 at the edge. The collector dashboard never enters the public route.
 
@@ -200,13 +254,20 @@ The written ingress only uses collector paths: `/`, `/p.php`, `/beacon.php`, and
 From another machine, check the collector path using your domain (replace `racoon.domainkamu.com` with yours):
 
 ```
-for p in / /p.php /beacon.php /assets/vendor/html2canvas.min.js; do
+for p in / /p.php /assets/vendor/html2canvas.min.js; do
   printf '%s ' "$p"
   curl -s -o /dev/null -w '%{http_code}\n' "https://racoon.domainkamu.com$p"
 done
 ```
 
-Those paths should return 200 or 204. Then check that the dashboard stays blocked:
+Those paths should return 200 or 204. `/beacon.php` only accepts POST, so a GET is expected to return 405; that is the healthy reachability response:
+
+```
+code=$(curl -s -o /dev/null -w '%{http_code}\n' https://racoon.domainkamu.com/beacon.php)
+test "$code" = 405
+```
+
+Then check that the dashboard stays blocked:
 
 ```
 curl -s -o /dev/null -w '%{http_code}\n' https://racoon.domainkamu.com/manage

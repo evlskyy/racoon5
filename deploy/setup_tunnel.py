@@ -295,7 +295,7 @@ def _write_env(path: str, tunnel_token: str) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Siapkan Cloudflare Tunnel + ingress + DNS untuk racoon")
     ap.add_argument("--domain", required=True, help="domain collector, mis. racoon.domainkamu.com")
-    ap.add_argument("--waf-domain", default="", help="opsional: host WAF, mis. racoonwaf.domainkamu.com")
+    ap.add_argument("--waf-domain", default="", help="opsional: host WAF, mis. waf.domainkamu.com")
     ap.add_argument("--tunnel-name", default=DEFAULT_TUNNEL_NAME, help="nama tunnel (default: racoon)")
     ap.add_argument("--token-file", default=DEFAULT_TOKEN_FILE, help="file berisi CF_API_TOKEN=...")
     ap.add_argument("--write-env", default="", help="tulis/perbarui TUNNEL_TOKEN di file .env ini")
