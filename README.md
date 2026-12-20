@@ -9,7 +9,7 @@
   Dashboard tidak dipublikasikan lewat tunnel; data tetap lokal.
 </p>
 
-racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan di mesin kamu: aplikasi, collector, proxy, dan dashboard. Laporan, sesi, dan screenshot disimpan di mesin itu. Kalau dipakai lewat Cloudflare Tunnel, tunnel hanya meneruskan request ke origin kamu; dashboard tidak ikut rute publik. Setiap instalasi milik penggunanya sendiri: lokalhost, tunnel Cloudflare, username, sandi, dan domain selalu milikmu, bukan milik racoon. Tunnel dan domain racoon bersifat privat dan tidak dipakai publik.
+racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan di pc/laptop kamu: aplikasi, collector, proxy, dan dashboard. Laporan, sesi, dan screenshot disimpan di pc/laptop kamu. Kalau dipakai lewat Cloudflare Tunnel, tunnel hanya meneruskan request ke origin kamu; dashboard tidak ikut rute publik. Setiap instalasi milik penggunanya sendiri: lokalhost, tunnel Cloudflare, username, sandi, dan domain selalu milikmu, bukan milik racoon. Tunnel dan domain racoon bersifat privat dan tidak dipakai publik.
 
 ## Fitur utama
 
@@ -74,7 +74,7 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 - git dan Docker Engine dengan plugin Docker Compose v2.
 - Python 3 untuk installer; tidak ada dependensi tambahan.
 - Kalau mau publik lewat tunnel: cloudflared, domain milikmu sendiri yang nameservernya sudah ke Cloudflare, dan token API Cloudflare milikmu sendiri dengan izin DNS zona (Edit) plus Tunnel (Edit) di akunmu.
-- Akses sudo atau root di mesin tujuan.
+- Akses sudo atau root di pc/laptop kamu.
 
 ### Pasang dengan installer
 
@@ -116,7 +116,7 @@ Buat akun admin pertama dengan username dan sandi milikmu sendiri; racoon tidak 
 docker compose exec -u www-data racoon php bin/init.php admin
 ```
 
-Setelah itu buka `http://127.0.0.1:8080/manage` (port host Docker, bisa diubah lewat `dockerHttpPort` di `.env`). Kalau berjalan dengan Apache dan PHP di mesin sendiri, dashboard ada di `http://127.0.0.1:8099/manage`.
+Setelah itu buka `http://127.0.0.1:8080/manage` (port host Docker, bisa diubah lewat `dockerHttpPort` di `.env`). Kalau berjalan dengan Apache dan PHP di pc/laptop sendiri, dashboard ada di `http://127.0.0.1:8099/manage`.
 
 ### Tunnel Cloudflare
 
@@ -198,7 +198,7 @@ Ingress yang ditulis hanya memakai path collector: `/`, `/p.php`, `/beacon.php`,
 
 ### Cek hasil
 
-Dari mesin lain, cek jalur collector memakai domain milikmu (ganti `racoon.domainkamu.com` dengan domainmu):
+Dari pc/laptop lain, cek jalur collector memakai domain milikmu (ganti `racoon.domainkamu.com` dengan domainmu):
 
 ```
 for p in / /p.php /beacon.php /assets/vendor/html2canvas.min.js; do
@@ -213,7 +213,7 @@ Jalur itu seharusnya membalas 200 atau 204. Lalu cek bahwa dashboard tertahan:
 curl -s -o /dev/null -w '%{http_code}\n' https://racoon.domainkamu.com/manage
 ```
 
-Hasilnya harus 404. Dashboard tidak dipublikasikan lewat tunnel; buka dari mesin yang menjalankan instalasinya:
+Hasilnya harus 404. Dashboard tidak dipublikasikan lewat tunnel; buka dari pc/laptop yang menjalankan instalasinya:
 
 ```
 curl -I http://127.0.0.1:8099/manage
