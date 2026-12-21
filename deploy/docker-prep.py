@@ -29,8 +29,12 @@ ORIGIN_TARGET = "racoon:80"
 
 
 def rewrite_target(target: str) -> str:
-    return (target.replace("127.0.0.1:8099", ORIGIN_TARGET)
-                .replace("127.0.0.1:8080", ORIGIN_TARGET))
+    # Ganti host:port lokal hanya saat itu adalah authority URL,
+    # supaya string di path tidak ikut berubah.
+    m = re.match(r"^(https?://)([^/:]+):(\d+)(.*)$", target)
+    if m and m.group(2) == "127.0.0.1" and m.group(3) in ("8099", "8080"):
+        return f"{m.group(1)}{ORIGIN_TARGET}{m.group(4)}"
+    return target
 
 
 def rewrite_host(host: str) -> str:

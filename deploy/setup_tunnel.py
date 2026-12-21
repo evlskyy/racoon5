@@ -3,8 +3,8 @@
 
 Menyiapkan milik pengguna sendiri:
   - tunnel remotely-managed bernama "racoon" (dipakai ulang bila sudah ada)
-  - ingress: jalur collector -> http://blind:18081, host WAF opsional
-    (--waf-domain) -> http://waf:18082, sisanya 404
+  - ingress: jalur collector -> http://127.0.0.1:18081, host WAF opsional
+    (--waf-domain) -> http://127.0.0.1:18082, sisanya 404
   - DNS CNAME proxied <domain> -> <tunnel-id>.cfargotunnel.com
 
 Token tidak pernah dicetak. Dipakai install.py --wizard, bisa juga manual:
@@ -25,8 +25,8 @@ import urllib.request
 API = "https://api.cloudflare.com/client/v4"
 DEFAULT_TOKEN_FILE = os.path.expanduser("~/.config/cloudflare/racoon-api.env")
 DEFAULT_TUNNEL_NAME = "racoon"
-COLLECTOR_SERVICE = "http://blind:18081"
-WAF_SERVICE = "http://waf:18082"
+COLLECTOR_SERVICE = "http://127.0.0.1:18081"
+WAF_SERVICE = "http://127.0.0.1:18082"
 
 
 class CloudflareError(RuntimeError):

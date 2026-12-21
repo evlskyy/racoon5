@@ -150,6 +150,8 @@ ingress:
   - service: http_status:404
 ```
 
+Note: the config above targets the collector at `http://127.0.0.1:18081`, which is correct for the host-run unit. For the one-off container in the Docker command below (it runs on the Compose network), change the collector service targets to `http://blind:18081` (the Compose service name).
+
 The stock `tunnel` Compose service is Mode 2 only: it reads `TUNNEL_TOKEN` and does not read `~/.cloudflared/racoon/config.yml`. For Mode 1, run cloudflared on the host. If you need Docker with a local config, run a separate one-off container on the Compose network and mount the config and credentials; do not use the stock `tunnel` service for Mode 1. After `docker compose up -d racoon blind waf`, for example:
 
 ```
@@ -205,7 +207,7 @@ install -m 600 /dev/null ~/.config/cloudflare/racoon-tunnel.env
 printf 'TUNNEL_TOKEN=%s\n' '<token>' > ~/.config/cloudflare/racoon-tunnel.env
 ```
 
-3. Set up ingress and DNS through the API. `deploy/setup_tunnel.py` creates or reuses the `racoon` tunnel, writes collector-only ingress (plus the WAF host if requested), then creates the CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com`:
+3. Set up ingress and DNS through the API. `deploy/setup_tunnel.py` creates or reuses the `racoon` tunnel, writes collector-only ingress (plus the WAF host if requested; the ingress targets the host-reachable loopback ports `http://127.0.0.1:18081` for the collector and `http://127.0.0.1:18082` for the WAF), then creates the CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com`:
 
 ```
 python3 deploy/setup_tunnel.py --domain racoon.domainkamu.com --waf-domain waf.domainkamu.com --write-env .env
