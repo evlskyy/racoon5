@@ -436,7 +436,7 @@ def main() -> None:
         print()
         print(c("1;36", "  Ringkasan"))
         if public:
-            print(f"    Collector : https://{domain} -> blind:18081 (tunnel kamu)")
+            print(f"    Collector : https://{domain} -> http://127.0.0.1:18081 (tunnel kamu)")
             print(f"    Tunnel    : {tunnel_name} (buat / pakai ulang di akun kamu)")
         else:
             print("    Collector : lokal saja (tanpa tunnel)")
