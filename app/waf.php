@@ -925,6 +925,10 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
   $cfConfig = waf_cf_config();
   $cfConfigured = $cfConfig['token'] !== '';
   $cfError = '';
+  // true bila GraphQL mengembalikan error (mis. token belum punya
+  // permission zone.analytics.read untuk dataset firewallEventsAdaptive).
+  // Ini bukan error fatal — dashboard hanya menampilkan info.
+  $cfEventsSkip = false;
   $cfAgg = [];
   foreach ($cfHosts as $cfHost) {
       $cfAgg[$cfHost] = ['total' => 0, 'blocked' => 0, 'paths' => []];
@@ -993,7 +997,14 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
           ]);
           $events = $eventsResp['data']['data']['viewer']['zones'][0]['firewallEventsAdaptive'] ?? null;
           if (!is_array($events)) {
-              $cfError = 'firewall events tidak terbaca: ' . waf_cf_error_text($eventsResp['data'] ?? []);
+              $respErrs = $eventsResp['errors'] ?? [];
+              if ($respErrs !== []) {
+                  // GraphQL mengembalikan error authz (token belum punya
+                  // permission untuk dataset ini). Bukan fatal.
+                  $cfEventsSkip = true;
+              } else {
+                  $cfError = 'firewall events tidak terbaca: ' . waf_cf_error_text($eventsResp['data'] ?? []);
+              }
           } else {
               foreach ($events as $event) {
                   $host = strtolower((string) ($event['clientRequestHTTPHost'] ?? $event['request']['host'] ?? $event['host'] ?? ''));
@@ -1091,6 +1102,8 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
     <div class="alert ok" style="margin-top:16px">
       <?= e(t('waf.cf_notoken', ['file' => $cfConfig['file'], 'zone' => ($cfZoneName !== '' ? $cfZoneName : '(belum diset)')])) ?>
     </div>
+  <?php elseif ($cfEventsSkip): ?>
+    <div class="alert ok" style="margin-top:16px"><?= e(t('waf.cf_skip')) ?></div>
   <?php elseif ($cfError !== ''): ?>
     <div class="alert err" style="margin-top:16px"><?= e(t('waf.cf_api_error')) ?>: <?= e($cfError) ?></div>
   <?php else: ?>

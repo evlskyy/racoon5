@@ -461,21 +461,23 @@ class PluginHost:
         plugin.load_error = None
 
     # -------------------------------------------------------------------- hooks
-    def _plugin_for_hook(self, hook_name: str) -> Iterable[Plugin]:
+    def _plugin_for_hook(self, hook_name: str, host: str | None = None) -> Iterable[Plugin]:
         for plugin in self.plugins.values():
             if not plugin.enabled or plugin.load_error is not None:
+                continue
+            if host is not None and plugin.host != host:
                 continue
             if hook_name in plugin.hooks:
                 yield plugin
 
-    async def fire(self, hook_name: str, data: Any = None) -> Any:
+    async def fire(self, hook_name: str, data: Any = None, host: str | None = None) -> Any:
         """Run all plugins registered for ``hook_name`` in priority/id order.
 
         The return value of a non-None plugin result replaces the payload.  A
         throwing plugin is logged and the current payload continues.
         """
         payload = data if data is not None else {}
-        for plugin in self._plugin_for_hook(hook_name):
+        for plugin in self._plugin_for_hook(hook_name, host=host):
             method_name = plugin.hooks.get(hook_name)
             method = getattr(plugin.instance, method_name, None) if plugin.instance else None
             if not callable(method):
@@ -485,6 +487,23 @@ class PluginHost:
                 result = method(payload)
                 if inspect.isawaitable(result):
                     result = await result
+                if result is not None:
+                    payload = result
+            except Exception:  # noqa: BLE001 - plugin isolation is the point
+                plugin.logger.exception("Hook %s failed for plugin %s", hook_name, plugin.id)
+        return payload
+
+    def fire_sync(self, hook_name: str, data: Any = None, host: str | None = None) -> Any:
+        """Synchronous variant of ``fire`` for stdlib worker processes."""
+        payload = data if data is not None else {}
+        for plugin in self._plugin_for_hook(hook_name, host=host):
+            method_name = plugin.hooks.get(hook_name)
+            method = getattr(plugin.instance, method_name, None) if plugin.instance else None
+            if not callable(method):
+                plugin.logger.error("Hook method %s is missing for %s", method_name, plugin.id)
+                continue
+            try:
+                result = method(payload)
                 if result is not None:
                     payload = result
             except Exception:  # noqa: BLE001 - plugin isolation is the point

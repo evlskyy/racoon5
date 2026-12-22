@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "racoon-cbh-skill-map",
+  "name": "CBH Skill Map & Triage",
+  "version": "1.0.0",
+  "author": {
+    "name": "racoon",
+    "url": "https://github.com/elementalsouls/Claude-BugHunter"
+  },
+  "description": "Maps normalized skyX findings to Claude-BugHunter hunt-* skills and attaches the triage-validation 7-Question Gate / NEVER SUBMIT advisory. Read-only enrichment: never executes probes, never changes findings or severities.",
+  "license": "MIT / CC-BY-4.0 (upstream Claude-BugHunter)",
+  "host": "skyx",
+  "api_version": "1.0",
+  "entry_point": "plugin.py",
+  "tags": [
+    "skyx",
+    "report",
+    "skill-map",
+    "triage"
+  ],
+  "hooks": {
+    "skyx.report.enrich": "enrich_report"
+  },
+  "permissions": [
+    "filesystem:read",
+    "filesystem:write"
+  ],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "skills_dir": {
+        "type": "string",
+        "default": "~/.hermes/skills",
+        "description": "Directory containing installed Claude-BugHunter SKILL.md folders"
+      }
+    }
+  }
+}

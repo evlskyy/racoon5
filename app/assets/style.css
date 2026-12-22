@@ -75,7 +75,12 @@ a:hover { text-decoration: underline; }
   max-height: 32px;
   object-fit: contain;
 }
-.brand-mark-header img {
+.brand-text {
+    color: var(--text);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .brand-mark-header img {
   max-height: 40px;
   max-width: min(220px, 42vw);
 }
