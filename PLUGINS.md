@@ -135,6 +135,13 @@ Useful hardening flags on `serve`:
   set `mode: "enforce"` to return a synthetic 403.
 - `nexus/case-file` — group reports/flows into per-payload/per-host cases and
   write `cases.json` on `nexus.report.build`.
+- `cbh-skill-map` (host: `skyx`) — fires on the `skyx.report.enrich` hook of
+  every skyX uniform report (`skyx_report.write_job_reports`). It maps each
+  finding text to the Claude-BugHunter attack-class -> `hunt-*` skill table
+  (from `engine/skill_map.py`) and applies the triage-validation 7-Question
+  Gate / NEVER SUBMIT advisory (from `skills/triage-validation/SKILL.md`).
+  Advisory-only: findings, severities and the report schema are unchanged;
+  it also writes a `cbh-skill-map.md` sidecar next to `job-report.json`.
 
 ## Security notes
 

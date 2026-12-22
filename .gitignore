@@ -10,5 +10,6 @@ racoon-data/
 *.bak-*
 .agents/
 .claude/
+AGENTS.md
 render-tmp/
 scope-audit.jsonl

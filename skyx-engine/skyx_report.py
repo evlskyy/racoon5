@@ -353,6 +353,55 @@ def render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _fire_cbh_report_enrichment(
+    job: dict[str, Any],
+    report: dict[str, Any],
+    report_dir: Path,
+) -> None:
+    """Fire the ``skyx.report.enrich`` plugin hook (host=skyx).
+
+    Advisory-only: enrichment failures must never break report writing.
+    Looks for the plugin runtime at $RACOON_PLUGIN_DIR/runtime.py or the
+    repo copies (plugins-src/runtime.py / plugins/runtime.py).
+    """
+    try:
+        import importlib.util
+        import sys
+
+        runtime_path = None
+        env_dir = os.environ.get("RACOON_PLUGIN_DIR")
+        if env_dir:
+            cand = Path(env_dir) / "runtime.py"
+            if cand.is_file():
+                runtime_path = cand
+        if runtime_path is None:
+            here = Path(__file__).resolve()
+            repo = here.parents[1]
+            for cand in (
+                repo / "plugins-src" / "runtime.py",
+                repo / "racoon-data" / "plugins" / "runtime.py",
+                repo / "plugins" / "runtime.py",
+            ):
+                if cand.is_file():
+                    runtime_path = cand
+                    break
+        if runtime_path is None:
+            return
+        spec = importlib.util.spec_from_file_location(
+            "racoon_runtime_for_skyx_report", runtime_path
+        )
+        if spec is None or spec.loader is None:
+            return
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        host = module.PluginHost(runtime_path.parent)
+        payload = {"job": job, "report": report, "report_dir": report_dir}
+        host.fire_sync("skyx.report.enrich", payload, host="skyx")
+    except Exception:
+        pass
+
+
 def write_job_reports(
     job: dict[str, Any],
     report_dir: Path,
@@ -362,6 +411,7 @@ def write_job_reports(
     report_dir.mkdir(parents=True, exist_ok=True)
     findings = _dedupe(findings if findings is not None else collect_findings(job, report_dir))
     report = build_report(job, report_dir, findings)
+    _fire_cbh_report_enrichment(job, report, report_dir)
     json_path = report_dir / "job-report.json"
     md_path = report_dir / "job-report.md"
     json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

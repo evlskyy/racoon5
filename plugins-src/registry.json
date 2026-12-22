@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "enabled": ["racoon-cbh-skill-map"],
+  "plugins": {"racoon-cbh-skill-map": {"enabled": true}}
+}

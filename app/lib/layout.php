@@ -121,7 +121,10 @@ function layout_header(string $title, array $user, bool $compact = false, string
 <?php if (!$compact): ?>
 <header class="topbar rac-topbar">
   <div class="topbar__inner">
-    <div class="brand"><?= $brandMark ?></div>
+    <div class="brand">
+      <?= $brandMark ?>
+      <span class="brand-text">racoon⁵</span>
+    </div>
     <nav class="topnav topbar-nav" aria-label="Primary">
       <a href="/dashboard" class="<?= $active('index.php') ?>"><?= $icons['grid'] ?><?= e(t('nav.dashboard')) ?></a>
       <a href="/payloads" class="<?= $active('payloads.php') ?>"><?= $icons['target'] ?><?= e(t('nav.payloads')) ?></a>
@@ -222,7 +225,6 @@ function layout_header(string $title, array $user, bool $compact = false, string
 666    "Y666666   "Y6666P  "Y66P"     "Y66P"   666  666
 
 Racoon⁵ © 2026
-<script src=//x🅍.sky >_
 iamsky - Made with 🖤️
 ART;
     $racoonHue = 0;
