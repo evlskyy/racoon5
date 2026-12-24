@@ -309,6 +309,29 @@ function skyx_status_label(string $status): string
     };
 }
 
+/**
+ * Cek executable di PATH tanpa shell (pakai getenv('PATH'), bukan command -v).
+ */
+function skyx_bin_in_path(string $bin): bool
+{
+    if ($bin === '' || !preg_match('/^[a-zA-Z0-9@._-]{1,128}$/', $bin)) {
+        return false;
+    }
+    $path = (string) getenv('PATH');
+    if ($path === '') {
+        return false;
+    }
+    foreach (explode(PATH_SEPARATOR, $path) as $dir) {
+        if ($dir === '') {
+            continue;
+        }
+        if (is_executable($dir . '/' . $bin)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 $error = '';
 $target = '';
 $command = 'scan';
@@ -466,9 +489,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'proxy
     }
     $enable = !empty($_POST['enable']);
     $helper = __DIR__ . '/../../skyx-engine/skyx_control.py';
-    $command = '/usr/bin/python3 ' . escapeshellarg($helper) . ' ' . ($enable ? 'on' : 'off') . ' 2>&1';
     $output = [];
-    exec($command, $output, $code);
+    $code = 0;
+    // Argumen tetap (on/off) dan path helper; jalankan tanpa shell.
+    $proc = @proc_open(['/usr/bin/python3', $helper, $enable ? 'on' : 'off'], [
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ], $pipes);
+    if (is_resource($proc)) {
+        $out = (string) stream_get_contents($pipes[1]) . (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $code = proc_close($proc);
+        $output = preg_split('/\R/', trim($out)) ?: [];
+    }
     $data = json_decode(implode("\n", $output), true);
     if (!is_array($data)) {
         $data = ['ok' => false, 'error' => 'control_failed'];
@@ -732,14 +766,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
                 $bin = (string) (getenv('NETTACKER_BIN') ?: skyx_settings()['nettacker_bin']);
                 $runnable = $bin !== ''
                     ? is_executable($bin)
-                    : trim((string) @shell_exec('command -v nettacker')) !== '';
+                    : skyx_bin_in_path('nettacker');
                 $deferWorker = !$runnable;
             }
             if (!$deferWorker) {
                 $worker = __DIR__ . '/../../skyx-engine/skyx_worker.py';
-                $spawn = 'SKYX_DATA=' . escapeshellarg(SKYX_BASE) . ' setsid /usr/bin/python3 ' . escapeshellarg($worker) . ' '
-                    . escapeshellarg($id) . ' >/dev/null 2>&1 < /dev/null &';
-                exec($spawn);
+                // Tanpa shell: argv array + setsid sebagai executable, output ke
+                // /dev/null, dan env SKYX_DATA diteruskan ke proses child.
+                putenv('SKYX_DATA=' . SKYX_BASE);
+                $desc = [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
+                $workerProc = @proc_open(['/usr/bin/setsid', '/usr/bin/python3', $worker, $id], $desc, $workerPipes);
+                if (is_resource($workerProc)) {
+                    foreach ($workerPipes as $pipe) {
+                        if (is_resource($pipe)) {
+                            fclose($pipe);
+                        }
+                    }
+                }
             }
             header('Location: /skyx?job=' . rawurlencode($id));
             exit;

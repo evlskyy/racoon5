@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/layout.php';
+require_once __DIR__ . '/lib/waf-db.php';
 boot();
 
 $user = require_admin();
@@ -13,26 +14,6 @@ if (!in_array($theme, ['dracula', 'racoon', 'ares', 'racoon'], true)) {
 $tab = (string) ($_GET['tab'] ?? 'overview');
 if (!in_array($tab, ['overview', 'events', 'hosts', 'policies', 'skyproxy', 'service', 'telemetry'], true)) {
     $tab = 'overview';
-}
-
-function wafc_db_path(): string
-{
-    return __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3';
-}
-
-function wafc_sqlite_json(string $sql, array $params = []): array
-{
-    $db = wafc_db_path();
-    if (!is_file($db)) {
-        return [];
-    }
-    $py = 'import sqlite3,sys,json; c=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro",uri=True); c.row_factory=sqlite3.Row; rows=[dict(r) for r in c.execute(sys.argv[2], json.loads(sys.argv[3]))]; print(json.dumps(rows))';
-    $out = shell_exec('python3 -c ' . escapeshellarg($py) . ' ' . escapeshellarg($db) . ' ' . escapeshellarg($sql) . ' ' . escapeshellarg(json_encode($params)) . ' 2>/dev/null');
-    if (!is_string($out) || trim($out) === '') {
-        return [];
-    }
-    $decoded = json_decode(trim($out), true);
-    return is_array($decoded) ? $decoded : [];
 }
 
 function wafc_sites_path(): string
@@ -308,18 +289,10 @@ for ($i = 0; $i < 24; $i++) {
 $services = [];
 $svcStatus = [];
 foreach (['racoon-waf', 'racoon_skyProxy', 'racoon-dashboard', 'cloudflared-racoon', 'cloudflared-clone'] as $unit) {
-    $st = '';
-    foreach (['--user ', ''] as $scope) {
-        $probe = trim((string) shell_exec('systemctl ' . $scope . 'is-active ' . escapeshellarg($unit) . ' 2>/dev/null'));
-        if ($probe === 'active') {
-            $st = 'active';
-            break;
-        }
-        if ($st === '' && $probe !== '') {
-            $st = $probe;
-        }
+    $st = wafc_service_status($unit, false);
+    if ($st === 'tidak ada') {
+        $st = wafc_service_status($unit, true);
     }
-    $st = $st !== '' ? $st : 'tidak ada';
     $services[] = ['name' => $unit, 'status' => $st];
     $svcStatus[$unit] = $st;
 }
@@ -342,7 +315,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     csrf_check();
     $action = (string) ($_POST['action'] ?? '');
     if ($action === 'restart_waf') {
-        shell_exec('systemctl --user restart racoon-waf.service 2>/dev/null');
+        wafc_run(['systemctl', '--user', 'restart', 'racoon-waf.service'], 15);
         $back = (string) ($_POST['return_tab'] ?? 'policies');
         wafc_redirect(in_array($back, ['overview', 'events', 'hosts', 'policies', 'skyproxy', 'service', 'telemetry'], true) ? $back : 'policies', 'restarted');
     }
@@ -895,10 +868,9 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
   $flowsTotal = null;
   $flowsPath = __DIR__ . '/../../racoon-data/skyproxy-flows-lab.sqlite3';
   if (is_file($flowsPath)) {
-      $pyCode = 'import sqlite3,sys; c=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro", uri=True); print(c.execute("SELECT count(*) FROM flows").fetchone()[0])';
-      $out = shell_exec('python3 -c ' . escapeshellarg($pyCode) . ' ' . escapeshellarg($flowsPath) . ' 2>/dev/null');
-      if (is_string($out) && trim($out) !== '') {
-          $flowsTotal = (int) trim($out);
+      $flows = wafc_sqlite_query($flowsPath, 'SELECT count(*) AS n FROM flows');
+      if ($flows !== [] && isset($flows[0]['n'])) {
+          $flowsTotal = (int) $flows[0]['n'];
       }
   }
   // Host telemetry dari konfigurasi instalasi ini (bukan daftar hardcoded).
