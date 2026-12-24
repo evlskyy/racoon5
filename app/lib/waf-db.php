@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * WAF dashboard helpers: SQLite access (no shell, no python helper) and
+ * safe service control. Kept in its own include so it can be unit-tested
+ * without booting the full session/admin stack.
+ */
+
+/**
+ * Path of the WAF SQLite log. Override with RACOOON_WAF_DB for custom
+ * deployments / tests.
+ */
+function wafc_db_path(): string
+{
+    $override = getenv('RACOOON_WAF_DB');
+    if (is_string($override) && $override !== '') {
+        return $override;
+    }
+    return __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3';
+}
+
+/**
+ * Jalankan proses dengan argv array (tanpa shell). Nilai user tidak pernah
+ * lewat parser shell. Mengembalikan stdout hanya bila exit code 0.
+ */
+function wafc_run(array $argv, int $timeout = 10): string
+{
+    if ($argv === []) {
+        return '';
+    }
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+    $proc = @proc_open($argv, $descriptors, $pipes);
+    if (!is_resource($proc)) {
+        return '';
+    }
+    fclose($pipes[0]);
+    stream_set_blocking($pipes[1], false);
+    stream_set_blocking($pipes[2], false);
+    $out = '';
+    $start = time();
+    $exit = -1;
+    while (true) {
+        $out .= (string) stream_get_contents($pipes[1]);
+        $out .= (string) stream_get_contents($pipes[2]);
+        $status = proc_get_status($proc);
+        if (!$status['running']) {
+            $exit = $status['exitcode'];
+            break;
+        }
+        if (time() - $start > $timeout) {
+            proc_terminate($proc, 9);
+            $exit = -1;
+            break;
+        }
+        usleep(20000);
+    }
+    foreach ($pipes as $pipe) {
+        if (is_resource($pipe)) {
+            fclose($pipe);
+        }
+    }
+    proc_close($proc);
+    return $exit === 0 ? $out : '';
+}
+
+/**
+ * Status unit systemd tanpa shell (argv array).
+ */
+function wafc_service_status(string $unit, bool $userScope = false): string
+{
+    if (!preg_match('/^[a-zA-Z0-9@._:-]{1,128}$/', $unit)) {
+        return 'tidak ada';
+    }
+    $argv = $userScope ? ['systemctl', '--user', 'is-active', $unit] : ['systemctl', 'is-active', $unit];
+    $out = trim(wafc_run($argv, 5));
+    return $out !== '' ? $out : 'tidak ada';
+}
+
+/**
+ * Baca baris keputusan WAF dari SQLite tanpa shell dan tanpa python.
+ * Parameter selalu terikat (prepared statement) sehingga SQL tidak bisa
+ * dimodifikasi dari input user.
+ */
+function wafc_sqlite_json(string $sql, array $params = []): array
+{
+    $db = wafc_db_path();
+    if (!is_file($db)) {
+        return [];
+    }
+    try {
+        $pdo = new PDO('sqlite:' . $db, null, null, [
+            PDO::ATTR_TIMEOUT => 5,
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $pdo->query('PRAGMA query_only = ON');
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $i => $value) {
+            $stmt->bindValue($i + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        error_log('wafc_sqlite_json: ' . $e->getMessage());
+        return [];
+    }
+}

@@ -466,9 +466,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'proxy
     }
     $enable = !empty($_POST['enable']);
     $helper = __DIR__ . '/../../skyx-engine/skyx_control.py';
-    $command = '/usr/bin/python3 ' . escapeshellarg($helper) . ' ' . ($enable ? 'on' : 'off') . ' 2>&1';
     $output = [];
-    exec($command, $output, $code);
+    $code = 0;
+    // Argumen tetap (on/off) dan path helper; jalankan tanpa shell.
+    $proc = @proc_open(['/usr/bin/python3', $helper, $enable ? 'on' : 'off'], [
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ], $pipes);
+    if (is_resource($proc)) {
+        $out = (string) stream_get_contents($pipes[1]) . (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $code = proc_close($proc);
+        $output = preg_split('/\R/', trim($out)) ?: [];
+    }
     $data = json_decode(implode("\n", $output), true);
     if (!is_array($data)) {
         $data = ['ok' => false, 'error' => 'control_failed'];

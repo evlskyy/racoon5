@@ -485,7 +485,72 @@ function proxy_is_self_target(string $url, string $instance = 'lab'): bool
         || $loopback_8099;
 }
 
-function proxy_allow_url(string $url): bool
+/**
+ * Apakah IP masuk rentang yang harus diblokir untuk SSRF?
+ * $allowPrivate = true untuk mode lab (target internal memang dimaksudkan),
+ * false untuk instance publik (tidak boleh menembus jaringan internal).
+ */
+function proxy_ip_is_blocked(string $ip, bool $allowPrivate): bool
+{
+    if ($ip === '0.0.0.0' || $ip === '::') {
+        return true;
+    }
+    // Link-local (termasuk cloud metadata 169.254.169.254) dan CGNAT/100.64/10.
+    if (str_starts_with($ip, '169.254.')) {
+        return true;
+    }
+    if (str_starts_with($ip, '100.64.') || str_starts_with($ip, '100.65.')) {
+        return true;
+    }
+    // Public address? kalau lolos filter ini, aman dari SSRF internal.
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+        return false;
+    }
+    // Reserved/loopback/private: izinkan hanya di mode lab.
+    return !$allowPrivate;
+}
+
+/**
+ * Resolve host dan gagal keras (fail closed) bila ada IP yang tertakluk pada
+ * aturan di atas, mencegah DNS rebinding menembus allowlist hostname.
+ */
+function proxy_target_ips_allowed(string $host, string $instance): bool
+{
+    $allowPrivate = $instance === 'lab';
+    $ips = [];
+    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+        $ips = [$host];
+    } else {
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA) ?: [];
+        foreach ($records as $record) {
+            if (isset($record['ip'])) {
+                $ips[] = (string) $record['ip'];
+            } elseif (isset($record['ipv6'])) {
+                $ips[] = (string) $record['ipv6'];
+            }
+        }
+        if ($ips === []) {
+            $ips = array_values(array_filter((array) @gethostbynamel($host)));
+        }
+        if ($ips === []) {
+            // Host tidak bisa resolve. Untuk nama lab lokal (.lab.local) di
+            // mode lab ini dianggap target loopback (memang local); di mode
+            // publik ditolak agar tidak ada celah DNS tidak dikenal.
+            if ($allowPrivate && str_ends_with($host, '.lab.local')) {
+                return true;
+            }
+            return false;
+        }
+    }
+    foreach ($ips as $ip) {
+        if (proxy_ip_is_blocked($ip, $allowPrivate)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function proxy_allow_url(string $url, string $instance = 'lab'): bool
 {
     $parts = parse_url($url);
     if (!is_array($parts)) {
@@ -518,22 +583,36 @@ function proxy_allow_url(string $url): bool
         'domainkamu.com',
         'xss.domainkamu.com',
     ];
-    if (in_array($host, $exact, true)) {
-        return true;
-    }
-
-    foreach (['.lab.local', '.domainkamu.com'] as $suffix) {
-        if (str_ends_with($host, $suffix)) {
-            return true;
+    $allowlisted = in_array($host, $exact, true);
+    if (!$allowlisted) {
+        foreach (['.lab.local', '.domainkamu.com'] as $suffix) {
+            if (str_ends_with($host, $suffix)) {
+                $allowlisted = true;
+                break;
+            }
         }
     }
-
-    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-        // Only loopback IPs are allowed; private/public IPs need an explicit allowlist.
-        return $host === '127.0.0.1' || $host === '::1';
+    if (!$allowlisted) {
+        return false;
     }
 
-    return false;
+    // Loopback di instance publik adalah SSRF ke sendiri/server: tolak.
+    $loopback = in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+    if ($loopback && $instance === 'public') {
+        return false;
+    }
+
+    if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+        // Hostname on the allowlist: verify the resolved addresses too, so a
+        // DNS answer cannot smuggle an internal target past the hostname gate.
+        // Lab mode may follow private/loopback answers; public mode requires
+        // a fully public address.
+        return proxy_target_ips_allowed($host, $instance);
+    }
+
+    // IP literal: only loopback in lab mode. Internal ranges must be reached
+    // through an allowlisted hostname, not a raw IP.
+    return $host === '127.0.0.1' || $host === '::1';
 }
 
 function proxy_parse_headers(string $raw): ?array
@@ -588,7 +667,7 @@ function proxy_run_test(
         $method = 'GET';
     }
 
-    if (!proxy_allow_url($url)) {
+    if (!proxy_allow_url($url, $instance)) {
         return [
             'ok' => false,
             'http_code' => 0,
