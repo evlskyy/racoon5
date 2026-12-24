@@ -47,6 +47,10 @@ putenv('RACOOON_WAF_DB=');
 check('rejects shell metacharacters in unit', wafc_service_status('racoon-waf; id') === 'tidak ada');
 check('rejects path traversal in unit', wafc_service_status('../../etc/passwd') === 'tidak ada');
 check('known unit returns status text', is_string(wafc_service_status('sshd')));
+check('inactive unit reports inactive (exit code not swallowed)', wafc_service_status('sshd') === 'inactive');
+check('nonexistent unit does not crash', is_string(wafc_service_status('definitely-not-a-unit')));
+check('wafc_run returns exit code', wafc_run(['/bin/sh', '-c', 'exit 7'])[1] === 7);
+check('wafc_run returns stdout', trim(wafc_run(['/bin/sh', '-c', 'echo ok'])[0]) === 'ok');
 
 // --- proxy_allow_url: allowlist + SSRF ------------------------------------
 $cases = [

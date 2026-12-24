@@ -22,12 +22,14 @@ function wafc_db_path(): string
 
 /**
  * Jalankan proses dengan argv array (tanpa shell). Nilai user tidak pernah
- * lewat parser shell. Mengembalikan stdout hanya bila exit code 0.
+ * lewat parser shell.
+ *
+ * @return array{0:string,1:int} [stdout, exit code]
  */
-function wafc_run(array $argv, int $timeout = 10): string
+function wafc_run(array $argv, int $timeout = 10): array
 {
     if ($argv === []) {
-        return '';
+        return ['', -1];
     }
     $descriptors = [
         0 => ['pipe', 'r'],
@@ -36,7 +38,7 @@ function wafc_run(array $argv, int $timeout = 10): string
     ];
     $proc = @proc_open($argv, $descriptors, $pipes);
     if (!is_resource($proc)) {
-        return '';
+        return ['', -1];
     }
     fclose($pipes[0]);
     stream_set_blocking($pipes[1], false);
@@ -65,7 +67,7 @@ function wafc_run(array $argv, int $timeout = 10): string
         }
     }
     proc_close($proc);
-    return $exit === 0 ? $out : '';
+    return [$out, $exit];
 }
 
 /**
@@ -77,8 +79,14 @@ function wafc_service_status(string $unit, bool $userScope = false): string
         return 'tidak ada';
     }
     $argv = $userScope ? ['systemctl', '--user', 'is-active', $unit] : ['systemctl', 'is-active', $unit];
-    $out = trim(wafc_run($argv, 5));
-    return $out !== '' ? $out : 'tidak ada';
+    [$out, $exit] = wafc_run($argv, 5);
+    // systemctl exit non-zero sah untuk unit mati/ tidak ada; stdout tetap
+    // informasi yang berguna, jadi pakai stdout bila ada.
+    $out = trim($out);
+    if ($out !== '') {
+        return $out;
+    }
+    return $exit === 0 ? 'active' : 'tidak ada';
 }
 
 /**
