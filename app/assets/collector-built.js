@@ -831,7 +831,6 @@
     if (mb > 0 && (rac_blen(dom) + rac_blen(shot)) > mb) {
       var tok = rac_tok(32);
       data.rac_at = tok;
-      data.rac_at = tok;
       data.dom = '';
       data.screenshot = '';
       send(data, function () {

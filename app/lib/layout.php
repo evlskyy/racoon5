@@ -123,7 +123,6 @@ function layout_header(string $title, array $user, bool $compact = false, string
   <div class="topbar__inner">
     <div class="brand">
       <?= $brandMark ?>
-      <span class="brand-text">racoon⁵</span>
     </div>
     <nav class="topnav topbar-nav" aria-label="Primary">
       <a href="/dashboard" class="<?= $active('index.php') ?>"><?= $icons['grid'] ?><?= e(t('nav.dashboard')) ?></a>

@@ -22,7 +22,8 @@ sys.path.insert(0, str(_PROJECT_ROOT))
 import skyx_control as ctrl  # noqa: E402
 from skyx_atomic import save_json_atomic  # noqa: E402
 
-_DATA_HOME = _PROJECT_ROOT.parent / "racoon-data"
+# racoon-data lives next to the repo root (not inside it).
+_DATA_HOME = _PROJECT_ROOT.parent.parent / "racoon-data"
 BASE = Path(os.environ.get("SKYX_DATA") or _DATA_HOME / "skyx")
 JOBS = BASE / "jobs"
 LOGS = BASE / "logs"

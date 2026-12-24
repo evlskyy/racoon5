@@ -193,6 +193,9 @@ if (!racoon_origin_allowed($filters, $origin)) {
     exit;
 }
 
+$serverConfig = payload_config($payload);
+$serverCollect = $serverConfig['collect'];
+
 if ((string) ($d['kind'] ?? '') === 'session-result') {
     $resultBid = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_bid'] ?? ($d['bid'] ?? '')), 0, 32));
     $cmdId = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['cmd_id'] ?? ''), 0, 64));
@@ -204,10 +207,11 @@ if ((string) ($d['kind'] ?? '') === 'session-result') {
 }
 
 if ((string) ($d['kind'] ?? '') === 'attach') {
-    $attachToken = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ($d['rac_at'] ?? '')), 0, 64));
+    $attachToken = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ''), 0, 64));
     $attachField = (string) ($d['field'] ?? '');
     $attachValue = (string) ($d['value'] ?? '');
-    if ($attachToken === '' || !in_array($attachField, ['dom', 'screenshot'], true)) {
+    if ($attachToken === '' || !in_array($attachField, ['dom', 'screenshot'], true)
+        || empty($serverCollect[$attachField])) {
         http_response_code(400);
         exit;
     }
@@ -236,17 +240,17 @@ if (beacon_rate_limited('beacon', 'report|' . $pid . '|' . $clientIp, 60, 300)) 
 }
 
 $test = preg_replace('/[^a-z0-9_-]/i', '', substr((string)($d['test'] ?? $_GET['test'] ?? $_POST['test'] ?? ''), 0, 80)) ?: '';
-$bid = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_bid'] ?? ($d['rac_bid'] ?? ($d['bid'] ?? ''))), 0, 32));
-$attachTokenMain = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ($d['rac_at'] ?? '')), 0, 64));
+$bid = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_bid'] ?? $d['bid'] ?? ''), 0, 32));
+$attachTokenMain = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ''), 0, 64));
 $kind = substr((string)($d['kind'] ?? $_GET['kind'] ?? ''), 0, 40);
 $probe = substr((string)($d['probe'] ?? $_GET['probe'] ?? ''), 0, 80);
 $screenshotRaw = $d['screenshot'] ?? null;
-$screenshot = (is_string($screenshotRaw) && str_starts_with($screenshotRaw, 'data:image/jpeg;base64,') && strlen($screenshotRaw) <= 450000) ? $screenshotRaw : null;
+$screenshot = (!empty($serverCollect['screenshot']) && is_string($screenshotRaw) && str_starts_with($screenshotRaw, 'data:image/jpeg;base64,') && strlen($screenshotRaw) <= 450000) ? $screenshotRaw : null;
 
-$collect = is_array($d['collect'] ?? null) ? $d['collect'] : [];
-$serverCollect = payload_config($payload)['collect'];
-$on = static function (string $key) use ($collect): bool {
-    return !array_key_exists($key, $collect) || $collect[$key] === true;
+// Konfigurasi payload adalah sumber kebenaran; flag collect dari body klien
+// tidak boleh mengaktifkan field yang dimatikan di payload.
+$on = static function (string $key) use ($serverCollect): bool {
+    return !empty($serverCollect[$key]);
 };
 
 $ls = ($on('ls') && is_array($d['ls'] ?? null)) ? $d['ls'] : [];
@@ -259,8 +263,8 @@ if ($on('extra') && strlen($extraJson) > 200000) {
 }
 $dom = $on('dom') ? $str($d['dom'] ?? '', MAX_DOM) : '';
 $cookies = $on('cookies') ? $str($d['cookies'] ?? '', 2000) : '';
-$spider = !empty($d['spider']);
-$persistent = !empty($d['persistent']);
+$spider = !empty($serverConfig['spider']);
+$persistent = !empty($serverConfig['persistent']);
 
 $headersRaw = $d['headers'] ?? '';
     if (is_array($headersRaw)) {

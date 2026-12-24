@@ -59,10 +59,9 @@ PY
 
 LOGIN_PATH="$(grep -E '^[[:space:]]*PANEL_PATH=' "$ROOT/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'" | tr -d '[:space:]')"
 check "Apache/PHP (8099)" curl -fsS "http://127.0.0.1:8099/${LOGIN_PATH:-manage}"
-for u in racoon-app racoon-dashboard racoon_skyProxy; do
+for u in racoon-app racoon-dashboard racoon_skyProxy racoon-skyx racoon-waf racoon-racproxy; do
     check "unit $u" systemctl --user is-active "$u"
 done
-check "unit skyX queue" systemctl --user is-active racoon-skyx
 last_run_ok() {
     [ "$(systemctl --user show -p Result --value "$1" 2>/dev/null)" = "success" ]
 }
