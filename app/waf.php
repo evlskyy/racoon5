@@ -42,7 +42,18 @@ function wafc_save_sites(array $sites): void
 
 function wafc_manifest_path(): string
 {
-    return __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/plugin.manifest.json';
+    // Dua layout: deploy docker (plugins/skyproxy/...) dan native
+    // (plugins/<id>/...). Pakai yang ada; default native.
+    $cands = [
+        __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/plugin.manifest.json',
+        __DIR__ . '/../../racoon-data/plugins/racoonwan-waf/plugin.manifest.json',
+    ];
+    foreach ($cands as $c) {
+        if (is_file($c)) {
+            return $c;
+        }
+    }
+    return $cands[1];
 }
 
 function wafc_manifest(): array
@@ -224,7 +235,7 @@ function waf_cf_error_text(array $payload): string
     if (is_string($msg) && $msg !== '') {
         return $msg;
     }
-    return 'respons API tidak dikenal';
+    return t('waf.cf_error_default');
 }
 
 $summaryRows = wafc_sqlite_json(
@@ -297,14 +308,7 @@ foreach (['racoon-waf', 'racoon_skyProxy', 'racoon-dashboard', 'cloudflared-raco
     $svcStatus[$unit] = $st;
 }
 
-$manifest = [];
-$manifestPath = __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/plugin.manifest.json';
-if (is_file($manifestPath)) {
-    $decodedMan = json_decode((string) file_get_contents($manifestPath), true);
-    if (is_array($decodedMan)) {
-        $manifest = $decodedMan;
-    }
-}
+$manifest = wafc_manifest();
 $pluginSettings = is_array($manifest['settings'] ?? null) ? $manifest['settings'] : [];
 $denyList = array_values(array_map('strval', (array) ($pluginSettings['deny_ips'] ?? [])));
 $allowList = array_values(array_map('strval', (array) ($pluginSettings['allow_ips'] ?? [])));
@@ -410,17 +414,17 @@ foreach ($byReason as $row) {
     $ruleCounts[(string) ($row['reason'] ?? '')] = (int) ($row['n'] ?? 0);
 }
 $ruleInfo = [
-    'sqli-union' => 'UNION SELECT patterns',
-    'sqli-or' => 'OR 1=1 style injection',
-    'sqli-time' => 'SLEEP/BENCHMARK timing attacks',
-    'sqli-schema' => 'Schema enumeration probes',
-    'xss-script-tag' => '<script> injection',
-    'xss-handler' => 'Inline event handler injection',
-    'xss-js-uri' => 'javascript: URI',
-    'traversal' => 'Path traversal (..)',
-    'scanner-ua' => 'Known scanner user agents',
-    'canary-credential-path' => 'Credential-file probing (browser/wallet/SSH paths)',
-    'rate_limit' => 'Per-IP request rate limit',
+    'sqli-union' => t('waf.rule.sqli_union'),
+    'sqli-or' => t('waf.rule.sqli_or'),
+    'sqli-time' => t('waf.rule.sqli_time'),
+    'sqli-schema' => t('waf.rule.sqli_schema'),
+    'xss-script-tag' => t('waf.rule.xss_script_tag'),
+    'xss-handler' => t('waf.rule.xss_handler'),
+    'xss-js-uri' => t('waf.rule.xss_js_uri'),
+    'traversal' => t('waf.rule.traversal'),
+    'scanner-ua' => t('waf.rule.scanner_ua'),
+    'canary-credential-path' => t('waf.rule.canary_credential'),
+    'rate_limit' => t('waf.rule.rate_limit'),
 ];
 
 $skyInstances = [];
@@ -928,7 +932,7 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
       $zoneId = $cfConfig['zone_id'];
       if ($zoneId === '') {
           $lastStatus = 0;
-          $lastDetail = 'respons API tidak dikenal';
+          $lastDetail = t('waf.cf_error_default');
           if ($cfZoneCandidates === []) {
               $cfError = 'CF_ZONE_ID/CF_ZONE_NAME belum dikonfigurasi.';
           } else {
@@ -942,12 +946,16 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
                   }
                   $lastDetail = waf_cf_error_text($zoneResp['data'] ?? []);
                   $result = $zoneResp['data']['result'] ?? null;
-                  if (is_array($result) && $result === [] && $lastDetail === 'respons API tidak dikenal') {
-                      $lastDetail = 'hasil kosong (nama zona tidak cocok)';
+                  if (is_array($result) && $result === [] && $lastDetail === t('waf.cf_error_default')) {
+                      $lastDetail = t('waf.cf_empty_zone');
                   }
               }
               if ($zoneId === '') {
-                  $cfError = 'zone ' . $cfZoneName . ' tidak ditemukan (HTTP ' . $lastStatus . '): ' . $lastDetail . '. Set CF_ZONE_NAME/CF_ZONE_ID eksplisit (contoh CF_ZONE_NAME=domainmu.com).';
+                  $cfError = t('waf.cf_zone_missing', [
+                      'zone' => $cfZoneName,
+                      'http' => (string) $lastStatus,
+                      'detail' => $lastDetail,
+                  ]);
               }
           }
       }
@@ -975,7 +983,7 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
                   // permission untuk dataset ini). Bukan fatal.
                   $cfEventsSkip = true;
               } else {
-                  $cfError = 'firewall events tidak terbaca: ' . waf_cf_error_text($eventsResp['data'] ?? []);
+                  $cfError = t('waf.cf_events_unreadable', ['detail' => waf_cf_error_text($eventsResp['data'] ?? [])]);
               }
           } else {
               foreach ($events as $event) {
@@ -1051,7 +1059,7 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
 <div class="card">
   <h2><?= e(t('waf.cf_title')) ?></h2>
   <p class="muted small"><?= e(t('waf.cf_subtitle')) ?></p>
-  <p class="muted small">Host dipakai dari <code>APP_URL</code>/host request/situs terdaftar. Kelola (tambah/hapus) situs di tab <a href="waf.php?tab=hosts">Hosts</a>.</p>
+  <p class="muted small"><?= t('waf.hosts_note') ?></p>
   <table class="tbl">
     <thead><tr><th><?= e(t('waf.col_domain')) ?></th><th><?= e(t('waf.col_status')) ?></th><th><?= e(t('waf.col_title')) ?></th><th><?= e(t('waf.col_time')) ?></th><th><?= e(t('waf.col_size')) ?></th></tr></thead>
     <tbody>
@@ -1199,7 +1207,7 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
         <thead><tr><th><?= e(t('wafdash.col_unit')) ?></th><th><?= e(t('waf.col_status')) ?></th></tr></thead>
         <tbody>
         <?php foreach ($services as $s): ?>
-          <tr><td style="font-family:var(--mono,monospace)"><?= e((string) ($s['name'] ?? '-')) ?></td><td><?= e((string) ($s['status'] ?? '-')) ?></td></tr>
+          <tr><td style="font-family:var(--mono,monospace)"><?= e((string) ($s['name'] ?? '-')) ?></td><td><?= e(wafc_status_label($s['status'] ?? 'tidak ada')) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
       </table>

@@ -87,17 +87,43 @@ function wafc_run(array $argv, int $timeout = 10): array
 /**
  * Status unit systemd tanpa shell (argv array).
  */
+/**
+ * Label status unit untuk tampilan, terbahasa (aktif/nonaktif/tidak ada).
+ */
+function wafc_status_label(string $status): string
+{
+    $map = [
+        'active' => 'wafdash.status_active',
+        'inactive' => 'wafdash.status_inactive',
+        'failed' => 'wafdash.status_inactive',
+        'activating' => 'wafdash.status_unknown',
+        'deactivating' => 'wafdash.status_unknown',
+        'unknown' => 'wafdash.status_unknown',
+        'tidak ada' => 'wafdash.status_missing',
+    ];
+    return t($map[$status] ?? 'wafdash.status_unknown');
+}
+
 function wafc_service_status(string $unit, bool $userScope = false): string
 {
     if (!preg_match('/^[a-zA-Z0-9@._:-]{1,128}$/', $unit)) {
         return 'tidak ada';
     }
-    $argv = $userScope ? ['systemctl', '--user', 'is-active', $unit] : ['systemctl', 'is-active', $unit];
-    [$out, $exit] = wafc_run($argv, 5);
+    $base = $userScope ? ['systemctl', '--user'] : ['systemctl'];
+    [$out, $exit] = wafc_run([...$base, 'is-active', $unit], 5);
     // systemctl exit non-zero sah untuk unit mati/ tidak ada; stdout tetap
     // informasi yang berguna, jadi pakai stdout bila ada.
     $out = trim($out);
     if ($out !== '') {
+        // Unit yang tidak ada di scope ini bisa melaporkan "inactive" (bukan
+        // "tidak ada"). Cek LoadState supaya fallback ke scope lain tidak
+        // salah dikatakan hidup/matikan.
+        if (in_array($out, ['inactive', 'failed', 'unknown'], true)) {
+            [$ls] = wafc_run([...$base, 'show', '-p', 'LoadState', $unit], 5);
+            if (trim($ls) === 'LoadState=not-found') {
+                return 'tidak ada';
+            }
+        }
         return $out;
     }
     return $exit === 0 ? 'active' : 'tidak ada';

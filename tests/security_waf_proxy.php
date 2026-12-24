@@ -47,8 +47,26 @@ putenv('RACOOON_WAF_DB=');
 check('rejects shell metacharacters in unit', wafc_service_status('racoon-waf; id') === 'tidak ada');
 check('rejects path traversal in unit', wafc_service_status('../../etc/passwd') === 'tidak ada');
 check('known unit returns status text', is_string(wafc_service_status('sshd')));
-check('inactive unit reports inactive (exit code not swallowed)', wafc_service_status('sshd') === 'inactive');
+// Unit mati yang benar-benar ada (LoadState != not-found) harus melaporkan
+// "inactive", bukan "tidak ada". Pilih unit mati dari systemd supaya tes
+// tidak bergantung pada paket yang dipasang di mesin tertentu.
+$inactiveUnits = [];
+foreach (array_filter(array_map('trim', explode('\n', (string) shell_exec('systemctl list-units --type=service --state=inactive --no-legend --plain 2>/dev/null')))) as $name) {
+    [$ls] = wafc_run(['systemctl', 'show', '-p', 'LoadState', $name], 5);
+    if (trim($ls) === 'LoadState=loaded') {
+        $inactiveUnits[] = $name;
+    }
+}
+$inactiveUnit = $inactiveUnits[0] ?? '';
+if ($inactiveUnit !== '') {
+    check('inactive unit reports inactive (exit code not swallowed)', wafc_service_status($inactiveUnit) === 'inactive');
+    check('inactive unit is not reported as missing', wafc_service_status($inactiveUnit) !== 'tidak ada');
+} else {
+    echo "skip  no inactive service unit on this host\n";
+}
 check('nonexistent unit does not crash', is_string(wafc_service_status('definitely-not-a-unit')));
+check('missing unit reports tidak ada, not inactive', wafc_service_status('racoon-waf-does-not-exist') === 'tidak ada');
+check('missing unit in user scope also tidak ada', wafc_service_status('racoon-waf-does-not-exist', true) === 'tidak ada');
 check('wafc_run returns exit code', wafc_run(['/bin/sh', '-c', 'exit 7'])[1] === 7);
 check('wafc_run returns stdout', trim(wafc_run(['/bin/sh', '-c', 'echo ok'])[0]) === 'ok');
 
