@@ -868,10 +868,9 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
   $flowsTotal = null;
   $flowsPath = __DIR__ . '/../../racoon-data/skyproxy-flows-lab.sqlite3';
   if (is_file($flowsPath)) {
-      $pyCode = 'import sqlite3,sys; c=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro", uri=True); print(c.execute("SELECT count(*) FROM flows").fetchone()[0])';
-      $out = shell_exec('python3 -c ' . escapeshellarg($pyCode) . ' ' . escapeshellarg($flowsPath) . ' 2>/dev/null');
-      if (is_string($out) && trim($out) !== '') {
-          $flowsTotal = (int) trim($out);
+      $flows = wafc_sqlite_query($flowsPath, 'SELECT count(*) AS n FROM flows');
+      if ($flows !== [] && isset($flows[0]['n'])) {
+          $flowsTotal = (int) $flows[0]['n'];
       }
   }
   // Host telemetry dari konfigurasi instalasi ini (bukan daftar hardcoded).

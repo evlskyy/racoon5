@@ -309,6 +309,29 @@ function skyx_status_label(string $status): string
     };
 }
 
+/**
+ * Cek executable di PATH tanpa shell (pakai getenv('PATH'), bukan command -v).
+ */
+function skyx_bin_in_path(string $bin): bool
+{
+    if ($bin === '' || !preg_match('/^[a-zA-Z0-9@._-]{1,128}$/', $bin)) {
+        return false;
+    }
+    $path = (string) getenv('PATH');
+    if ($path === '') {
+        return false;
+    }
+    foreach (explode(PATH_SEPARATOR, $path) as $dir) {
+        if ($dir === '') {
+            continue;
+        }
+        if (is_executable($dir . '/' . $bin)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 $error = '';
 $target = '';
 $command = 'scan';
@@ -743,7 +766,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
                 $bin = (string) (getenv('NETTACKER_BIN') ?: skyx_settings()['nettacker_bin']);
                 $runnable = $bin !== ''
                     ? is_executable($bin)
-                    : trim((string) @shell_exec('command -v nettacker')) !== '';
+                    : skyx_bin_in_path('nettacker');
                 $deferWorker = !$runnable;
             }
             if (!$deferWorker) {

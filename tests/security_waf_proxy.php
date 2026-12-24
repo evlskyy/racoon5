@@ -52,6 +52,37 @@ check('nonexistent unit does not crash', is_string(wafc_service_status('definite
 check('wafc_run returns exit code', wafc_run(['/bin/sh', '-c', 'exit 7'])[1] === 7);
 check('wafc_run returns stdout', trim(wafc_run(['/bin/sh', '-c', 'echo ok'])[0]) === 'ok');
 
+// --- wafc_db_path: dua layout docker vs native -----------------------------
+$base = sys_get_temp_dir() . '/waf-base-' . uniqid();
+mkdir($base . '/racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf', 0777, true);
+mkdir($base . '/racoon-data/plugins/racoonwan-waf/data/racoonwan-skyproxy-waf', 0777, true);
+file_put_contents($base . '/racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3', '');
+file_put_contents($base . '/racoon-data/plugins/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3', '');
+check('prefers docker skyproxy path when both exist', str_ends_with(wafc_db_path($base), 'plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3'));
+unlink($base . '/racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3');
+check('falls back to native path when docker missing', str_ends_with(wafc_db_path($base), 'plugins/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3'));
+unlink($base . '/racoon-data/plugins/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3');
+check('defaults to native when nothing exists', str_ends_with(wafc_db_path($base), 'plugins/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3'));
+rmdir($base . '/racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf');
+rmdir($base . '/racoon-data/plugins/skyproxy/racoonwan-waf/data');
+rmdir($base . '/racoon-data/plugins/skyproxy/racoonwan-waf');
+rmdir($base . '/racoon-data/plugins/skyproxy');
+rmdir($base . '/racoon-data/plugins/racoonwan-waf/data/racoonwan-skyproxy-waf');
+rmdir($base . '/racoon-data/plugins/racoonwan-waf/data');
+rmdir($base . '/racoon-data/plugins/racoonwan-waf');
+rmdir($base . '/racoon-data/plugins');
+rmdir($base . '/racoon-data');
+
+// --- wafc_sqlite_query: DB pelengkap (mis. skyproxy-flows-lab) ---------------
+$flowsDb = tempnam(sys_get_temp_dir(), 'flows-');
+unlink($flowsDb);
+$pdo = new PDO('sqlite:' . $flowsDb);
+$pdo->exec('CREATE TABLE flows (id INTEGER PRIMARY KEY, target TEXT)');
+$pdo->exec("INSERT INTO flows (target) VALUES ('http://a/1'), ('http://b/2')");
+check('flows count via wafc_sqlite_query', (int) wafc_sqlite_query($flowsDb, 'SELECT count(*) AS n FROM flows')[0]['n'] === 2);
+check('flows query on missing db returns empty', wafc_sqlite_query('/tmp/no-such-flows.sqlite3', 'SELECT count(*) AS n FROM flows') === []);
+unlink($flowsDb);
+
 // --- proxy_allow_url: allowlist + SSRF ------------------------------------
 $cases = [
     ['http://127.0.0.1:8099/x', 'lab', true],

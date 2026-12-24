@@ -11,13 +11,27 @@ declare(strict_types=1);
  * Path of the WAF SQLite log. Override with RACOOON_WAF_DB for custom
  * deployments / tests.
  */
-function wafc_db_path(): string
+function wafc_db_path(?string $baseDir = null): string
 {
     $override = getenv('RACOOON_WAF_DB');
     if (is_string($override) && $override !== '') {
         return $override;
     }
-    return __DIR__ . '/../../racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3';
+    $base = $baseDir ?? dirname(__DIR__, 2);
+    // Dua layout yang beredar: deploy docker (/var/www/racoon-data/plugins/skyproxy/...)
+    // dan instalasi native (plugin di racoon-data/plugins/<id>/data/<plugin id>).
+    // Pakai yang ada; kalau tidak ada, default ke native supaya error jelas
+    // di log dan dashboard kosong (bukan salah path).
+    $candidates = [
+        $base . '/racoon-data/plugins/skyproxy/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3',
+        $base . '/racoon-data/plugins/racoonwan-waf/data/racoonwan-skyproxy-waf/waf-log.sqlite3',
+    ];
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            return $path;
+        }
+    }
+    return $candidates[1];
 }
 
 /**
@@ -96,7 +110,15 @@ function wafc_service_status(string $unit, bool $userScope = false): string
  */
 function wafc_sqlite_json(string $sql, array $params = []): array
 {
-    $db = wafc_db_path();
+    return wafc_sqlite_query(wafc_db_path(), $sql, $params);
+}
+
+/**
+ * Sama seperti wafc_sqlite_json tapi jalan pada file DB spesifik (dipakai
+ * untuk DB pelengkap seperti skyproxy-flows-lab.sqlite3 yang path-nya berbeda).
+ */
+function wafc_sqlite_query(string $db, string $sql, array $params = []): array
+{
     if (!is_file($db)) {
         return [];
     }
@@ -113,7 +135,7 @@ function wafc_sqlite_json(string $sql, array $params = []): array
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {
-        error_log('wafc_sqlite_json: ' . $e->getMessage());
+        error_log('wafc_sqlite_query: ' . $e->getMessage());
         return [];
     }
 }
