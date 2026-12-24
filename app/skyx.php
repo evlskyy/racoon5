@@ -383,7 +383,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
             header('Location: /skyx');
             exit;
         }
-        $dBase = __DIR__ . '/../../racoon-data/skyx';
+        $dBase = SKYX_BASE;
         $dStatus = (string) ($dJob['status'] ?? '');
         if (!in_array($dStatus, ['queued', 'running'], true)) {
             @unlink($dBase . '/jobs/' . $did . '.json');
@@ -412,7 +412,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
             header('Location: /skyx');
             exit;
         }
-        $jobsDir = __DIR__ . '/../../racoon-data/skyx/jobs';
+        $jobsDir = SKYX_JOBS;
         if (!is_dir($jobsDir)) {
             mkdir($jobsDir, 0775, true);
         }
@@ -737,7 +737,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
             }
             if (!$deferWorker) {
                 $worker = __DIR__ . '/../../skyx-engine/skyx_worker.py';
-                $spawn = 'setsid /usr/bin/python3 ' . escapeshellarg($worker) . ' '
+                $spawn = 'SKYX_DATA=' . escapeshellarg(SKYX_BASE) . ' setsid /usr/bin/python3 ' . escapeshellarg($worker) . ' '
                     . escapeshellarg($id) . ' >/dev/null 2>&1 < /dev/null &';
                 exec($spawn);
             }

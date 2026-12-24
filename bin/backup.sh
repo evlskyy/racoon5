@@ -81,6 +81,14 @@ PY
     chmod 600 "$DEST/cache/skyproxy-cache.sqlite3"
 fi
 
+# Plugin sources/configs (advisory plugin registry + logs); keep private.
+if [ -d "$ROOT/plugins-src" ]; then
+    cp -a "$ROOT/plugins-src" "$DEST/plugins"
+fi
+if [ -d "$ROOT/plugins" ]; then
+    cp -a "$ROOT/plugins" "$DEST/plugins-local"
+fi
+
 # Configs may contain proxy credentials; keep them private.
 for f in "$ROOT"/proxy/skyProxy-*.json "$ROOT"/app/config.php; do
     [ -f "$f" ] && cp -a "$f" "$DEST/config/"

@@ -38,7 +38,9 @@ from skyx_report import finalize_job_report
 from skyx_scope import ScopePolicy, ScopeViolation, evaluate_action
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DATA_HOME = PROJECT_ROOT.parent / "racoon-data"
+# skyx-engine is one level below the repo root; racoon-data lives next to
+# the repo root (bare-metal: <parent>/racoon-data; Docker: /var/www/racoon-data).
+DATA_HOME = PROJECT_ROOT.parent.parent / "racoon-data"
 BASE = Path(os.environ.get("SKYX_DATA") or DATA_HOME / "skyx")
 JOBS = BASE / "jobs"
 LOGS = BASE / "logs"
@@ -65,14 +67,20 @@ except Exception:
     SETTINGS = {}
 REPO = Path(os.environ.get("SKYX_HOME", "/opt/skyX"))
 if not (REPO / "main.py").is_file():
-    for _candidate in (Path.home() / "skyX⁵", Path.home() / "skyX"):
+    for _candidate in (
+        Path.home() / "skyX⁵",
+        Path.home() / "skyX",
+    ):
         if (_candidate / "main.py").is_file():
             REPO = _candidate
             break
 PYTHON = os.environ.get("SKYX_PYTHON", "")
 if not PYTHON or not os.path.isfile(PYTHON):
     _venv_python = REPO / "venv/bin/python3"
-    PYTHON = str(_venv_python) if _venv_python.is_file() else "/opt/skyX/venv/bin/python3"
+    if _venv_python.is_file():
+        PYTHON = str(_venv_python)
+    else:
+        PYTHON = sys.executable or "/usr/bin/python3"
 PROXY_CFG = PROJECT_ROOT.parent / "proxy" / "skyProxy-lab.local.json"
 MAX_RUN = 3600
 
@@ -2364,14 +2372,23 @@ def main():
             f"CMD: {shlex.join(cmd)}\n".encode()
         )
         log.flush()
-        proc = subprocess.Popen(
-            cmd,
-            cwd=str(REPO),
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            env=env,
-            start_new_session=True,
-        )
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                cwd=str(REPO if REPO.is_dir() else PROJECT_ROOT.parent),
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                env=env,
+                start_new_session=True,
+            )
+        except OSError as exc:
+            job["status"] = "failed"
+            job["finished"] = now()
+            job["error"] = f"gagal menjalankan perintah: {exc}"[:500]
+            save_job(job)
+            log.write(f"[skyx] gagal menjalankan perintah: {exc}\n".encode())
+            log.flush()
+            return 1
         job["pid"] = proc.pid
         save_job(job)
         cancelled = False
