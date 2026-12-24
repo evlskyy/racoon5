@@ -15,9 +15,9 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 
 **Payload unik.** Setiap payload punya token sendiri lewat p.php. Saat halaman target memuat payload itu, callback masuk ke collector dan bisa dilacak sesuai payloadnya.
 
-**Collector dan beacon.** beacon.php menerima data dari halaman yang terpapar, seperti URL, header, isi form, dan screenshot kalau diminta. Hasilnya disimpan sebagai laporan.
+**Collector dan beacon.** beacon.php menerima data dari halaman yang terpapar, seperti URL, header, isi form, dan screenshot kalau diminta. Hasilnya disimpan sebagai laporan. Flag koleksi di konfigurasi payload adalah sumber kebenaran: request klien tidak bisa mengaktifkan kembali field yang dimatikan, dan field yang dimatikan ditolak atau dibiarkan kosong.
 
-**Dasbor.** Halaman dasbor menampilkan aktivitas terbaru. Laporan berisi detail per temuan. Sesi menampung interaksi yang terekam. API key dibuat di panel dan dipakai lewat header Bearer untuk otomasi. Killswitch menahan koleksi: beacon masih jalan, tapi laporan baru tidak disimpan.
+**Dasbor.** Halaman dasbor menampilkan aktivitas terbaru. Laporan berisi detail per temuan. Sesi menampung interaksi yang terekam. API key dibuat di panel dan dipakai lewat header Bearer untuk otomasi. Killswitch menahan koleksi: beacon masih jalan, tapi laporan baru tidak disimpan. Laporan dan alert dari payload tanpa pemilik jatuh ke akun ber-role `admin`; alert keamanan ke Telegram dikirim sebagai teks polos dengan karakter kontrol dibuang.
 
 **Plugin racoonwan-waf.** Plugin ini memeriksa request di lane WAF. Ia memblokir pola umum seperti SQLi, XSS, path traversal, dan user-agent scanner, lalu membatasi laju per IP. Jalur /p.php dan /beacon.php dikecualikan supaya callback tidak terblokir.
 
@@ -237,4 +237,4 @@ Pakai racoon hanya pada domain milik sendiri atau yang punya izin tertulis. Blin
 
 ## Riwayat perubahan
 
-Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat perubahan publik. Perubahan terbaru menyelaraskan folder data skyX dan fallback worker, memuat plugin dari folder data dengan fallback sumber, menyertakan plugin dalam backup, serta memperbaiki health check untuk path panel, ingress tunnel, dan unit systemd pengguna.
+Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat perubahan publik. Perubahan terbaru menyelaraskan folder data skyX dan fallback worker, memuat plugin dari folder data dengan fallback sumber, menyertakan plugin dalam backup, memperbaiki health check untuk path panel, ingress tunnel, dan unit systemd pengguna, menegakkan flag koleksi payload di beacon dan laporan probe, jatuh ke role admin untuk laporan tanpa pemilik, serta mengirim alert keamanan Telegram sebagai teks polos.

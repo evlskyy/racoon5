@@ -98,6 +98,8 @@ function probe_log(array $payload, array $params, array $server): ?array
         return null;
     }
 
+    $collectCfg = payload_config($payload)['collect'];
+
     $headers = [
         'referer' => !empty($collectCfg['referer']) && $referer !== '' ? mb_substr($referer, 0, 2000) : '',
         'host' => (string) ($server['HTTP_HOST'] ?? ''),
@@ -106,8 +108,6 @@ function probe_log(array $payload, array $params, array $server): ?array
         'x_forwarded_for' => (string) ($server['HTTP_X_FORWARDED_FOR'] ?? ''),
         'x_racoon_original_host' => (string) ($server['HTTP_X_RACOON_ORIGINAL_HOST'] ?? ''),
     ];
-
-    $collectCfg = payload_config($payload)['collect'];
 
     $extra = [
         'kind' => $kind,

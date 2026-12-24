@@ -12,6 +12,11 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 - **Plugin loading** — the default `RACOON_PLUGIN_DIR` reads `racoon-data/plugins/`, with a fallback to `plugins-src/` when no registry is installed in the data directory yet.
 - **Backups** — backups include plugin sources/configuration in addition to the full data tree.
 - **Health checks** — `ops/status.py` probes the configured panel path and treats HTTP error responses as reachable; `ops/ecosystem-health.sh` reads the active Cloudflare tunnel config, reports failed systemd user units, and checks WAF/racproxy units; `bin/status.sh` now covers `racoon-skyx`, `racoon-waf`, and `racoon-racproxy`.
+- **Beacon collection flags** — collection settings in the payload configuration are now authoritative. A client request cannot re-enable disabled DOM, localStorage, cookies, extra, referer/UA, CSP, screenshot, spider, persistent, or attach fields, and restricted payloads reject attach calls for disabled fields.
+- **Probe report headers** — probe reports now save Referer and User-Agent headers according to the payload's `collect` settings, so disabled header collection stays empty.
+- **Report owner fallback** — reports and alerts from payloads without an `owner_id` now fall back to the account with role `admin` first, keeping the legacy `username=admin` fallback for older data.
+- **Telegram security alerts** — alert messages are sent as plain text and control characters are stripped, instead of HTML-escaping values such as `&` or `<`.
+- **Collector bundle** — removed a duplicate `rac_at` assignment from the collector source and rebuilt `app/assets/collector-built.js`.
 
 ### Added
 
@@ -20,7 +25,8 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 
 ### Documentation
 
-- Updated `README.md` and `README.id` with links to `INSTALL.md` and `CHANGELOG.md`, and documented that the first admin account is created through the local CLI rather than a web setup page.
+- Updated `README.md` and `README.id` with links to `INSTALL.md` and `CHANGELOG.md`, documented CLI-first admin setup, and documented that payload collection flags are authoritative and ownerless reports fall back to the admin role.
+- Updated `INSTALL.md` with verification notes for collection flags, report ownership fallback, and plain-text Telegram alerts.
 
 ### Security
 

@@ -83,6 +83,7 @@ Then open the dashboard locally:
 - Installed plugins live in `racoon-data/plugins/`; the PHP loader falls back to `plugins-src/` when the data plugin registry has not been installed yet.
 - Keep the data directory private (`700`) and sensitive JSON files owner-only (`600`).
 - Backups include the full data tree, including skyX jobs/reports and plugins. Run `bash bin/backup.sh` to create a verified backup.
+- Payload `collect` flags are authoritative in the beacon and probe log: disabled fields stay empty and disabled attach fields are rejected. Reports or alerts from payloads without an owner fall back to the account with role `admin` (with legacy `username=admin` fallback). Security alerts to Telegram are sent as plain text with control characters stripped.
 
 ## Verify the install
 

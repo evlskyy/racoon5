@@ -102,24 +102,33 @@ function telegram_send(string $message): bool
 
 function security_alert(string $event, array $data = []): void
 {
+    telegram_send(security_alert_text($event, $data));
+}
+
+function security_alert_text(string $event, array $data = []): string
+{
+    $clean = static function (string $value): string {
+        return (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', mb_scrub($value, 'UTF-8'));
+    };
+
     $lines = [
         'racoon⁵ alert',
-        'Event: ' . $event,
+        'Event: ' . $clean($event),
         'Time: ' . date('c'),
         'IP: ' . (client_ip() ?: '-'),
-        'UA: ' . mb_substr(mb_scrub((string) ($_SERVER['HTTP_USER_AGENT'] ?? '-'), 'UTF-8'), 0, 300),
+        'UA: ' . mb_substr($clean((string) ($_SERVER['HTTP_USER_AGENT'] ?? '-')), 0, 300),
     ];
 
     foreach ($data as $key => $value) {
         if (is_array($value)) {
             $value = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
-        // Strip control characters so a value cannot forge extra lines in the
-        // plain-text Telegram message.
-        $label = (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $key);
-        $text = (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', mb_scrub((string) $value, 'UTF-8'));
-        $lines[] = e($label) . ': ' . e(mb_substr($text, 0, 500));
+        // Pesan Telegram dikirim sebagai teks polos: cukup buang karakter
+        // kontrol agar nilai tidak bisa memalsukan baris baru, tanpa HTML escape.
+        $label = $clean((string) $key);
+        $text = $clean((string) $value);
+        $lines[] = $label . ': ' . mb_substr($text, 0, 500);
     }
 
-    telegram_send(implode("\n", $lines));
+    return implode("\n", $lines);
 }

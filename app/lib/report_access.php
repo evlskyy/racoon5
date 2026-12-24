@@ -14,11 +14,22 @@ function report_owner_for_payload(array $payload): array
     $ownerId = (string) ($payload['owner_id'] ?? '');
     $owner = $ownerId !== '' ? users_store()->find($ownerId) : null;
     if ($owner === null) {
+        // Utamakan akun ber-role admin (sumber otorisasi is_admin()); nama
+        // pengguna 'admin' hanya fallback untuk data lama. Dengan begitu
+        // payload tanpa owner_id tetap menemukan admin yang username-nya
+        // bukan 'admin'.
+        $legacyAdmin = null;
         foreach (users_store()->all() as $candidate) {
-            if (($candidate['username'] ?? '') === 'admin') {
+            if (($candidate['role'] ?? '') === 'admin') {
                 $owner = $candidate;
                 break;
             }
+            if ($legacyAdmin === null && ($candidate['username'] ?? '') === 'admin') {
+                $legacyAdmin = $candidate;
+            }
+        }
+        if ($owner === null) {
+            $owner = $legacyAdmin;
         }
     }
     if ($owner !== null) {
