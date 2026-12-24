@@ -1080,7 +1080,7 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
 
   <?php if (!$cfConfigured): ?>
     <div class="alert ok" style="margin-top:16px">
-      <?= e(t('waf.cf_notoken', ['file' => $cfConfig['file'], 'zone' => ($cfZoneName !== '' ? $cfZoneName : '(belum diset)')])) ?>
+      <?= e(t('waf.cf_notoken', ['file' => $cfConfig['file'], 'zone' => ($cfZoneName !== '' ? $cfZoneName : t('waf.cf_zone_unset'))])) ?>
     </div>
   <?php elseif ($cfEventsSkip): ?>
     <div class="alert ok" style="margin-top:16px"><?= e(t('waf.cf_skip')) ?></div>
