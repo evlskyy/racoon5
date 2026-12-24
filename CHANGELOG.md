@@ -18,6 +18,7 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 - **Telegram security alerts** — alert messages are sent as plain text and control characters are stripped, instead of HTML-escaping values such as `&` or `<`.
 - **Collector bundle** — removed a duplicate `rac_at` assignment from the collector source and rebuilt `app/assets/collector-built.js`.
 - **Dashboard header** — removed the duplicate right-side `racoon⁵` text label from the topbar; the logo image remains as the brand mark.
+- **Report share UI** — the share creation form, its create button, and the no-share message are no longer rendered on the report page; the unused share creation/empty translations are removed too. Existing share links remain visible, and the share link card/action appear only when at least one share exists.
 
 ### Added
 
@@ -26,8 +27,8 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 
 ### Documentation
 
-- Updated `README.md` and `README.id` with links to `INSTALL.md` and `CHANGELOG.md`, documented CLI-first admin setup, and documented that payload collection flags are authoritative, ownerless reports fall back to the admin role, and the topbar uses the logo image only.
-- Updated `INSTALL.md` with verification notes for collection flags, report ownership fallback, and plain-text Telegram alerts.
+- Updated `README.md` and `README.id` with links to `INSTALL.md` and `CHANGELOG.md`, documented CLI-first admin setup, and documented that payload collection flags are authoritative, ownerless reports fall back to the admin role, the topbar uses the logo image only, and report share creation is not shown.
+- Updated `INSTALL.md` with verification notes for collection flags, report ownership fallback, plain-text Telegram alerts, and the removal of the report share creation UI.
 
 ### Security
 

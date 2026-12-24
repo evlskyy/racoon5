@@ -85,6 +85,7 @@ Then open the dashboard locally:
 - Backups include the full data tree, including skyX jobs/reports and plugins. Run `bash bin/backup.sh` to create a verified backup.
 - Payload `collect` flags are authoritative in the beacon and probe log: disabled fields stay empty and disabled attach fields are rejected. Reports or alerts from payloads without an owner fall back to the account with role `admin` (with legacy `username=admin` fallback). Security alerts to Telegram are sent as plain text with control characters stripped.
 - The dashboard topbar shows only the logo image as its brand mark; the duplicate `racoon⁵` text label is not rendered.
+- The report share creation form is not shown on the report page; the share link card appears only when at least one share exists.
 
 ## Verify the install
 
