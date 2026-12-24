@@ -16,6 +16,12 @@ if (!defined('RACOON_PLUGIN_DIR')) {
     if (!is_string($configured) || $configured === '') {
         $dataDir = defined('DATA_DIR') ? (string) DATA_DIR : dirname(__DIR__, 3) . '/racoon-data';
         $configured = rtrim($dataDir, '/') . '/plugins';
+        // Bare-metal deploy may keep plugins in the repo's plugins-src/
+        // when nothing has been copied to the data dir yet.
+        $repoPlugins = dirname(__DIR__, 2) . '/plugins-src';
+        if (!is_file($configured . '/registry.json') && is_file($repoPlugins . '/registry.json')) {
+            $configured = $repoPlugins;
+        }
     }
     define('RACOON_PLUGIN_DIR', rtrim($configured, '/'));
 }
