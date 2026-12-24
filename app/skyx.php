@@ -771,9 +771,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
             }
             if (!$deferWorker) {
                 $worker = __DIR__ . '/../../skyx-engine/skyx_worker.py';
-                $spawn = 'SKYX_DATA=' . escapeshellarg(SKYX_BASE) . ' setsid /usr/bin/python3 ' . escapeshellarg($worker) . ' '
-                    . escapeshellarg($id) . ' >/dev/null 2>&1 < /dev/null &';
-                exec($spawn);
+                // Tanpa shell: argv array + setsid sebagai executable, output ke
+                // /dev/null, dan env SKYX_DATA diteruskan ke proses child.
+                putenv('SKYX_DATA=' . SKYX_BASE);
+                $desc = [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
+                $workerProc = @proc_open(['/usr/bin/setsid', '/usr/bin/python3', $worker, $id], $desc, $workerPipes);
+                if (is_resource($workerProc)) {
+                    foreach ($workerPipes as $pipe) {
+                        if (is_resource($pipe)) {
+                            fclose($pipe);
+                        }
+                    }
+                }
             }
             header('Location: /skyx?job=' . rawurlencode($id));
             exit;
