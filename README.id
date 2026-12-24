@@ -62,6 +62,8 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 ├── skyx-engine/           worker/queue skyX (Python)
 ├── skyx-tools/            alat bantu skyX
 ├── tests/                 test otomatis
+├── CHANGELOG.md           riwayat perubahan publik
+├── INSTALL.md             panduan instalasi dan admin pertama
 ├── Dockerfile
 ├── docker-compose.yml
 └── install.py
@@ -117,6 +119,8 @@ docker compose exec -u www-data racoon php bin/init.php admin
 ```
 
 Setelah itu buka `http://127.0.0.1:8080/manage` (port host Docker, bisa diubah lewat `dockerHttpPort` di `.env`). Kalau berjalan dengan Apache dan PHP di mesin sendiri, dashboard ada di `http://127.0.0.1:8099/manage`.
+
+racoon tidak membuka halaman setup pertama di web. Akun admin pertama dibuat hanya lewat CLI lokal (`bin/init.php`), jadi tidak ada endpoint setup yang bisa diakses sebelum admin ada. Password dibaca lewat stdin dan minimal 8 karakter. Untuk mereset sandi admin yang sudah ada, tambahkan `--update`; untuk mengelola user tambahan, pakai `php bin/user.php`. Panduan lengkap ada di [INSTALL.md](INSTALL.md), riwayat perubahan di [CHANGELOG.md](CHANGELOG.md).
 
 ### Tunnel Cloudflare
 
@@ -230,3 +234,7 @@ Folder `racoon-data/` dan file `.env` tidak di-commit. Sudah di luar daftar trac
 Token tunnel, token API Cloudflare, password admin, dan API key tidak ditulis di repo. Kalau ada yang bocor, rotasi dari dashboard Cloudflare atau panel aplikasi.
 
 Pakai racoon hanya pada domain milik sendiri atau yang punya izin tertulis. Blind XSS memicu eksekusi JavaScript di browser orang lain, jadi butuh pertimbangan etis dan legal.
+
+## Riwayat perubahan
+
+Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat perubahan publik. Perubahan terbaru menyelaraskan folder data skyX dan fallback worker, memuat plugin dari folder data dengan fallback sumber, menyertakan plugin dalam backup, serta memperbaiki health check untuk path panel, ingress tunnel, dan unit systemd pengguna.

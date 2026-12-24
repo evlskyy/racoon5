@@ -61,6 +61,8 @@ racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everythin
 ├── proxy/                 proxy engines (skyProxy, racProxy) + config
 ├── skyx-engine/           skyX workers/queue (Python)
 ├── skyx-tools/            skyX helper tools
+├── CHANGELOG.md           public change history
+├── INSTALL.md             install and first admin guide
 ├── Dockerfile
 ├── docker-compose.yml
 └── install.py
@@ -116,6 +118,8 @@ docker compose exec -u www-data racoon php bin/init.php admin
 ```
 
 After that, open `http://127.0.0.1:8080/manage` (the host Docker port can be changed with `dockerHttpPort` in `.env`). If you run Apache and PHP directly on the machine, the dashboard is at `http://127.0.0.1:8099/manage`.
+
+racoon does not expose a web-based first-run setup page. The first admin account is created only from the local CLI (`bin/init.php`), so no setup endpoint is reachable before an admin exists. The password is read from stdin and must be at least 8 characters. To reset an existing admin password, add `--update`; manage additional users with `php bin/user.php`. See [INSTALL.md](INSTALL.md) for the full guide and [CHANGELOG.md](CHANGELOG.md) for recent changes.
 
 ### Cloudflare Tunnel
 
@@ -292,3 +296,7 @@ The `racoon-data/` folder and `.env` are not committed. They are ignored in `.gi
 Tunnel tokens, Cloudflare API tokens, admin passwords, and API keys are not written in the repo. If something leaks, rotate it from the Cloudflare dashboard or the app panel.
 
 Use racoon only on domains you own or have written permission for. Blind XSS executes JavaScript in other people's browsers, so it needs ethical and legal consideration.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the public change history. Recent changes align the skyX data directory and worker fallback, load plugins from the data directory with a source fallback, include plugins in backups, and fix health checks for the panel path, tunnel ingress, and systemd user units.
