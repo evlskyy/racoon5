@@ -84,6 +84,7 @@ Then open the dashboard locally:
 - Keep the data directory private (`700`) and sensitive JSON files owner-only (`600`).
 - Backups include the full data tree, including skyX jobs/reports and plugins. Run `bash bin/backup.sh` to create a verified backup.
 - Payload `collect` flags are authoritative in the beacon and probe log: disabled fields stay empty and disabled attach fields are rejected. Reports or alerts from payloads without an owner fall back to the account with role `admin` (with legacy `username=admin` fallback). Security alerts to Telegram are sent as plain text with control characters stripped.
+- The dashboard topbar shows only the logo image as its brand mark; the duplicate `racoon⁵` text label is not rendered.
 
 ## Verify the install
 

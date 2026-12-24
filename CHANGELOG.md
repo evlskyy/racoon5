@@ -17,6 +17,7 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 - **Report owner fallback** — reports and alerts from payloads without an `owner_id` now fall back to the account with role `admin` first, keeping the legacy `username=admin` fallback for older data.
 - **Telegram security alerts** — alert messages are sent as plain text and control characters are stripped, instead of HTML-escaping values such as `&` or `<`.
 - **Collector bundle** — removed a duplicate `rac_at` assignment from the collector source and rebuilt `app/assets/collector-built.js`.
+- **Dashboard header** — removed the duplicate right-side `racoon⁵` text label from the topbar; the logo image remains as the brand mark.
 
 ### Added
 
@@ -25,7 +26,7 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 
 ### Documentation
 
-- Updated `README.md` and `README.id` with links to `INSTALL.md` and `CHANGELOG.md`, documented CLI-first admin setup, and documented that payload collection flags are authoritative and ownerless reports fall back to the admin role.
+- Updated `README.md` and `README.id` with links to `INSTALL.md` and `CHANGELOG.md`, documented CLI-first admin setup, and documented that payload collection flags are authoritative, ownerless reports fall back to the admin role, and the topbar uses the logo image only.
 - Updated `INSTALL.md` with verification notes for collection flags, report ownership fallback, and plain-text Telegram alerts.
 
 ### Security
