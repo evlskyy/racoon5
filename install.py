@@ -572,7 +572,7 @@ def main() -> None:
         print("    - Arahkan DNS/tunnel ke host ini (lihat deploy/README.md)")
     print(f"    - Buat/reset user: cd {install_dir} && docker compose exec -u www-data racoon php bin/init.php <user>")
     print(f"    - Hentikan:        cd {install_dir} && docker compose down")
-    print("    - Monitor Halaman (opsional): lihat ops/README.md (cron + alert, kredensial di luar repo)")
+    print("    - Monitor Halaman (opsional): file backend/config/tes sudah ikut paket, tapi cron tidak aktif otomatis. Aktifkan lewat /waf?tab=monitor (admin) atau crontab ops/page_monitor.cron; hapus target permanen/clear riwayat dari tab itu. Lihat ops/README.md.")
     print()
 
 

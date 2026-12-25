@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/layout.php';
 require_once __DIR__ . '/lib/waf-db.php';
+require_once __DIR__ . '/lib/page_monitor.php';
 boot();
 
 $user = require_admin();
@@ -12,7 +13,7 @@ if (!in_array($theme, ['dracula', 'racoon', 'ares', 'racoon'], true)) {
     $theme = 'racoon';
 }
 $tab = (string) ($_GET['tab'] ?? 'overview');
-if (!in_array($tab, ['overview', 'events', 'hosts', 'policies', 'skyproxy', 'service', 'telemetry'], true)) {
+if (!in_array($tab, ['overview', 'events', 'hosts', 'monitor', 'policies', 'skyproxy', 'service', 'telemetry'], true)) {
     $tab = 'overview';
 }
 
@@ -314,6 +315,9 @@ $denyList = array_values(array_map('strval', (array) ($pluginSettings['deny_ips'
 $allowList = array_values(array_map('strval', (array) ($pluginSettings['allow_ips'] ?? [])));
 $denyHostList = array_values(array_map('strval', (array) ($pluginSettings['deny_hosts'] ?? [])));
 $sites = wafc_load_sites();
+$pmStats = $tab === 'monitor' ? pm_snapshot_stats() : [];
+$pmSources = $tab === 'monitor' ? pm_target_sources() : [];
+$isEn = $lang === 'en';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     csrf_check();
@@ -321,7 +325,32 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($action === 'restart_waf') {
         wafc_run(['systemctl', '--user', 'restart', 'racoon-waf.service'], 15);
         $back = (string) ($_POST['return_tab'] ?? 'policies');
-        wafc_redirect(in_array($back, ['overview', 'events', 'hosts', 'policies', 'skyproxy', 'service', 'telemetry'], true) ? $back : 'policies', 'restarted');
+        wafc_redirect(in_array($back, ['overview', 'events', 'hosts', 'monitor', 'policies', 'skyproxy', 'service', 'telemetry'], true) ? $back : 'policies', 'restarted');
+    }
+    if (str_starts_with($action, 'pm_')) {
+        $allTabs = ['overview', 'events', 'hosts', 'monitor', 'policies', 'skyproxy', 'service', 'telemetry'];
+        $back = (string) ($_POST['return_tab'] ?? 'monitor');
+        $back = in_array($back, $allTabs, true) ? $back : 'monitor';
+        if ($action === 'pm_add') {
+            $res = pm_add_target((string) ($_POST['pm_url'] ?? ''));
+            wafc_redirect('monitor', $res['ok'] ? 'pm_added' : 'error');
+        }
+        if ($action === 'pm_remove') {
+            wafc_redirect('monitor', pm_remove_target((string) ($_POST['pm_url'] ?? '')) ? 'pm_removed' : 'error');
+        }
+        if ($action === 'pm_clear') {
+            $url = trim((string) ($_POST['pm_url'] ?? ''));
+            pm_clear_history($url === '' ? null : $url);
+            wafc_redirect('monitor', 'pm_cleared');
+        }
+        if ($action === 'pm_prune') {
+            pm_prune_history();
+            wafc_redirect('monitor', 'pm_pruned');
+        }
+        if ($action === 'pm_retention') {
+            wafc_redirect('monitor', pm_set_retention((int) ($_POST['pm_keep'] ?? 100)) ? 'pm_saved' : 'error');
+        }
+        wafc_redirect($back, 'error');
     }
     if ($action === 'site_add') {
         $host = strtolower(trim((string) ($_POST['site_host'] ?? '')));
@@ -461,6 +490,7 @@ $tabs = [
     'overview' => t('wafdash.tab_overview'),
     'events' => t('wafdash.tab_events'),
     'hosts' => t('wafdash.tab_hosts'),
+    'monitor' => t('wafdash.tab_monitor'),
     'policies' => t('wafdash.tab_policies'),
     'skyproxy' => t('wafdash.tab_skyproxy'),
     'service' => t('wafdash.tab_service'),
@@ -470,6 +500,7 @@ $tabSubtitles = [
     'overview' => t('wafdash.subtitle'),
     'events' => t('wafdash.events_subtitle'),
     'hosts' => t('wafdash.hosts_subtitle'),
+    'monitor' => t('wafdash.monitor_subtitle'),
     'policies' => t('wafdash.policies_subtitle'),
     'skyproxy' => t('wafdash.skyproxy_subtitle'),
     'service' => t('wafdash.service_subtitle'),
@@ -494,6 +525,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
 <link rel="stylesheet" href="/assets/app.css?v=7">
 <link rel="stylesheet" href="/assets/theme-v5.css?v=8">
 <link rel="stylesheet" href="/assets/waf-console-v2.css?v=4">
+<link rel="stylesheet" href="/assets/page-monitor.css?v=2">
 </head>
 <body>
 <div id="racoon-task-loader" class="task-loader" aria-hidden="true"><img class="task-loader-icon" src="/assets/racoonwan-icon.png" alt=""></div>
@@ -505,7 +537,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
     </a>
     <div class="wafc-brand-sub">racoonwanWAF · skyProxy_WAF :18082</div>
     <nav class="wafc-nav" aria-label="racoonwanWAF">
-      <?php foreach (['overview', 'events', 'hosts', 'policies'] as $key): ?>
+      <?php foreach (['overview', 'events', 'hosts', 'monitor', 'policies'] as $key): ?>
         <a class="<?= $tab === $key ? 'active' : '' ?>" href="waf.php?tab=<?= e($key) ?>"><?= e($tabs[$key]) ?></a>
       <?php endforeach; ?>
       <div class="wafc-side-head"><?= e(t('wafdash.side_system')) ?></div>
@@ -533,7 +565,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
         </form>
       </div>
     </header>
-<?php $savedCode = (string) ($_GET['saved'] ?? ''); $savedMap = ['site_saved' => t('wafdash.saved_site'), 'list_saved' => t('wafdash.saved_list'), 'removed' => t('wafdash.saved_removed'), 'ip_blocked' => t('wafdash.saved_ip_blocked'), 'restarted' => t('wafdash.saved_restarted'), 'error' => t('wafdash.saved_error')]; if (isset($savedMap[$savedCode])): ?>
+<?php $savedCode = (string) ($_GET['saved'] ?? ''); $savedMap = ['site_saved' => t('wafdash.saved_site'), 'list_saved' => t('wafdash.saved_list'), 'removed' => t('wafdash.saved_removed'), 'ip_blocked' => t('wafdash.saved_ip_blocked'), 'restarted' => t('wafdash.saved_restarted'), 'pm_added' => t('monitor.saved_added'), 'pm_removed' => t('monitor.saved_removed'), 'pm_cleared' => t('monitor.saved_cleared'), 'pm_pruned' => t('monitor.saved_pruned'), 'pm_saved' => t('monitor.saved_retention'), 'error' => t('wafdash.saved_error')]; if (isset($savedMap[$savedCode])): ?>
     <div class="alert <?= $savedCode === 'error' ? 'err' : 'ok' ?>"><?= e($savedMap[$savedCode]) ?></div>
 <?php endif; ?>
 
@@ -755,6 +787,178 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
         <input type="hidden" name="return_tab" value="hosts">
         <button class="btn ghost small" type="submit"><?= e(t('wafdash.restart_btn')) ?></button>
       </form>
+    </div>
+
+<?php elseif ($tab === 'monitor'): ?>
+    <?php
+      $pmCfg = pm_load_config();
+      $pmActive = array_values(array_unique(array_map('strval', (array) ($pmCfg['targets'] ?? []))));
+      $pmLatestMap = [];
+      foreach ((array) ($pmStats['latest'] ?? []) as $row) {
+          $pmLatestMap[(string) ($row['url'] ?? '')] = $row;
+      }
+      $pmCsrf = e(csrf_token());
+    ?>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label"><?= e(t('monitor.active_targets')) ?></div><div class="kpi-num"><?= count($pmActive) ?></div></div>
+      <div class="kpi"><div class="kpi-label"><?= e(t('monitor.snapshots')) ?></div><div class="kpi-num"><?= (int) ($pmStats['snapshots'] ?? 0) ?></div><div class="kpi-foot"><?= e(t('monitor.retention')) ?>: <?= (int) ($pmStats['history_per_target'] ?? 100) ?>/target</div></div>
+      <div class="kpi"><div class="kpi-label"><?= e(t('monitor.changes')) ?></div><div class="kpi-num"><?= (int) ($pmStats['changes'] ?? 0) ?></div></div>
+      <div class="kpi"><div class="kpi-label"><?= e(t('monitor.db_size')) ?></div><div class="kpi-num"><?= number_format(((int) ($pmStats['bytes'] ?? 0)) / 1024, 1) ?> KB</div></div>
+    </div>
+
+    <?php if (!empty($pmStats['error'])): ?>
+      <div class="alert err"><?= e((string) $pmStats['error']) ?> — <code>python3 ops/page_monitor.py init</code></div>
+    <?php endif; ?>
+
+    <div class="card">
+      <h2><?= e(t('monitor.add_title')) ?></h2>
+      <p class="muted small"><?= e(t('monitor.add_hint')) ?></p>
+      <form method="post" class="wafc-inline-form">
+        <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+        <input type="hidden" name="action" value="pm_add">
+        <input class="input" type="text" name="pm_url" list="pm-candidate-list" placeholder="<?= e(t('monitor.url_placeholder')) ?>" required maxlength="512">
+        <datalist id="pm-candidate-list">
+          <?php foreach ($pmSources as $src): ?><option value="<?= e((string) $src['url']) ?>"></option><?php endforeach; ?>
+        </datalist>
+        <button class="btn small" type="submit"><?= e(t('monitor.add_btn')) ?></button>
+      </form>
+      <?php if ($pmSources !== []): ?>
+        <p class="muted small" style="margin-top:10px"><?= e(t('monitor.history_sources')) ?></p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+          <?php foreach (array_slice($pmSources, 0, 40) as $src): ?>
+            <?php $inConfig = in_array((string) $src['url'], $pmActive, true); ?>
+            <?php if ($inConfig) continue; ?>
+            <form method="post" class="wafc-inline-form" style="margin:0">
+              <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+              <input type="hidden" name="action" value="pm_add">
+              <input type="hidden" name="pm_url" value="<?= e((string) $src['url']) ?>">
+              <button class="btn ghost small" type="submit" title="<?= e(implode(', ', array_map(fn ($s) => t('monitor.source_' . $s), (array) $src['sources']))) ?>">
+                + <?= e((string) $src['url']) ?> <span class="muted small">(<?= e(implode(', ', array_map(fn ($s) => t('monitor.source_' . $s), (array) $src['sources']))) ?> · <?= (int) $src['count'] ?>)</span>
+              </button>
+            </form>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <div class="card">
+      <h2><?= e(t('monitor.target_list')) ?></h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th><?= e(t('monitor.col_target')) ?></th>
+            <th><?= e(t('monitor.status')) ?></th>
+            <th><?= e(t('monitor.similarity')) ?></th>
+            <th><?= e(t('monitor.last_check')) ?></th>
+            <th><?= e(t('monitor.error')) ?></th>
+            <th><?= e(t('monitor.col_actions')) ?></th>
+          </tr></thead>
+          <tbody>
+          <?php foreach ($pmActive as $url): ?>
+            <?php
+              $row = $pmLatestMap[$url] ?? [];
+              $state = $row !== [] ? monitor_state_label($row, $isEn) : ($isEn ? 'Pending' : 'Menunggu');
+              $isChanged = (int) ($row['changed'] ?? 0) === 1 && (int) ($row['challenge'] ?? 0) !== 1;
+              $isBad = ($row['error'] ?? '') !== '' || (int) ($row['challenge'] ?? 0) === 1;
+            ?>
+            <tr>
+              <td class="mono-small"><?= e($url) ?></td>
+              <td><span class="pill <?= $isChanged ? 'pill-warn' : ($isBad ? 'pill-bad' : '') ?>"><?= e($state) ?></span></td>
+              <td><?= e(monitor_similarity($row['similarity'] ?? null)) ?></td>
+              <td class="small"><?= e((string) ($row['ts'] ?? '—')) ?></td>
+              <td class="small muted"><?= e((string) ($row['error'] ?? '')) ?></td>
+              <td>
+                <form method="post" class="wafc-inline-form" style="margin:0" onsubmit="return confirm('<?= e(t('monitor.clear_confirm')) ?>')">
+                  <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+                  <input type="hidden" name="action" value="pm_clear">
+                  <input type="hidden" name="pm_url" value="<?= e($url) ?>">
+                  <button class="btn ghost small" type="submit"><?= e(t('monitor.btn_clear_history')) ?></button>
+                </form>
+                <form method="post" class="wafc-inline-form" style="margin:0" onsubmit="return confirm('<?= e(t('monitor.remove_confirm')) ?>')">
+                  <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+                  <input type="hidden" name="action" value="pm_remove">
+                  <input type="hidden" name="pm_url" value="<?= e($url) ?>">
+                  <button class="btn ghost small wafc-btn-danger" type="submit"><?= e(t('monitor.btn_remove_permanent')) ?></button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><?= e(t('monitor.maintenance_title')) ?></h2>
+      <p class="muted small"><?= e(t('monitor.run_hint')) ?></p>
+      <form method="post" class="wafc-inline-form">
+        <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+        <input type="hidden" name="action" value="pm_retention">
+        <label class="small muted" for="pm_keep"><?= e(t('monitor.keep_label')) ?></label>
+        <input class="input" id="pm_keep" style="width:90px" type="number" name="pm_keep" min="1" max="1000" value="<?= (int) ($pmStats['history_per_target'] ?? 100) ?>">
+        <button class="btn small" type="submit"><?= e(t('monitor.btn_save_retention')) ?></button>
+      </form>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <form method="post" class="wafc-inline-form" style="margin:0">
+          <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+          <input type="hidden" name="action" value="pm_prune">
+          <button class="btn ghost small" type="submit"><?= e(t('monitor.btn_prune')) ?></button>
+        </form>
+        <form method="post" class="wafc-inline-form" style="margin:0" onsubmit="return confirm('<?= e(t('monitor.clear_all_confirm')) ?>')">
+          <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+          <input type="hidden" name="action" value="pm_clear">
+          <input type="hidden" name="pm_url" value="all">
+          <button class="btn ghost small wafc-btn-danger" type="submit"><?= e(t('monitor.btn_clear_all')) ?></button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><?= e(t('monitor.recent_changes')) ?></h2>
+      <?php if (empty($pmStats['changes_rows'])): ?>
+        <p class="muted small"><?= e(t('monitor.no_changes')) ?></p>
+      <?php else: ?>
+        <div class="changes-list">
+          <?php foreach ($pmStats['changes_rows'] as $row): ?>
+            <?php $samples = monitor_samples($row['diff_samples'] ?? null); ?>
+            <div class="change-item">
+              <div class="change-head">
+                <span class="pill pill-warn"><?= e(t('monitor.changed')) ?></span>
+                <span class="mono-small"><?= e((string) ($row['url'] ?? '')) ?></span>
+                <span class="muted small"><?= e((string) ($row['ts'] ?? '')) ?></span>
+                <span class="muted small"><?= e(t('monitor.similarity')) ?> <?= e(monitor_similarity($row['similarity'] ?? null)) ?></span>
+              </div>
+              <?php if ($samples['added'] || $samples['removed']): ?>
+                <div class="change-samples">
+                  <?php foreach ($samples['added'] as $sample): ?><div class="sample-add">+ <?= e((string) $sample) ?></div><?php endforeach; ?>
+                  <?php foreach ($samples['removed'] as $sample): ?><div class="sample-remove">- <?= e((string) $sample) ?></div><?php endforeach; ?>
+                </div>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <div class="card">
+      <h2><?= e(t('monitor.recent')) ?> · <?= e(t('monitor.samples')) ?></h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Waktu</th><th>URL</th><th><?= e(t('monitor.status')) ?></th><th><?= e(t('monitor.similarity')) ?></th><th><?= e(t('monitor.changed')) ?></th></tr></thead>
+          <tbody>
+          <?php foreach ((array) ($pmStats['history_rows'] ?? []) as $row): ?>
+            <?php $changed = (int) ($row['changed'] ?? 0) === 1 && (int) ($row['challenge'] ?? 0) !== 1; ?>
+            <tr>
+              <td class="small"><?= e((string) ($row['ts'] ?? '')) ?></td>
+              <td class="mono-small"><?= e((string) ($row['url'] ?? '')) ?></td>
+              <td class="small"><?= e((string) ($row['status'] ?? '-')) ?></td>
+              <td><?= e(monitor_similarity($row['similarity'] ?? null)) ?></td>
+              <td class="small"><?= $changed ? '<span class="pill pill-warn">' . e(t('monitor.changed')) . '</span>' : e(monitor_state_label($row, $isEn)) ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
     </div>
 
 <?php elseif ($tab === 'policies'): ?>

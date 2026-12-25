@@ -93,11 +93,18 @@ python3 ops/page_monitor.py watch      # loop every interval_seconds
 python3 ops/page_monitor.py list
 python3 ops/page_monitor.py history <url> --limit 20
 python3 ops/page_monitor.py stats
+python3 ops/page_monitor.py targets
+python3 ops/page_monitor.py prune --keep 50 [url]   # prune to retention (default 100)
+python3 ops/page_monitor.py clear <url>              # delete snapshots, keep target
+python3 ops/page_monitor.py clear <url> --remove-target  # also delete from config
+python3 ops/page_monitor.py clear --all              # delete all snapshots
 python3 ops/page_monitor.py test-alert
 ```
 
 Config: `ops/page_monitor.json` (targets, interval, timeout, threshold,
 history, rate limit). Storage default: `../racoon-data/page_monitor.sqlite3`.
+Override the config path with `RACOON_PM_CONFIG` and the data directory with
+`RACOON_DATA_DIR` (also honoured by the PHP helper in the WAF console).
 
 The monitor normalizes request-scoped noise before comparing: Cloudflare
 email-protection hashes, `ray=`/challenge params, `__CF$cv$params`, the
@@ -115,13 +122,16 @@ never overlap, and read-only commands (`list`, `history`, `stats`) skip the lock
 Cron output goes to `../racoon-data/page_monitor.cron.log` - rotate it with your
 usual logrotate rule, or point the cron line elsewhere.
 
-Dashboard: `/monitor` (`app/page_monitor.php`) shows the latest state per target
-and recent changes, read from the same SQLite file. It is read-only.
-Routes live in `deploy/apache/racoon-rewrites.conf`; on this machine the running
-instance uses `~/.config/racoon/apache/httpd.conf` (backup:
-`httpd.conf.bak-pre-monitor-20261225`). The public `racoon.spas1.my.id` is
-collector-only by design, so the dashboard is local: http://127.0.0.1:8099/monitor
-(login at /manage).
+Dashboard: `/waf?tab=monitor` (admin-only, inside the racoonwanWAF console)
+shows latest state per target, history, recent changes, and action buttons
+(add, clear history, remove permanently, retention/prune). Candidates for new
+targets come from the same SQLite/JSON history the dashboard already uses:
+`reports.json`/`alerts.json`, `skyx/jobs/*.json`, `skyx/reports/*.json`,
+`waf/sites.json`, `nexus/last-batch.json`, and the current monitor config.
+`/monitor` is a thin 302 admin-only redirect to that tab, so old bookmarks
+keep working. The console is local-only (on this machine
+http://127.0.0.1:8099/waf?tab=monitor, login at /manage) and is not exposed
+through the public collector tunnel.
 
 ### WhatsApp alerts (Meta Cloud API)
 
@@ -151,13 +161,16 @@ Outside that window Meta rejects with 131047/470, so use a pre-approved template
 with one body variable and set `template: {"name": "racoon_alert", "language": "en"}`
 (the whole alert is passed as that single parameter). If you use a gateway like
 Fonnte/Wablas instead, say which HTTP API and I will adapt `whatsapp_send`.
-For a clickable dashboard link, expose `/monitor` behind auth and set
+For a clickable dashboard link, expose `/waf?tab=monitor` behind auth and set
 `dashboard_url` in `ops/page_monitor.json`; a `127.0.0.1` link will not open on
 your phone.
 
-Tests: `python3 tests/test_page_monitor.py` (14/14: normalization, similarity,
+Tests: `python3 tests/test_page_monitor.py` (16/16: normalization, similarity,
 budget, rate limit, WhatsApp text/template payload, error capture, channel
-order, and test-alert using a temp log). No external network and no writes to
+order, test-alert using a temp log, and CLI clear/remove commit) and
+`php tests/test_page_monitor_ui.php` (40/40: target validation, history
+collection from all sources, clear/prune/retention, `/monitor` redirect,
+template rendering, and ID/EN key parity). No external network and no writes to
 the real data directory.
 
 ## Not included yet

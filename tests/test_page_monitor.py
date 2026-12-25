@@ -362,6 +362,37 @@ def test_test_alert_uses_temp_log_not_live_log():
     assert "tes alert" not in after
 
 
+def test_cli_clear_remove_target_commits():
+    import argparse
+
+    with tempfile.TemporaryDirectory() as tmp:
+        db = Path(tmp) / "page_monitor.sqlite3"
+        cfg_path = Path(tmp) / "cfg.json"
+        cfg = {"targets": ["https://a.example", "https://b.example"], "history_per_target": 100}
+        cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+        store = pm.Store(db)
+        store.ensure_targets(["https://a.example", "https://b.example"])
+        store.insert(
+            {"url": "https://a.example", "ts": pm.now_iso(), "status": 200,
+             "final_url": "https://a.example", "title": "", "raw_bytes": 4,
+             "norm_bytes": 4, "norm_sha256": "x", "changed": 0,
+             "challenge": 0, "error": "", "similarity": 1.0, "diff": {}},
+            "same",
+        )
+        store.conn.execute("INSERT INTO alert_state(url, last_alert_ts) VALUES('https://a.example', 0)")
+        store.conn.commit()
+        args = argparse.Namespace(url="https://a.example", all=False, remove_target=True, config=str(cfg_path))
+        pm.cmd_clear(args, cfg, store)
+        store.close()
+        check = pm.Store(db)
+        assert check.stats()["targets"] == 1, "targets table not committed"
+        remaining = [r[0] for r in check.conn.execute("SELECT url FROM targets")]
+        assert remaining == ["https://b.example"], remaining
+        assert json.loads(cfg_path.read_text(encoding="utf-8"))["targets"] == ["https://b.example"]
+        assert check.conn.execute("SELECT COUNT(*) c FROM alert_state").fetchone()["c"] == 0
+        check.close()
+
+
 def main() -> int:
     failures = 0
     tests = [

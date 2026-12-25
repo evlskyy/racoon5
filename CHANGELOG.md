@@ -10,6 +10,10 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 - Added configurable alert channels (WhatsApp Cloud API, Telegram, log) with `test-alert` using a temporary log, plus crontab and config templates in `ops/`.
 - Added `tests/test_page_monitor.py` covering normalization, similarity, history pruning, rate limiting, WhatsApp payloads, error capture, channel order, and `test-alert` isolation.
 - Documented the optional monitor in `README.md`, `README.id`, `CHANGELOG.md`, `INSTALL.md`, and the installer's post-install notes.
+- **Monitor admin console:** moved the monitor UI into the racoonwanWAF console as an admin-only tab (`/waf?tab=monitor`; `/monitor` 302-redirects there), with add-target, clear-history (per target/all), prune-to-retention, retention settings, and permanent removal. All mutations require `require_admin()` plus `csrf_check()`; permanent removal deletes the target from `ops/page_monitor.json` and all snapshots/alert state, and removing a target from the config cleans its orphan rows on the next run.
+- **History-backed candidates:** monitor suggestions now include payload/collector reports (dict-shaped records included), alerts, skyX jobs/reports, WAF hosts, Nexus batches, and existing monitor targets.
+- **Maintenance CLI:** `targets`, `prune --keep`, `clear <url>`, `clear --all`, and `clear --remove-target`, plus `RACOON_DATA_DIR`/`RACOON_PM_CONFIG` overrides, orphan cleanup in `run_cycle`, and `tests/test_page_monitor_ui.php` (40 checks: validation, source collection, clear/prune/retention, redirect, template render, i18n parity).
+- Updated `README.md`, `README.id`, `INSTALL.md`, `ops/README.md`, and `install.py` post-install notes; the installer still includes the monitor files but does not enable cron.
 
 ### Fixed
 - Fixed the duplicate "Monitor Halaman" / "Page Monitor" heading at the top of `/monitor`; the page now renders a single title through the shared layout header.
