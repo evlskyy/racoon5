@@ -316,12 +316,16 @@ def apply_request_middleware(method: str, path: str, headers: Any, body: bytes,
 
     if middleware.add_forwarded_headers:
         host = _get_header(out, "host") or ""
-        # Client-supplied forwarding headers are untrusted: the peer address
-        # and the listening socket are authoritative.
-        if client_ip:
-            out = _set_header(out, "x-forwarded-for", client_ip)
+        # The edge (cloudflared) sets CF-Connecting-IP to the real visitor and
+        # is the only upstream that can reach this loopback listener. Prefer it
+        # over the peer address; otherwise fall back to the peer. Never trust a
+        # client-supplied X-Forwarded-For here, because it is rewritten below.
+        real_ip = _get_header(out, "cf-connecting-ip") or client_ip
+        if real_ip:
+            out = _set_header(out, "x-forwarded-for", real_ip)
+            out = _set_header(out, "x-real-ip", real_ip)
         else:
-            out = _remove_headers(out, {"x-forwarded-for"})
+            out = _remove_headers(out, {"x-forwarded-for", "x-real-ip"})
         out = _set_header(out, "x-forwarded-proto", "http")
         out = _set_header(out, "x-forwarded-host", host)
         if server_port is not None:
