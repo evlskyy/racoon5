@@ -393,6 +393,53 @@ def test_cli_clear_remove_target_commits():
         check.close()
 
 
+def test_run_cycle_orphan_cleanup_respects_config():
+    real_check = pm.check_target
+    pm.check_target = lambda *a, **k: {"url": a[0], "status": 200, "changed": False, "alert": False, "channel": "none"}
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "page_monitor.sqlite3"
+            store = pm.Store(db)
+            store.ensure_targets(["https://keep.example", "https://gone.example"])
+            for url in ("https://keep.example", "https://gone.example"):
+                store.insert(
+                    {"url": url, "ts": pm.now_iso(), "status": 200,
+                     "final_url": url, "title": "", "raw_bytes": 1,
+                     "norm_bytes": 1, "norm_sha256": "x", "changed": 0,
+                     "challenge": 0, "error": "", "similarity": 1.0, "diff": {}},
+                    "same",
+                )
+            store.close()
+
+            # Non-empty config: orphan target rows/snapshots are cleaned.
+            cfg_nonempty = {"targets": ["https://keep.example"], "history_per_target": 100}
+            pm.run_cycle(cfg_nonempty, pm.Store(db), init=False)
+            check = pm.Store(db)
+            urls = [r[0] for r in check.conn.execute("SELECT url FROM snapshots ORDER BY url")]
+            assert urls == ["https://keep.example"], urls
+            check.close()
+
+            # Empty config must not wipe history.
+            db2 = Path(tmp) / "page_monitor2.sqlite3"
+            store2 = pm.Store(db2)
+            store2.ensure_targets(["https://keep.example"])
+            store2.insert(
+                {"url": "https://keep.example", "ts": pm.now_iso(), "status": 200,
+                 "final_url": "https://keep.example", "title": "", "raw_bytes": 1,
+                 "norm_bytes": 1, "norm_sha256": "x", "changed": 0,
+                 "challenge": 0, "error": "", "similarity": 1.0, "diff": {}},
+                "same",
+            )
+            store2.close()
+            cfg_empty = {"targets": [], "history_per_target": 100}
+            pm.run_cycle(cfg_empty, pm.Store(db2), init=False)
+            check2 = pm.Store(db2)
+            assert check2.conn.execute("SELECT COUNT(*) c FROM snapshots").fetchone()["c"] == 1
+            check2.close()
+    finally:
+        pm.check_target = real_check
+
+
 def main() -> int:
     failures = 0
     tests = [

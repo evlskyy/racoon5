@@ -17,6 +17,7 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 
 ### Fixed
 - Fixed the duplicate "Monitor Halaman" / "Page Monitor" heading at the top of `/monitor`; the page now renders a single title through the shared layout header.
+- Fixed orphan cleanup in `run_cycle` skipping when the configured target list is empty, so an accidental empty config cannot wipe history; regression-tested alongside CLI clear/remove commit handling. Backend tests: 17/17.
 
 ### Security
 - Credentials stay outside the repository (`racoon-data/whatsapp.json`, chmod 600, or environment variables); templates contain placeholders only.
