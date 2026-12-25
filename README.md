@@ -297,9 +297,11 @@ The page monitor is opt-in and is not started by the installer.
 1. Set your own targets, interval, and alert channels in `ops/page_monitor.json`.
 2. Adjust the paths in `ops/page_monitor.cron` to your install directory, then install the schedule with `crontab ops/page_monitor.cron`.
 3. Keep WhatsApp/Telegram credentials outside the repo (for example `../racoon-data/whatsapp.json`, `chmod 600`, or `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_TO`). Never put real tokens or phone numbers in `ops/`, tests, or Git.
-4. Open `/monitor` on the local dashboard after logging in. It is read-only and excluded from the public collector edge.
+4. Manage targets and history from the **racoonwanWAF console** as an admin: open `/waf?tab=monitor` (the main dashboard shows a **Monitor Halaman** shortcut for admins). Add targets individually or pick candidates that already exist in your history (payload/collector reports, skyX jobs/reports, WAF hosts, Nexus batches, or existing monitor targets); each new target starts with a baseline on its first check.
+5. Clear history per target or for all targets, prune to the configured retention, or remove a target **permanently** — removal deletes the target from `ops/page_monitor.json` and all of its snapshots/alert state. Removing a target from `ops/page_monitor.json` also cleans up its old rows on the next run, so history cannot grow without bound.
+6. `/monitor` remains an admin-only 302 redirect to `/waf?tab=monitor`, so old bookmarks and docs keep working. The console is local-only and is not exposed through the public collector tunnel.
 
-Run `python3 ops/page_monitor.py test-alert` to check alert wiring without writing to the live alert log. Full options are in [ops/README.md](ops/README.md).
+Use `python3 ops/page_monitor.py test-alert` to verify alert wiring without writing to the live alert log, and `python3 ops/page_monitor.py prune --keep 50` (or `clear <url>` / `clear --all`) for maintenance. Full options are in [ops/README.md](ops/README.md).
 
 ### Notes
 

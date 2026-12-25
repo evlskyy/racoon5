@@ -240,9 +240,11 @@ crontab ops/page_monitor.cron
 ```
 
 3. Untuk notifikasi WhatsApp/Telegram, simpan kredensial di luar repo (misalnya `../racoon-data/whatsapp.json` dengan `chmod 600`, atau env `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TO`). Jangan menaruh token atau nomor asli di `ops/`, tes, atau Git.
-4. Buka `/monitor` di dashboard lokal setelah login. Halaman ini baca-saja dan tidak ikut rute publik tunnel collector.
+4. Kelola target dan riwayat dari konsol **racoonwanWAF** sebagai admin: buka `/waf?tab=monitor` (dashboard utama punya pintasan **Monitor Halaman** saat login sebagai admin). Tambah target satu per satu atau pilih kandidat yang sudah ada di riwayatmu (laporan payload/collector, job/report skyX, host WAF, batch Nexus, atau target monitor yang sudah ada). Target baru otomatis jadi baseline pada pemeriksaan pertama.
+5. Hapus riwayat per target atau semua target, pangkas sesuai retensi, atau hapus target **permanen** — penghapusan menghapus target dari `ops/page_monitor.json` beserta semua snapshot dan alert state-nya. Menghapus target dari `ops/page_monitor.json` juga membersihkan baris lama saat run berikutnya, sehingga riwayat tidak bisa tumbuh tanpa batas.
+6. `/monitor` tetap tersedia sebagai redirect 302 admin-only ke `/waf?tab=monitor`, sehingga bookmark dan dokumentasi lama tetap berfungsi. Tab konsol hanya lokal dan tidak ikut rute publik tunnel collector.
 
-Uji kanal tanpa menyentuh log notifikasi live dengan `python3 ops/page_monitor.py test-alert`. Rincian opsi ada di [ops/README.md](ops/README.md).
+Uji kanal tanpa menyentuh log notifikasi live dengan `python3 ops/page_monitor.py test-alert`. Untuk perawatan, gunakan `python3 ops/page_monitor.py prune --keep 50` (atau `clear <url>` / `clear --all`). Rincian opsi ada di [ops/README.md](ops/README.md).
 
 ### Catatan
 

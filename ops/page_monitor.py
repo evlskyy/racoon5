@@ -51,8 +51,20 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = ROOT.parent / "racoon-data"
-DEFAULT_CONFIG = ROOT / "ops" / "page_monitor.json"
+# Support both layouts: DATA_DIR inside the install (packaged/Docker) and
+# sibling racoon-data (development worktree), with an explicit env override.
+def _default_data_dir() -> Path:
+    env = os.environ.get("RACOON_DATA_DIR")
+    if env:
+        return Path(env).expanduser()
+    inside = ROOT / "racoon-data"
+    if inside.is_dir():
+        return inside
+    return ROOT.parent / "racoon-data"
+
+
+DATA_DIR = _default_data_dir()
+DEFAULT_CONFIG = Path(os.environ.get("RACOON_PM_CONFIG") or (ROOT / "ops" / "page_monitor.json"))
 DEFAULT_DB = DATA_DIR / "page_monitor.sqlite3"
 
 DEFAULT_UA = (
@@ -401,15 +413,16 @@ class Store:
         self.conn.commit()
         return int(cur.lastrowid)
 
-    def prune(self, url: str, keep: int) -> None:
+    def prune(self, url: str, keep: int) -> int:
         if keep <= 0:
-            return
-        self.conn.execute(
+            return 0
+        cur = self.conn.execute(
             "DELETE FROM snapshots WHERE url=? AND id NOT IN ("
             " SELECT id FROM snapshots WHERE url=? ORDER BY id DESC LIMIT ?)",
             (url, url, keep),
         )
         self.conn.commit()
+        return cur.rowcount
 
     def last_alert_ts(self, url: str) -> int:
         row = self.conn.execute(
@@ -806,6 +819,14 @@ def run_cycle(cfg: dict[str, Any], store: Store, init: bool = False) -> dict[str
             None, "none", "baseline", "challenge", "suppressed", "rate-limited"
         ):
             alerts += 1
+    # Permanently removed targets must not leave stale snapshots behind.
+    if targets:
+        placeholders = ",".join("?" for _ in targets)
+        for table in ("snapshots", "alert_state", "targets"):
+            store.conn.execute(
+                f"DELETE FROM {table} WHERE url NOT IN ({placeholders})", targets
+            )
+        store.conn.commit()
     return {
         "ok": True,
         "init": init,
@@ -926,6 +947,56 @@ def cmd_test_alert(args: argparse.Namespace, cfg: dict[str, Any], store: Store) 
     return 0 if not channel.startswith("log(") else 1
 
 
+def cmd_targets(args: argparse.Namespace, cfg: dict[str, Any], store: Store) -> int:
+    for url in cfg.get("targets") or []:
+        print(url)
+    return 0
+
+
+def cmd_prune(args: argparse.Namespace, cfg: dict[str, Any], store: Store) -> int:
+    keep = args.keep if args.keep is not None else int(cfg.get("history_per_target", 100))
+    if keep < 1:
+        print("--keep must be >= 1", file=sys.stderr)
+        return 2
+    urls = [args.url] if args.url else list(cfg.get("targets") or [])
+    if not urls:
+        urls = [str(r[0]) for r in store.conn.execute("SELECT DISTINCT url FROM snapshots").fetchall()]
+    deleted = 0
+    for url in urls:
+        deleted += store.prune(url, keep)
+    print(f"pruned keep={keep} deleted={deleted}")
+    return 0
+
+
+def cmd_clear(args: argparse.Namespace, cfg: dict[str, Any], store: Store) -> int:
+    if args.all:
+        cur = store.conn.execute("DELETE FROM snapshots")
+        store.conn.execute("DELETE FROM alert_state")
+        store.conn.commit()
+        print(f"cleared all deleted={cur.rowcount}")
+        return 0
+    if not args.url:
+        print("provide a URL or --all", file=sys.stderr)
+        return 2
+    cur = store.conn.execute("DELETE FROM snapshots WHERE url = ?", (args.url,))
+    store.conn.execute("DELETE FROM alert_state WHERE url = ?", (args.url,))
+    store.conn.commit()
+    if not args.remove_target:
+        print(f"cleared {args.url} deleted={cur.rowcount} (target kept)")
+        return 0
+    for table in ("targets",):
+        store.conn.execute(f"DELETE FROM {table} WHERE url = ?", (args.url,))
+    store.conn.commit()
+    targets = [t for t in (cfg.get("targets") or []) if t != args.url]
+    cfg["targets"] = targets
+    path = Path(args.config)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+    print(f"removed permanently {args.url} deleted={cur.rowcount}")
+    return 0
+
+
 def acquire_lock(db_path: Path) -> Any:
     import fcntl
 
@@ -956,6 +1027,14 @@ def main(argv: list[str] | None = None) -> int:
     history_parser.add_argument("url")
     history_parser.add_argument("--limit", type=int, default=20)
     sub.add_parser("stats", help="show storage stats")
+    sub.add_parser("targets", help="print configured target URLs")
+    prune_parser = sub.add_parser("prune", help="prune snapshots to retention")
+    prune_parser.add_argument("url", nargs="?", help="limit to one target")
+    prune_parser.add_argument("--keep", type=int)
+    clear_parser = sub.add_parser("clear", help="delete snapshot history")
+    clear_parser.add_argument("url", nargs="?")
+    clear_parser.add_argument("--all", action="store_true", help="clear all targets")
+    clear_parser.add_argument("--remove-target", action="store_true", help="also delete target from config")
     sub.add_parser("test-alert", help="send a test notification or log")
 
     args = parser.parse_args(argv)
@@ -965,7 +1044,7 @@ def main(argv: list[str] | None = None) -> int:
     # Writers take an exclusive lock so runs never overlap; read-only commands
     # skip it so `list`/`history`/`stats` stay usable during a cron run.
     lock = None
-    if args.command in ("init", "run", "watch"):
+    if args.command in ("init", "run", "watch", "prune", "clear"):
         lock = acquire_lock(db_path)
         if lock is None:
             print(f"another instance is writing to {db_path}; exiting", file=sys.stderr)
@@ -984,6 +1063,12 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_history(args, cfg, store)
         if args.command == "stats":
             return cmd_stats(args, cfg, store)
+        if args.command == "targets":
+            return cmd_targets(args, cfg, store)
+        if args.command == "prune":
+            return cmd_prune(args, cfg, store)
+        if args.command == "clear":
+            return cmd_clear(args, cfg, store)
         if args.command == "test-alert":
             return cmd_test_alert(args, cfg, store)
         return 2

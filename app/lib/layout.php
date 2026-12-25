@@ -129,7 +129,7 @@ function layout_header(string $title, array $user, bool $compact = false, string
       <a href="/dashboard" class="<?= $active('index.php') ?>"><?= $icons['grid'] ?><?= e(t('nav.dashboard')) ?></a>
       <a href="/payloads" class="<?= $active('payloads.php') ?>"><?= $icons['target'] ?><?= e(t('nav.payloads')) ?></a>
       <a href="/reports" class="<?= in_array($script, ['reports.php', 'report.php'], true) ? 'active' : '' ?>"><?= $icons['filesearch'] ?><?= e(t('reports.title')) ?></a>
-      <a href="/monitor" class="<?= $active('page_monitor.php') ?>"><?= $icons['monitor'] ?><?= e(t('nav.monitor')) ?></a>
+      <?php if (is_admin($user)): ?><a href="/waf?tab=monitor" target="_blank" rel="noopener"><?= $icons['monitor'] ?><?= e(t('nav.monitor')) ?></a><?php endif; ?>
       <a href="/sessions" class="<?= $active('sessions.php') ?>"><?= $icons['activity'] ?><?= e(t('nav.sessions')) ?></a>
       <a href="/waf" target="_blank" rel="noopener"><?= $icons['shield'] ?>racoonWAF</a>
       <div class="nav-group">
