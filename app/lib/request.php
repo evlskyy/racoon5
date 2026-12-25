@@ -15,19 +15,25 @@ function client_ip(?array $server = null): string
 {
     $server ??= $_SERVER;
     $remote = (string) ($server['REMOTE_ADDR'] ?? '');
-    if (!trust_proxy()) {
-        return $remote;
-    }
-    foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR'] as $key) {
-        $raw = trim((string) ($server[$key] ?? ''));
-        if ($raw === '') {
-            continue;
-        }
-        // X-Forwarded-For bisa berupa daftar; ambil hop pertama yang valid.
-        foreach (explode(',', $raw) as $candidate) {
-            $candidate = trim($candidate);
-            if (filter_var($candidate, FILTER_VALIDATE_IP)) {
-                return $candidate;
+    $loopback = in_array($remote, ['127.0.0.1', '::1', 'localhost'], true);
+
+    // The public collector path is cloudflared -> skyProxy (127.0.0.1) -> this
+    // Apache, so REMOTE_ADDR is the loopback proxy and the real visitor is in
+    // CF-Connecting-IP. Trust those headers only from the loopback proxy (or
+    // when explicitly enabled); never from a direct public peer.
+    if ($loopback || trust_proxy()) {
+        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR'] as $key) {
+            $raw = trim((string) ($server[$key] ?? ''));
+            if ($raw === '') {
+                continue;
+            }
+            // X-Forwarded-For can be a list; take the first hop that is a
+            // valid IP. CF-Connecting-IP is a single address.
+            foreach (explode(',', $raw) as $candidate) {
+                $candidate = trim($candidate);
+                if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                    return $candidate;
+                }
             }
         }
     }
