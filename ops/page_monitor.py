@@ -820,11 +820,14 @@ def run_cycle(cfg: dict[str, Any], store: Store, init: bool = False) -> dict[str
         ):
             alerts += 1
     # Permanently removed targets must not leave stale snapshots behind.
-    if targets:
-        placeholders = ",".join("?" for _ in targets)
+    # Skip when the config has no targets so an accidental empty list cannot
+    # wipe history; removal should go through clear --remove-target/UI instead.
+    configured = [str(t) for t in (cfg.get("targets") or [])]
+    if configured:
+        placeholders = ",".join("?" for _ in configured)
         for table in ("snapshots", "alert_state", "targets"):
             store.conn.execute(
-                f"DELETE FROM {table} WHERE url NOT IN ({placeholders})", targets
+                f"DELETE FROM {table} WHERE url NOT IN ({placeholders})", configured
             )
         store.conn.commit()
     return {
