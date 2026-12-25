@@ -25,6 +25,8 @@ racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everythin
 
 **Nexus.** Nexus collects attack-surface data such as subdomains, JavaScript files, and endpoints, then builds reports. It has a telemetry tab for flows and snapshots, plus action plans that wait for approval before running.
 
+**Page monitor (optional).** `ops/page_monitor.py` checks your configured pages on a schedule, stores normalized snapshots and similarity scores in `racoon-data/page_monitor.sqlite3`, and sends rate-limited alerts via WhatsApp Cloud API, Telegram, or local log. The read-only `/monitor` dashboard runs on the local dashboard host only and is not exposed through the public collector tunnel. Notification credentials stay outside the repo.
+
 **Three proxy paths.** Blind callbacks on :18081, the WAF inspection lane on :18082, and a development lab on :18080. They stay separate so tests and production do not mix.
 
 **Data.** Everything is stored in racoon-data, outside the web docroot. That folder is not included in the Docker image and is not committed to the repo.
@@ -41,6 +43,7 @@ racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everythin
 │   ├── index.php          dashboard
 │   ├── login.php          login
 │   ├── notes.php          notes
+│   ├── page_monitor.php   read-only page monitor dashboard (local)
 │   ├── nexus.php          Nexus panel
 │   ├── p.php              per-payload collector entry
 │   ├── proxy.php          proxy and testing
@@ -56,7 +59,7 @@ racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everythin
 ├── deploy/                setup_tunnel.py, docker-prep.py, apache/, nginx/
 ├── docs/                  public HTML (ecosystem overview)
 ├── nexus/                 Nexus pipeline (Python)
-├── ops/                   operational and status scripts
+├── ops/                   operational/status scripts and page monitor (page_monitor.py/.cron/.json)
 ├── plugins-src/           plugin sources (racoonwan-waf)
 ├── proxy/                 proxy engines (skyProxy, racProxy) + config
 ├── skyx-engine/           skyX workers/queue (Python)
@@ -287,16 +290,27 @@ curl -I http://127.0.0.1:8099/manage
 
 If you use Docker, replace the host port with the one from `dockerHttpPort` in `.env` (default 8080).
 
+### Page monitor (optional)
+
+The page monitor is opt-in and is not started by the installer.
+
+1. Set your own targets, interval, and alert channels in `ops/page_monitor.json`.
+2. Adjust the paths in `ops/page_monitor.cron` to your install directory, then install the schedule with `crontab ops/page_monitor.cron`.
+3. Keep WhatsApp/Telegram credentials outside the repo (for example `../racoon-data/whatsapp.json`, `chmod 600`, or `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_TO`). Never put real tokens or phone numbers in `ops/`, tests, or Git.
+4. Open `/monitor` on the local dashboard after logging in. It is read-only and excluded from the public collector edge.
+
+Run `python3 ops/page_monitor.py test-alert` to check alert wiring without writing to the live alert log. Full options are in [ops/README.md](ops/README.md).
+
 ### Notes
 
 The dashboard runs locally only. Do not add dashboard routes to the tunnel ingress, including in remotely managed mode.
 
 The `racoon-data/` folder and `.env` are not committed. They are ignored in `.gitignore` and excluded from the image via `.dockerignore`. Back up data outside the repo directory.
 
-Tunnel tokens, Cloudflare API tokens, admin passwords, and API keys are not written in the repo. If something leaks, rotate it from the Cloudflare dashboard or the app panel.
+Tunnel tokens, Cloudflare API tokens, admin passwords, API keys, and notification credentials such as `whatsapp.json` are not written in the repo. Keep credential files outside the repo with `chmod 600`; if something leaks, rotate it from the Cloudflare dashboard or the app panel.
 
 Use racoon only on domains you own or have written permission for. Blind XSS executes JavaScript in other people's browsers, so it needs ethical and legal consideration.
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for the public change history. Recent changes align the skyX data directory and worker fallback, load plugins from the data directory with a source fallback, include plugins in backups, fix health checks for the panel path, tunnel ingress, and systemd user units, enforce payload collection flags in beacon and probe reports, fall back to the admin role for ownerless reports, and send plain-text Telegram security alerts.
+See [CHANGELOG.md](CHANGELOG.md) for the public change history. Added the optional page monitor with a local `/monitor` dashboard, scheduled checks, change history, and rate-limited alerts, and fixed the duplicate page title on `/monitor`. Recent changes align the skyX data directory and worker fallback, load plugins from the data directory with a source fallback, include plugins in backups, fix health checks for the panel path, tunnel ingress, and systemd user units, enforce payload collection flags in beacon and probe reports, fall back to the admin role for ownerless reports, and send plain-text Telegram security alerts.

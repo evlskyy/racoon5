@@ -1,0 +1,7 @@
+{
+  "access_token": "PASTE_SYSTEM_USER_OR_META_ACCESS_TOKEN",
+  "phone_number_id": "PASTE_WHATSAPP_PHONE_NUMBER_ID",
+  "to": "6281234567890",
+  "api_version": "21.0",
+  "template": null
+}

@@ -1,0 +1,19 @@
+{
+  "targets": [
+    "https://spas1.my.id",
+    "https://hybrid.spas1.my.id",
+    "https://express.spas1.my.id"
+  ],
+  "interval_seconds": 300,
+  "timeout_seconds": 30,
+  "retries": 1,
+  "similarity_threshold": 0.995,
+  "history_per_target": 100,
+  "alert_min_interval_seconds": 3600,
+  "max_alerts_per_run": 3,
+  "alert_channels": ["whatsapp", "log"],
+  "dashboard_url": "",
+  "alert_on_challenge": false,
+  "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 racoon-page-monitor/1.0",
+  "storage": null
+}

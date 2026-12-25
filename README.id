@@ -25,6 +25,8 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 
 **Nexus.** Nexus mengumpulkan data attack surface seperti subdomain, file JS, dan endpoint, lalu membangun laporan. Ada tab telemetry untuk flow dan snapshot, serta rencana aksi yang menunggu persetujuan sebelum dijalankan.
 
+**Monitor Halaman (opsional).** `ops/page_monitor.py` memeriksa halaman yang kamu tentukan secara berkala, menyimpan snapshot dan skor kemiripan di `racoon-data/page_monitor.sqlite3`, lalu mengirim notifikasi lewat WhatsApp Cloud API, Telegram, atau log lokal. Panel baca-saja `/monitor` hanya ada di dashboard lokal dan tidak dipublikasikan lewat tunnel collector. Kredensial notifikasi disimpan di luar repo, bukan di `ops/`.
+
 **Tiga jalur proxy.** Blind callback di :18081, lane inspeksi WAF di :18082, dan lab pengembangan di :18080. Ketiganya terpisah, supaya uji dan produksi tidak tercampur.
 
 **Data.** Semua disimpan di folder racoon-data, di luar docroot web. Folder itu tidak ikut image Docker dan tidak di-commit ke repo.
@@ -42,6 +44,7 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 │   ├── login.php          login
 │   ├── notes.php          catatan
 │   ├── nexus.php          panel Nexus
+│   ├── page_monitor.php   panel Monitor Halaman (lokal)
 │   ├── p.php              entry collector per payload
 │   ├── proxy.php          proksi dan tes
 │   ├── reports.php        daftar laporan
@@ -56,7 +59,7 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 ├── deploy/                setup_tunnel.py, docker-prep.py, apache/, nginx/
 ├── docs/                  dokumentasi (arsitektur, pra-launch, nettacker)
 ├── nexus/                 pipeline Nexus (Python)
-├── ops/                   skrip operasional dan status
+├── ops/                   skrip operasional, status, dan page monitor (page_monitor.py/.cron/.json)
 ├── plugins-src/           sumber plugin (racoonwan-waf)
 ├── proxy/                 engine proxy (skyProxy, racProxy) + config
 ├── skyx-engine/           worker/queue skyX (Python)
@@ -225,13 +228,29 @@ curl -I http://127.0.0.1:8099/manage
 
 Kalau pakai Docker, ganti port host sesuai `dockerHttpPort` di `.env` (default 8080).
 
+### Monitor Halaman (opsional)
+
+Fitur ini tidak dijalankan otomatis oleh installer. Untuk memakainya:
+
+1. Atur target, interval, dan kanal notifikasi di `ops/page_monitor.json` sesuai halaman milikmu sendiri.
+2. Sesuaikan path di `ops/page_monitor.cron` dengan direktori instalasimu, lalu pasang jadwalnya:
+
+```bash
+crontab ops/page_monitor.cron
+```
+
+3. Untuk notifikasi WhatsApp/Telegram, simpan kredensial di luar repo (misalnya `../racoon-data/whatsapp.json` dengan `chmod 600`, atau env `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TO`). Jangan menaruh token atau nomor asli di `ops/`, tes, atau Git.
+4. Buka `/monitor` di dashboard lokal setelah login. Halaman ini baca-saja dan tidak ikut rute publik tunnel collector.
+
+Uji kanal tanpa menyentuh log notifikasi live dengan `python3 ops/page_monitor.py test-alert`. Rincian opsi ada di [ops/README.md](ops/README.md).
+
 ### Catatan
 
 Dashboard hanya hidup di lokal. Jangan tambah rute dashboard ke ingress tunnel, termasuk di mode remotely managed.
 
 Folder `racoon-data/` dan file `.env` tidak di-commit. Sudah di luar daftar track di `.gitignore` dan tidak dibawa ke image lewat `.dockerignore`. Backup data di luar direktori repo.
 
-Token tunnel, token API Cloudflare, password admin, dan API key tidak ditulis di repo. Kalau ada yang bocor, rotasi dari dashboard Cloudflare atau panel aplikasi.
+Token tunnel, token API Cloudflare, password admin, API key, dan kredensial notifikasi seperti `whatsapp.json` tidak ditulis di repo; simpan file kredensial di luar repo dengan izin `600`. Kalau ada yang bocor, rotasi dari dashboard Cloudflare atau panel aplikasi.
 
 Pakai racoon hanya pada domain milik sendiri atau yang punya izin tertulis. Blind XSS memicu eksekusi JavaScript di browser orang lain, jadi butuh pertimbangan etis dan legal.
 

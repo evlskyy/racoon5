@@ -87,6 +87,22 @@ Then open the dashboard locally:
 - The dashboard topbar shows only the logo image as its brand mark; the duplicate `racoon⁵` text label is not rendered.
 - The report share creation form is not shown on the report page; the share link card appears only when at least one share exists.
 
+## Page monitor (optional)
+
+The page monitor is opt-in; the installer does not enable its cron job.
+
+1. Edit `ops/page_monitor.json` with your own targets, interval, and alert channels.
+2. Adjust the paths in `ops/page_monitor.cron` to your install directory and install the schedule:
+
+```bash
+crontab ops/page_monitor.cron
+```
+
+3. For WhatsApp or Telegram alerts, keep credentials outside the repo (for example `../racoon-data/whatsapp.json` with `chmod 600`, or `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TO`). Never commit tokens, phone numbers, or runtime files; `ops/whatsapp.example.json` contains placeholders only.
+4. After logging in, open `/monitor` on the local dashboard. It is read-only and is not exposed through the public collector tunnel.
+
+Snapshots and change history are stored in `racoon-data/page_monitor.sqlite3` (gitignored). Test alert wiring without touching the live log with `python3 ops/page_monitor.py test-alert`, or run the test suite with `python3 tests/test_page_monitor.py`. See [ops/README.md](ops/README.md) for all commands.
+
 ## Verify the install
 
 ```bash
