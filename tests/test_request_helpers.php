@@ -33,6 +33,32 @@ unset($noCf['HTTP_CF_CONNECTING_IP']);
 $noCf['HTTP_X_FORWARDED_FOR'] = 'bukan-ip, 198.51.100.9, 10.1.1.1';
 expect('ip xff', client_ip($noCf), '198.51.100.9');
 
+// Loopback proxy (cloudflared -> skyProxy -> Apache): wajib baca
+// CF-Connecting-IP meski TRUST_PROXY belum di-set.
+$loopback = [
+    'REMOTE_ADDR' => '127.0.0.1',
+    'HTTP_CF_CONNECTING_IP' => '203.0.113.77',
+    'HTTP_X_FORWARDED_FOR' => '203.0.113.77',
+];
+putenv('TRUST_PROXY');
+expect('ip loopback CF', client_ip($loopback), '203.0.113.77');
+
+// Peer publik (bukan loopback) tanpa TRUST_PROXY: header palsu tidak boleh
+// dipakai, kembali ke REMOTE_ADDR.
+$public = [
+    'REMOTE_ADDR' => '198.51.100.20',
+    'HTTP_CF_CONNECTING_IP' => '203.0.113.99',
+    'HTTP_X_FORWARDED_FOR' => '203.0.113.99',
+];
+putenv('TRUST_PROXY');
+expect('ip public tidak percaya header', client_ip($public), '198.51.100.20');
+
+// Tapi dengan TRUST_PROXY explicit, peer publik diizinkan memakai header
+// (kebijakan admin, bukan default).
+putenv('TRUST_PROXY=true');
+expect('ip public TRUST_PROXY', client_ip($public), '203.0.113.99');
+putenv('TRUST_PROXY');
+
 // Semua header tidak valid: fallback REMOTE_ADDR.
 $bad = ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_CF_CONNECTING_IP' => 'xxx'];
 expect('ip fallback', client_ip($bad), '10.0.0.5');
