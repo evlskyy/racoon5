@@ -2,6 +2,23 @@
 
 All notable changes to racoon⁵ are documented here. This file is updated whenever behavior, configuration, or documentation changes.
 
+## 2026-12-25
+
+### Added
+- Added an optional Page Monitor: `ops/page_monitor.py` polls configured target pages on a schedule, stores snapshots and similarity scores in `racoon-data/page_monitor.sqlite3`, prunes history, and rate-limits alerts.
+- Added a read-only local `/monitor` dashboard (`app/page_monitor.php`) with ID/EN translations, latest state per target, recent changes, and history; the route is local-only and excluded from the public collector edge.
+- Added configurable alert channels (WhatsApp Cloud API, Telegram, log) with `test-alert` using a temporary log, plus crontab and config templates in `ops/`.
+- Added `tests/test_page_monitor.py` covering normalization, similarity, history pruning, rate limiting, WhatsApp payloads, error capture, channel order, and `test-alert` isolation.
+- Documented the optional monitor in `README.md`, `README.id`, `CHANGELOG.md`, `INSTALL.md`, and the installer's post-install notes.
+
+### Fixed
+- Fixed the duplicate "Monitor Halaman" / "Page Monitor" heading at the top of `/monitor`; the page now renders a single title through the shared layout header.
+
+### Security
+- Credentials stay outside the repository (`racoon-data/whatsapp.json`, chmod 600, or environment variables); templates contain placeholders only.
+- Crontab template uses generic install paths, tests use synthetic phone numbers, and `.vscode/` plus `whatsapp.json` are gitignored so local editor/config/credential files are never committed.
+- Runtime data (`racoon-data/`, SQLite databases, `*.local.json`, `.env`) remains excluded from Git.
+
 ## [Unreleased] - 2026-12-24
 
 ### Fixed

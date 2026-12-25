@@ -572,6 +572,7 @@ def main() -> None:
         print("    - Arahkan DNS/tunnel ke host ini (lihat deploy/README.md)")
     print(f"    - Buat/reset user: cd {install_dir} && docker compose exec -u www-data racoon php bin/init.php <user>")
     print(f"    - Hentikan:        cd {install_dir} && docker compose down")
+    print("    - Monitor Halaman (opsional): lihat ops/README.md (cron + alert, kredensial di luar repo)")
     print()
 
 
