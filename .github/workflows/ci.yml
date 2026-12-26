@@ -5,7 +5,8 @@ on:
 permissions:
   contents: read
 jobs:
-  lint-and-test:
+  lint:
+    name: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,12 +28,71 @@ jobs:
         run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -n1 bash -n
       - name: Lint JS
         run: find . -name '*.js' -not -path './.git/*' -print0 | xargs -0 -n1 node --check
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, curl, sqlite3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Python tests
         run: python3 -m unittest discover -s tests -p 'test_*.py'
-      - name: PHP tests
+      - name: PHP unit tests
         run: |
-          for f in tests/test_*.php tests/security_waf_proxy.php tests/csrf_coverage.php tests/path_traversal_guard.php; do
+          for f in tests/test_*.php; do
             php "$f" || exit 1
           done
       - name: Collector proxy tests
+        if: hashFiles('tests/test_collector_proxy.mjs') != ''
         run: node tests/test_collector_proxy.mjs
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, curl, sqlite3
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Guardrail identitas & domain privat
+        run: |
+          if git grep -n -iE 'iamsky|spas1\.my\.id|bgn\.go\.id' -- . ':(exclude).github/workflows/ci.yml'; then
+            echo "::error::Identitas atau domain privat terdeteksi di repo publik" >&2
+            exit 1
+          fi
+      - name: Regression keamanan PHP
+        run: |
+          php tests/security_waf_proxy.php
+          php tests/csrf_coverage.php
+          php tests/path_traversal_guard.php
+
+  workflow-lint:
+    name: workflow-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: actionlint
+        uses: raven-actions/actionlint@v2
+      - name: Parse YAML workflow
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]; print('workflow YAML OK')"
