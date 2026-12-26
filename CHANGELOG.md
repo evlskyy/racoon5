@@ -6,17 +6,17 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 
 ### Added
 - Added an optional Page Monitor: `ops/page_monitor.py` polls configured target pages on a schedule, stores snapshots and similarity scores in `racoon-data/page_monitor.sqlite3`, prunes history, and rate-limits alerts.
-- Added a read-only local `/monitor` dashboard (`app/page_monitor.php`) with ID/EN translations, latest state per target, recent changes, and history; the route is local-only and excluded from the public collector edge.
+- The monitor is served from the admin-only monitor tab in the racoonwanWAF console (`/waf?tab=monitor`); the legacy `/monitor` route (`app/page_monitor.php`) 302-redirects there and is excluded from the public collector edge.
 - Added configurable alert channels (WhatsApp Cloud API, Telegram, log) with `test-alert` using a temporary log, plus crontab and config templates in `ops/`.
 - Added `tests/test_page_monitor.py` covering normalization, similarity, history pruning, rate limiting, WhatsApp payloads, error capture, channel order, and `test-alert` isolation.
 - Documented the optional monitor in `README.md`, `README.id`, `CHANGELOG.md`, `INSTALL.md`, and the installer's post-install notes.
-- **Monitor admin console:** moved the monitor UI into the racoonwanWAF console as an admin-only tab (`/waf?tab=monitor`; `/monitor` 302-redirects there), with add-target, clear-history (per target/all), prune-to-retention, retention settings, and permanent removal. All mutations require `require_admin()` plus `csrf_check()`; permanent removal deletes the target from `ops/page_monitor.json` and all snapshots/alert state, and removing a target from the config cleans its orphan rows on the next run.
+- **Monitor admin console:** moved the monitor UI into the racoonwanWAF console as an admin-only tab (`/waf?tab=monitor`; `/monitor` 302-redirects there), with add-target, clear-history (per target/all), prune-to-retention, retention settings, and permanent removal. All mutations require `require_admin()` plus `csrf_check()`; permanent removal deletes the target from `ops/page_monitor.json` and from its SQLite rows (snapshots, alert state, target), and removing a target from the config cleans its orphan rows on the next run.
 - **History-backed candidates:** monitor suggestions now include payload/collector reports (dict-shaped records included), alerts, skyX jobs/reports, WAF hosts, Nexus batches, and existing monitor targets.
-- **Maintenance CLI:** `targets`, `prune --keep`, `clear <url>`, `clear --all`, and `clear --remove-target`, plus `RACOON_DATA_DIR`/`RACOON_PM_CONFIG` overrides, orphan cleanup in `run_cycle`, and `tests/test_page_monitor_ui.php` (40 checks: validation, source collection, clear/prune/retention, redirect, template render, i18n parity).
+- **Maintenance CLI:** `targets`, `prune --keep`, `clear <url>`, `clear --all`, and `clear --remove-target`, plus `RACOON_DATA_DIR`/`RACOON_PM_CONFIG` overrides, orphan cleanup in `run_cycle`, and `tests/test_page_monitor_ui.php` (31 checks: validation, source collection, clear/prune/retention, redirect, template render, i18n parity).
 - Updated `README.md`, `README.id`, `INSTALL.md`, `ops/README.md`, and `install.py` post-install notes; the installer still includes the monitor files but does not enable cron.
 
 ### Fixed
-- Fixed the duplicate "Monitor Halaman" / "Page Monitor" heading at the top of `/monitor`; the page now renders a single title through the shared layout header.
+- The legacy `/monitor` route no longer renders a page; it 302-redirects to the admin monitor tab in the WAF console.
 - Fixed orphan cleanup in `run_cycle` skipping when the configured target list is empty, so an accidental empty config cannot wipe history; regression-tested alongside CLI clear/remove commit handling. Backend tests: 17/17.
 
 ### Security
@@ -38,7 +38,7 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 - **Probe report headers** — probe reports now save Referer and User-Agent headers according to the payload's `collect` settings, so disabled header collection stays empty.
 - **Report owner fallback** — reports and alerts from payloads without an `owner_id` now fall back to the account with role `admin` first, keeping the legacy `username=admin` fallback for older data.
 - **Telegram security alerts** — alert messages are sent as plain text and control characters are stripped, instead of HTML-escaping values such as `&` or `<`.
-- **Collector bundle** — removed a duplicate `rac_at` assignment from the collector source and rebuilt `app/assets/collector-built.js`.
+- **Collector bundle** — rebuilt `app/assets/collector-built.js` from the collector source. Note: one duplicate `data.rac_at = tok;` assignment was removed in the non-retry path, but the retry path (dom/screenshot with body cap) still contains a duplicate `data.rac_at = tok;` assignment.
 - **Dashboard header** — removed the duplicate right-side `racoon⁵` text label from the topbar; the logo image remains as the brand mark.
 - **Report share UI** — the share creation form, its create button, and the no-share message are no longer rendered on the report page; the unused share creation/empty translations are removed too. Existing share links remain visible, and the share link card/action appear only when at least one share exists.
 
