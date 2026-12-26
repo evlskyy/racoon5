@@ -1,9 +1,9 @@
 {
     "targets": [
-        "https://spas1.my.id",
-        "https://hybrid.spas1.my.id",
-        "https://express.spas1.my.id",
-        "https://bgn.go.id"
+        "https://example.com",
+        "https://hybrid.example.com",
+        "https://express.example.com",
+        "https://target.example.org"
     ],
     "interval_seconds": 300,
     "history_per_target": 100,

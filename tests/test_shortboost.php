@@ -35,9 +35,9 @@ exec($cmd . ' 2>/dev/null', $out, $rc);
 check($rc === 0 && (int) trim(implode('', $out)) > 100, 'shortboost.php + shortboost-data.php load together without redeclare');
 
 $host = trim((string) shell_exec('php -d display_errors=0 -r ' . escapeshellarg(
-    'require ' . escapeshellarg($libFile) . '; echo shortboost_host("drive.bgn.go.id");'
+    'require ' . escapeshellarg($libFile) . '; echo shortboost_host("drive.target.example.org");'
 ) . ' 2>/dev/null'));
-check($host === 'drⅳe.bgn.go.id', 'shortboost_host still produces homoglyph output');
+check($host === 'drⅳe.target.example.org', 'shortboost_host still produces homoglyph output');
 
 echo $failed === 0 ? "ALL SHORTFBOOST TESTS PASSED\n" : $failed . " SHORTFBOOST TESTS FAILED\n";
 exit($failed === 0 ? 0 : 1);

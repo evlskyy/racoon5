@@ -73,9 +73,9 @@ DEFAULT_UA = (
 )
 
 DEFAULT_TARGETS = [
-    "https://spas1.my.id",
-    "https://hybrid.spas1.my.id",
-    "https://express.spas1.my.id",
+    "https://example.com",
+    "https://hybrid.example.com",
+    "https://express.example.com",
 ]
 
 DEFAULTS: dict[str, Any] = {

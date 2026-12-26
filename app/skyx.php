@@ -1759,7 +1759,7 @@ html[data-theme="racoon"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
             <div class="skyx-console-brand">
               <span class="b">// racoon⁵</span>
               <span class="d">// github.com/evlskyy/racoon5</span>
-              <span class="d">Racoon⁵ © 2026 · iamsky - Made with 🖤️</span>
+              <span class="d">Racoon⁵ © 2026 · Self-hosted - Made with 🖤️</span>
             </div>
           </div>
           <div class="skyx-line skyx-prompt-line" aria-hidden="true">racoon@skyx:~$ skyx <?= e((string) ($job['command'] ?? '')) ?> <?= e((string) ($job['target'] ?? '')) ?></div>

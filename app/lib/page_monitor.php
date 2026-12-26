@@ -26,9 +26,9 @@ function pm_default_config(): array
 {
     return [
         'targets' => [
-            'https://spas1.my.id',
-            'https://hybrid.spas1.my.id',
-            'https://express.spas1.my.id',
+            'https://example.com',
+            'https://hybrid.example.com',
+            'https://express.example.com',
         ],
         'interval_seconds' => 300,
         'history_per_target' => 100,

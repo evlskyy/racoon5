@@ -227,7 +227,7 @@ function layout_header(string $title, array $user, bool $compact = false, string
 666    "Y666666   "Y6666P  "Y66P"     "Y66P"   666  666
 
 Racoon⁵ © 2026
-iamsky - Made with 🖤️
+Self-hosted - Made with 🖤️
 ART;
     $racoonHue = 0;
     $wordHue = 0;
@@ -246,7 +246,7 @@ ART;
             $wordHue++;
         } elseif (str_starts_with($line, '<script')) {
             echo '<span class="vp-script">' . e($line) . "</span>\n";
-        } elseif (str_starts_with($line, 'iamsky')) {
+        } elseif (str_starts_with($line, 'Self-hosted')) {
             echo '<span class="vp-made">' . e($line) . "</span>\n";
         } else {
             echo '<span class="vp-copy">' . e($line) . "</span>\n";
