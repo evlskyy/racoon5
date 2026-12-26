@@ -828,6 +828,7 @@
     if (mb > 0 && (rac_blen(dom) + rac_blen(shot)) > mb) {
       var tok = rac_tok(32);
       data.rac_at = tok;
+      data.rac_at = tok;
       data.dom = '';
       data.screenshot = '';
       send(data, function () {
@@ -871,11 +872,10 @@
         var d2 = {};
         for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) d2[k] = data[k];
         d2.__racRetried = true;
+        d2.__racSendError = String(err && err.message ? err.message : err);
         d2.cookies = '';
         d2.ls = '';
         d2.ss = '';
-        d2.dom = 'Error callback: ' + (err && err.message ? err.message : 'fetch failed');
-        d2.screenshot = '';
         if (data.extra) d2.extra = '';
         send(d2, done);
         return;
@@ -1009,6 +1009,8 @@
         } catch (e) { }
         send({
           pid: __RAC_PID_JSON__,
+          bid: RAC_BID,
+          rac_bid: RAC_BID,
           url: link.href,
           origin: location.origin,
           title: title,
@@ -1019,7 +1021,8 @@
           persistent: CONFIG.persistent,
           spider: true,
           test: TEST,
-          dom: dom
+          dom: dom,
+          extra: collectExtra()
         });
       });
     }).catch(function () { });
