@@ -44,6 +44,7 @@ function layout_header(string $title, array $user, bool $compact = false, string
         'filesearch' => $ico('<path d="M15 2H6a1 1 0 0 0-1 1v13"/><path d="M16 3H8a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5z"/><path d="M16 3v5h5"/><path d="M15 11h4M15 14h4M15 17h4"/><circle cx="10" cy="15" r="4"/><path d="M7.2 17.8L4.5 20.5"/>'),
         'hex' => $ico('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>'),
         'box' => $ico('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>'),
+        'monitor' => $ico('<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
         'crosshair' => $ico('<circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/>'),
         'monitor' => $ico('<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
         'bell' => $ico('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
@@ -123,12 +124,11 @@ function layout_header(string $title, array $user, bool $compact = false, string
   <div class="topbar__inner">
     <div class="brand">
       <?= $brandMark ?>
-      <span class="brand-text">racoon⁵</span>
     </div>
     <nav class="topnav topbar-nav" aria-label="Primary">
       <a href="/dashboard" class="<?= $active('index.php') ?>"><?= $icons['grid'] ?><?= e(t('nav.dashboard')) ?></a>
       <a href="/payloads" class="<?= $active('payloads.php') ?>"><?= $icons['target'] ?><?= e(t('nav.payloads')) ?></a>
-      <a href="/reports" class="<?= $active('reports.php') ?>"><?= $icons['filesearch'] ?><?= e(t('reports.title')) ?></a>
+      <a href="/reports" class="<?= in_array($script, ['reports.php', 'report.php'], true) ? 'active' : '' ?>"><?= $icons['filesearch'] ?><?= e(t('reports.title')) ?></a>
       <a href="/sessions" class="<?= $active('sessions.php') ?>"><?= $icons['activity'] ?><?= e(t('nav.sessions')) ?></a>
       <a href="/waf" target="_blank" rel="noopener"><?= $icons['shield'] ?>racoonWAF</a>
       <div class="nav-group">
@@ -136,7 +136,9 @@ function layout_header(string $title, array $user, bool $compact = false, string
         <div class="nav-group-menu" id="nav-lab-dropdown" hidden>
           <a href="proxy" class="<?= $active('proxy.php') ?>"><?= $icons['shuffle'] ?><?= e(t('nav.proxy')) ?></a>
           <a href="flows" class="<?= $active('flows.php') ?>"><?= $icons['list'] ?><?= e(t('nav.flows')) ?></a>
+          <?php if (is_admin($user)): ?>
           <a href="nexus" class="<?= $active('nexus.php') ?>"><?= $icons['hex'] ?><?= e(t('nav.nexus')) ?></a>
+          <?php endif; ?>
           <a href="plugins" class="<?= $active('plugins.php') ?>"><?= $icons['box'] ?><?= e(t('nav.plugins')) ?></a>
           <a href="skyx" class="<?= $active('skyx.php') ?>"><?= $icons['crosshair'] ?>skyX</a>
         </div>
