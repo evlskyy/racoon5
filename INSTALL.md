@@ -93,7 +93,7 @@ The page monitor is opt-in. By default the installer does not enable its cron jo
 
 1. Edit `ops/page_monitor.json` with your own targets, interval, and alert channels. Use `--enable-monitor` for automatic five-minute scheduling, or adjust the paths in `ops/page_monitor.cron` and install it with `crontab ops/page_monitor.cron`.
 
-Snapshots and change history are stored in `racoon-data/page_monitor.sqlite3` (gitignored). Use `python3 ops/page_monitor.py test-alert` without touching the live log, `prune --keep N` / `clear <url>` / `clear --all` for maintenance, and `python3 tests/test_page_monitor.py` (17/17), `python3 tests/test_install_monitor_cron.py` (2/2), plus `php tests/test_page_monitor_ui.php` (40/40) for tests. See [ops/README.md](ops/README.md) for all commands.
+Snapshots and change history are stored in `racoon-data/page_monitor.sqlite3` (gitignored). Use `python3 ops/page_monitor.py test-alert` without touching the live log, `prune --keep N` / `clear <url>` / `clear --all` for maintenance, and `python3 tests/test_page_monitor.py` (17/17), `python3 tests/test_install_monitor_cron.py` (2/2), plus `php tests/test_page_monitor_ui.php` (31/31) for tests. See [ops/README.md](ops/README.md) for all commands.
 
 Keep WhatsApp/Telegram credentials outside the repo (for example `../racoon-data/whatsapp.json` with `chmod 600`, or `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TO`). Never commit tokens, phone numbers, or runtime files; `ops/whatsapp.example.json` contains placeholders only. Manage targets and history from `/waf?tab=monitor` as an admin; `/monitor` remains an admin-only 302 redirect for old bookmarks, and the console is local-only and not exposed through the public collector tunnel.
 

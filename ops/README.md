@@ -160,7 +160,7 @@ For a clickable dashboard link, expose `/waf?tab=monitor` behind auth and set
 `dashboard_url` in `ops/page_monitor.json`; a `127.0.0.1` link will not open on
 your phone.
 
-Tests: `python3 tests/test_page_monitor.py` (17/17: normalization, similarity, budget, rate limit, WhatsApp text/template payload, error capture, channel order, test-alert using a temp log, CLI clear/remove commit, and orphan cleanup respecting an empty config), `python3 tests/test_install_monitor_cron.py` (2/2: idempotent cron install and dry-run no-write), and `php tests/test_page_monitor_ui.php` (40/40: target validation, history collection from all sources, clear/prune/retention, `/monitor` redirect, template rendering, and ID/EN key parity). No external network and no writes to the real data directory.
+Tests: `python3 tests/test_page_monitor.py` (17/17: normalization, similarity, budget, rate limit, WhatsApp text/template payload, error capture, channel order, test-alert using a temp log, CLI clear/remove commit, and orphan cleanup respecting an empty config), `python3 tests/test_install_monitor_cron.py` (2/2: idempotent cron install and dry-run no-write), and `php tests/test_page_monitor_ui.php` (31/31: target validation, history collection from all sources, clear/prune/retention, `/monitor` redirect, template rendering, and ID/EN key parity). No external network and no writes to the real data directory.
 
 ## Not included yet
 
