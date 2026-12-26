@@ -25,7 +25,7 @@ racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everythin
 
 **Nexus.** Nexus collects attack-surface data such as subdomains, JavaScript files, and endpoints, then builds reports. It has a telemetry tab for flows and snapshots, plus action plans that wait for approval before running.
 
-**Page monitor (optional).** `ops/page_monitor.py` checks your configured pages on a schedule, stores normalized snapshots and similarity scores in `racoon-data/page_monitor.sqlite3`, and sends rate-limited alerts via WhatsApp Cloud API, Telegram, or local log. The read-only `/monitor` dashboard runs on the local dashboard host only and is not exposed through the public collector tunnel. Notification credentials stay outside the repo.
+**Page monitor (optional).** `ops/page_monitor.py` checks your configured pages on a schedule, stores normalized snapshots and similarity scores in `racoon-data/page_monitor.sqlite3`, and sends rate-limited alerts via WhatsApp Cloud API, Telegram, or local log. The monitor UI runs as an admin-only tab in the racoonwanWAF console (`/waf?tab=monitor`); the legacy `/monitor` route redirects there (admin-only) and is not exposed through the public collector tunnel. Notification credentials stay outside the repo.
 
 **Three proxy paths.** Blind callbacks on :18081, the WAF inspection lane on :18082, and a development lab on :18080. They stay separate so tests and production do not mix.
 
@@ -43,7 +43,7 @@ racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everythin
 │   ├── index.php          dashboard
 │   ├── login.php          login
 │   ├── notes.php          notes
-│   ├── page_monitor.php   read-only page monitor dashboard (local)
+│   ├── page_monitor.php   legacy /monitor route (redirects to /waf?tab=monitor)
 │   ├── nexus.php          Nexus panel
 │   ├── p.php              per-payload collector entry
 │   ├── proxy.php          proxy and testing
@@ -315,4 +315,4 @@ Use racoon only on domains you own or have written permission for. Blind XSS exe
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for the public change history. Added the optional page monitor with a local `/monitor` dashboard, scheduled checks, change history, and rate-limited alerts, and fixed the duplicate page title on `/monitor`. Recent changes align the skyX data directory and worker fallback, load plugins from the data directory with a source fallback, include plugins in backups, fix health checks for the panel path, tunnel ingress, and systemd user units, enforce payload collection flags in beacon and probe reports, fall back to the admin role for ownerless reports, and send plain-text Telegram security alerts.
+See [CHANGELOG.md](CHANGELOG.md) for the public change history. Added the optional page monitor with scheduled checks, change history, and rate-limited alerts; the legacy `/monitor` route redirects to the admin monitor tab. Recent changes align the skyX data directory and worker fallback, load plugins from the data directory with a source fallback, include plugins in backups, fix health checks for the panel path, tunnel ingress, and systemd user units, enforce payload collection flags in beacon and probe reports, fall back to the admin role for ownerless reports, and send plain-text Telegram security alerts.

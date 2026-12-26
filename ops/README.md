@@ -169,7 +169,7 @@ Tests: `python3 tests/test_page_monitor.py` (17/17: normalization, similarity,
 budget, rate limit, WhatsApp text/template payload, error capture, channel
 order, test-alert using a temp log, CLI clear/remove commit, and orphan cleanup
 respecting an empty config) and
-`php tests/test_page_monitor_ui.php` (40/40: target validation, history
+`php tests/test_page_monitor_ui.php` (31/31: target validation, history
 collection from all sources, clear/prune/retention, `/monitor` redirect,
 template rendering, and ID/EN key parity). No external network and no writes to
 the real data directory.
