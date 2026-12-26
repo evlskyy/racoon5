@@ -95,7 +95,7 @@ if ($start === 0 && $chunk !== '') {
         $prefixLines = preg_split('/\R/', trim((string) $prefix));
         $lastLine = trim((string) end($prefixLines));
         $boxEnd = strpos($chunk, '╰', $boxStart);
-        $footer = $boxEnd === false ? false : strpos($chunk, 'iamsky', $boxEnd);
+        $footer = $boxEnd === false ? false : strpos($chunk, 'Self-hosted', $boxEnd);
         $cutPos = $footer !== false ? $footer : $boxEnd;
         $lineEnd = $cutPos === false ? false : strpos($chunk, "\n", $cutPos);
         if ($lastLine === 'skyX' && $lineEnd !== false) {

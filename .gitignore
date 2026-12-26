@@ -15,3 +15,15 @@ render-tmp/
 scope-audit.jsonl
 .vscode/
 whatsapp.json
+# Kunci, sertifikat, dan kredensial (guardrail publik)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_*
+.netrc
+.npmrc
+.pypirc
+.ssh/
+.aws/

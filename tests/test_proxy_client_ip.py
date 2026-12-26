@@ -40,7 +40,7 @@ def middleware():
 
 def test_proxy_uses_cf_connecting_ip():
     headers = [
-        ("Host", "racoon.spas1.my.id"),
+        ("Host", "racoon.example.com"),
         ("CF-Connecting-IP", "203.0.113.77"),
         ("X-Forwarded-For", "203.0.113.77"),
         ("X-Real-IP", "203.0.113.77"),
@@ -59,7 +59,7 @@ def test_proxy_ignores_client_spoofed_xff_without_cf_header():
     # Direct hit on the loopback proxy (no Cloudflare edge): peer is the only
     # trustworthy source, so a client-supplied XFF must not survive.
     headers = [
-        ("Host", "racoon.spas1.my.id"),
+        ("Host", "racoon.example.com"),
         ("X-Forwarded-For", "198.51.100.66"),
         ("X-Real-IP", "198.51.100.66"),
     ]
@@ -78,7 +78,7 @@ def test_proxy_without_forwarding_disabled():
         add_forwarded_headers=False, strip_response_headers=set(),
         set_response_headers={}, cors=None,
     )
-    headers = [("Host", "racoon.spas1.my.id"), ("X-Forwarded-For", "198.51.100.66")]
+    headers = [("Host", "racoon.example.com"), ("X-Forwarded-For", "198.51.100.66")]
     out = apply_request_middleware("GET", "/p.php", headers, b"", mw, client_ip="127.0.0.1")
     got = {k.lower(): v for k, v in out}
     check("no forwarding keeps client XFF when disabled", got.get("x-forwarded-for") == "198.51.100.66", got.get("x-forwarded-for"))

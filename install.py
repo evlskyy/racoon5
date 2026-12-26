@@ -48,7 +48,7 @@ BANNER = r"""
 
 Racoon⁵ © 2026
 <script src=//x🅍.s >_
-iamsky - Made with 🖤️
+Self-hosted - Made with 🖤️
 ---------------------------------"""
 
 

@@ -94,10 +94,10 @@ Wizard menanyakan mode: lokal atau lewat Cloudflare Tunnel. Untuk mode publik, p
 Versi non-interaktif:
 
 ```
-python3 -I install.py --local --yes --mode public --domain racoon.domainkamu.com
+python3 -I install.py --wizard --local --yes --mode public --domain racoon.domainkamu.com
 ```
 
-`--local` memakai direktori ini sebagai sumber, tanpa git clone. Mode publik butuh token Cloudflare; taruh di `CF_API_TOKEN` atau di `~/.config/cloudflare/racoon-api.env`. Kalau token belum ada, installer berhenti dan minta token itu diisi dulu.
+`--wizard` wajib agar `--mode public` berlaku; tanpa itu installer tetap mode lokal meskipun `--mode public` diberikan. `--local` memakai direktori ini sebagai sumber, tanpa git clone. Mode publik butuh token Cloudflare; taruh di `CF_API_TOKEN` atau di `~/.config/cloudflare/racoon-api.env`. Kalau token belum ada, installer berhenti dan minta token itu diisi dulu.
 
 Untuk instalasi lain, clone repo dulu, lalu jalankan `python3 -I install.py --wizard` dari direktori itu.
 
