@@ -1,0 +1,12 @@
+[Unit]
+Description=Perpanjangan sertifikat Let's Encrypt untuk racoon⁵
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=RACOON_MODE=native
+Environment=RACOON_DOMAIN=racoon.domainkamu.com
+Environment=CERTBOT_WEBROOT=/var/www/letsencrypt
+# Sesuaikan path install racoon⁵ di host bila berbeda dari %h/racoon
+ExecStart=%h/racoon/deploy/letsencrypt/racoon-letsencrypt.sh renew
