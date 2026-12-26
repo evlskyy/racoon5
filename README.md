@@ -5,131 +5,139 @@
 </p>
 
 <p align="center">
-  <strong>Blind XSS, collector, WAF, Lab, dan skyX — semuanya self-hosted.</strong><br>
-  Dashboard tidak dipublikasikan lewat tunnel; data tetap lokal.
+  <strong>Blind XSS, collector, WAF, Lab, and skyX — all self-hosted.</strong><br>
+  The dashboard is not published through a tunnel; data stays local.
 </p>
 
-racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan di mesin kamu: aplikasi, collector, proxy, dan dashboard. Laporan, sesi, dan screenshot disimpan di mesin itu. Kalau dipakai lewat Cloudflare Tunnel, tunnel hanya meneruskan request ke origin kamu; dashboard tidak ikut rute publik. Setiap instalasi milik penggunanya sendiri: lokalhost, tunnel Cloudflare, username, sandi, dan domain selalu milikmu, bukan milik racoon. Tunnel dan domain racoon bersifat privat dan tidak dipakai publik.
+racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everything runs on your machine: the app, collector, proxy, and dashboard. Reports, sessions, and screenshots stay there. If you use a Cloudflare Tunnel, the tunnel only forwards requests to your origin; the dashboard is not part of the public route. Every installation belongs to its user: localhost, Cloudflare tunnel, username, password, and domain are yours, not racoon's. The tunnel and domain are private and not used publicly.
 
-## Fitur utama
+## Main features
 
-**Payload unik.** Setiap payload punya token sendiri lewat p.php. Saat halaman target memuat payload itu, callback masuk ke collector dan bisa dilacak sesuai payloadnya.
+**Unique payloads.** Each payload gets its own token through p.php. When the target page loads that payload, the callback reaches the collector and can be traced by payload.
 
-**Collector dan beacon.** beacon.php menerima data dari halaman yang terpapar, seperti URL, header, isi form, dan screenshot kalau diminta. Hasilnya disimpan sebagai laporan.
+**Collector and beacon.** beacon.php accepts data from the exposed page, such as URL, headers, form body, and screenshots when requested. Results are saved as reports. Collection flags in the payload configuration are authoritative: a client request cannot re-enable a disabled field, and disabled fields are rejected or left empty.
 
-**Dasbor.** Halaman dasbor menampilkan aktivitas terbaru. Laporan berisi detail per temuan. Sesi menampung interaksi yang terekam. API key dibuat di panel dan dipakai lewat header Bearer untuk otomasi. Killswitch menahan koleksi: beacon masih jalan, tapi laporan baru tidak disimpan.
+**Dashboard.** The dashboard shows recent activity. Reports include details for each finding. Sessions store recorded interactions. API keys are created in the panel and used with a Bearer header for automation. The killswitch pauses collection: the beacon still runs, but new reports are not saved. Reports and alerts from a payload without an owner fall back to the account with role `admin`; security alerts sent to Telegram are plain text with control characters removed. The topbar uses the logo image as its only brand mark, without a duplicate `racoon⁵` text label. The report share creation form is not shown; existing share links remain listed.
 
-**Plugin racoonwan-waf.** Plugin ini memeriksa request di lane WAF. Ia memblokir pola umum seperti SQLi, XSS, path traversal, dan user-agent scanner, lalu membatasi laju per IP. Jalur /p.php dan /beacon.php dikecualikan supaya callback tidak terblokir.
+**racoonwan-waf plugin.** The plugin inspects requests at the WAF lane. It blocks common patterns such as SQLi, XSS, path traversal, and user-agent scanners, then rate-limits per IP. It exempts /p.php and /beacon.php so callbacks are not blocked.
 
-**skyX dan Nettacker.** skyX menjalankan pekerjaan rekon dan uji: scan, celah umum, CVE, header, fingerprint, API, subdomain, terminal, dan Nettacker. Nettacker dijalankan lewat adapter, jadi laporan dan temuannya masuk ke panel yang sama.
+**skyX and Nettacker.** skyX runs reconnaissance and tests: scans, common flaws, CVEs, headers, fingerprints, APIs, subdomains, terminal, and Nettacker. Nettacker runs through an adapter, so its reports and findings land in the same panel.
 
-**Nexus.** Nexus mengumpulkan data attack surface seperti subdomain, file JS, dan endpoint, lalu membangun laporan. Ada tab telemetry untuk flow dan snapshot, serta rencana aksi yang menunggu persetujuan sebelum dijalankan.
+**Nexus.** Nexus collects attack-surface data such as subdomains, JavaScript files, and endpoints, then builds reports. It has a telemetry tab for flows and snapshots, plus action plans that wait for approval before running.
 
-**Tiga jalur proxy.** Blind callback di :18081, lane inspeksi WAF di :18082, dan lab pengembangan di :18080. Ketiganya terpisah, supaya uji dan produksi tidak tercampur.
+**Page monitor (optional).** `ops/page_monitor.py` checks your configured pages on a schedule, stores normalized snapshots and similarity scores in `racoon-data/page_monitor.sqlite3`, and sends rate-limited alerts via WhatsApp Cloud API, Telegram, or local log. The read-only `/monitor` dashboard runs on the local dashboard host only and is not exposed through the public collector tunnel. Notification credentials stay outside the repo.
 
-**Data.** Semua disimpan di folder racoon-data, di luar docroot web. Folder itu tidak ikut image Docker dan tidak di-commit ke repo.
+**Three proxy paths.** Blind callbacks on :18081, the WAF inspection lane on :18082, and a development lab on :18080. They stay separate so tests and production do not mix.
 
-## Struktur direktori
+**Data.** Everything is stored in racoon-data, outside the web docroot. That folder is not included in the Docker image and is not committed to the repo.
+
+## Directory layout
 
 ```
 .
-├── app/                   docroot web
-│   ├── admin.php          panel admin (pengaturan, killswitch, pengguna)
-│   ├── api.php            API JSON
-│   ├── apikeys.php        manajemen API key (Bearer)
-│   ├── beacon.php         endpoint callback
-│   ├── index.php          dasbor
+├── app/                   web docroot
+│   ├── admin.php          admin panel (settings, killswitch, users)
+│   ├── api.php            JSON API
+│   ├── apikeys.php        API key management (Bearer)
+│   ├── beacon.php         callback endpoint
+│   ├── index.php          dashboard
 │   ├── login.php          login
-│   ├── notes.php          catatan
-│   ├── nexus.php          panel Nexus
-│   ├── p.php              entry collector per payload
-│   ├── proxy.php          proksi dan tes
-│   ├── reports.php        daftar laporan
-│   ├── sessions.php       daftar sesi
-│   ├── skyx.php           panel skyX
-│   ├── waf.php            konsol racoonwanWAF
-│   ├── config.php         konfigurasi dasar
-│   ├── lib/               fungsi PHP: auth, setting, i18n, API key, plugin
-│   └── assets/            CSS, JS, ikon, vendor html2canvas
-├── collector/             sumber JS collector
+│   ├── notes.php          notes
+│   ├── page_monitor.php   read-only page monitor dashboard (local)
+│   ├── nexus.php          Nexus panel
+│   ├── p.php              per-payload collector entry
+│   ├── proxy.php          proxy and testing
+│   ├── reports.php        report list
+│   ├── sessions.php       session list
+│   ├── skyx.php           skyX panel
+│   ├── waf.php            racoonwanWAF console
+│   ├── config.php         basic configuration
+│   ├── lib/               PHP helpers: auth, settings, i18n, API keys, plugins
+│   └── assets/            CSS, JS, icons, vendor html2canvas
+├── collector/             collector source
 ├── bin/                   CLI: user.php, init.php, status.sh, backup.sh
 ├── deploy/                setup_tunnel.py, docker-prep.py, apache/, nginx/
-├── docs/                  dokumentasi (arsitektur, pra-launch, nettacker)
-├── nexus/                 pipeline Nexus (Python)
-├── ops/                   skrip operasional dan status
-├── plugins-src/           sumber plugin (racoonwan-waf)
-├── proxy/                 engine proxy (skyProxy, racProxy) + config
-├── skyx-engine/           worker/queue skyX (Python)
-├── skyx-tools/            alat bantu skyX
-├── tests/                 test otomatis
+├── docs/                  public HTML (ecosystem overview)
+├── nexus/                 Nexus pipeline (Python)
+├── ops/                   operational/status scripts and page monitor (page_monitor.py/.cron/.json)
+├── plugins-src/           plugin sources (racoonwan-waf)
+├── proxy/                 proxy engines (skyProxy, racProxy) + config
+├── skyx-engine/           skyX workers/queue (Python)
+├── skyx-tools/            skyX helper tools
+├── CHANGELOG.md           public change history
+├── INSTALL.md             install and first admin guide
 ├── Dockerfile
 ├── docker-compose.yml
 └── install.py
 ```
 
-## Mulai dari nol
+## Getting started from zero
 
-### Prasyarat
+### Requirements
 
-- git dan Docker Engine dengan plugin Docker Compose v2.
-- Python 3 untuk installer; tidak ada dependensi tambahan.
-- Kalau mau publik lewat tunnel: cloudflared, domain milikmu sendiri yang nameservernya sudah ke Cloudflare, dan token API Cloudflare milikmu sendiri dengan izin DNS zona (Edit) plus Tunnel (Edit) di akunmu.
-- Akses sudo atau root di mesin tujuan.
+- git and Docker Engine with the Docker Compose v2 plugin.
+- Python 3 for the installer; no extra dependencies.
+- If you want to publish through a tunnel: cloudflared, a domain you own whose nameservers point to Cloudflare, and your own Cloudflare API token with DNS zone (Edit) and Tunnel (Edit) permissions in your account.
+- sudo or root access on the target machine.
 
-### Pasang dengan installer
+### Install with the installer
 
-Jalankan dari direktori repo:
+Run it from the repo directory:
 
 ```
 python3 -I install.py --wizard
 ```
 
-Wizard menanyakan mode: lokal atau lewat Cloudflare Tunnel. Untuk mode publik, perlu domain dan token API Cloudflare. Wizard juga membuat akun admin dan menjalankan `docker compose up -d --build`.
+The wizard asks for a mode: local or Cloudflare Tunnel. Public mode needs a domain and a Cloudflare token. The wizard also creates the admin account and runs `docker compose up -d --build`.
 
-Versi non-interaktif:
+Non-interactive version:
 
 ```
-python3 -I install.py --local --yes --mode public --domain racoon.domainkamu.com
+python3 -I install.py --wizard --local --yes --mode public --domain racoon.domainkamu.com
 ```
 
-`--local` memakai direktori ini sebagai sumber, tanpa git clone. Mode publik butuh token Cloudflare; taruh di `CF_API_TOKEN` atau di `~/.config/cloudflare/racoon-api.env`. Kalau token belum ada, installer berhenti dan minta token itu diisi dulu.
+`--wizard` is what makes `--mode public` take effect; without it the installer stays local even if `--mode public` is passed. `--local` uses this directory as the source, without cloning the repo. Public mode requires a Cloudflare token; put it in `CF_API_TOKEN` or `~/.config/cloudflare/racoon-api.env`. If the token is missing, the installer stops and asks you to fill it in.
 
-Untuk instalasi lain, clone repo dulu, lalu jalankan `python3 -I install.py --wizard` dari direktori itu.
+Add `--enable-monitor` to opt in to the page monitor at install time. The installer then adds a user/root crontab entry that runs `ops/page_monitor.py run` every five minutes, with logs in `racoon-data/page_monitor.cron.log`. Targets, history, and removal are managed from `/waf?tab=monitor`; the flag does not change the default target list. Without the flag the monitor stays installed but scheduled manually.
 
-### Pasang manual
+For other installs, clone the repo first, then run `python3 -I install.py --wizard` from that directory.
 
-Salin contoh environment, lalu isi domain:
+### Manual install
+
+Copy the example environment, then fill in the domain:
 
 ```
 cp .env.example .env
 ```
 
-Edit `domain` di `.env`, lalu jalankan:
+Edit `domain` in `.env`, then run:
 
 ```
 docker compose up -d --build
 ```
 
-Buat akun admin pertama dengan username dan sandi milikmu sendiri; racoon tidak membagikan akun. Password dibaca lewat stdin, bukan sebagai argumen:
+Create the first admin account with your own username and password; racoon does not share accounts. The password is read from stdin, not passed as an argument:
 
 ```
 docker compose exec -u www-data racoon php bin/init.php admin
 ```
 
-Setelah itu buka `http://127.0.0.1:8080/manage` (port host Docker, bisa diubah lewat `dockerHttpPort` di `.env`). Kalau berjalan dengan Apache dan PHP di mesin sendiri, dashboard ada di `http://127.0.0.1:8099/manage`.
+After that, open `http://127.0.0.1:8080/manage` (the host Docker port can be changed with `dockerHttpPort` in `.env`). If you run Apache and PHP directly on the machine, the dashboard is at `http://127.0.0.1:8099/manage`.
 
-### Tunnel Cloudflare
+racoon does not expose a web-based first-run setup page. The first admin account is created only from the local CLI (`bin/init.php`), so no setup endpoint is reachable before an admin exists. The password is read from stdin and must be at least 8 characters. To reset an existing admin password, add `--update`; manage additional users with `php bin/user.php`. See [INSTALL.md](INSTALL.md) for the full guide and [CHANGELOG.md](CHANGELOG.md) for recent changes.
 
-Tunnel dipakai supaya payload bisa sampai ke server kamu, sementara dashboard tetap privat. Ada dua mode. Pilih satu saja, dan jangan jalankan keduanya untuk tunnel yang sama.
+### Cloudflare Tunnel
 
-> **Tunnel, domain, dan kredensial selalu milikmu sendiri.** racoon tidak membagikan tunnel, domain, token, username, sandi, atau dashboard miliknya. Jangan pernah mengarahkan instalasimu ke tunnel atau domain orang lain, dan jangan memakai token tunnel milik orang lain. Buat tunnel dan domain sendiri di akun Cloudflare-mu. Singkatnya, untuk pengguna publik: lokalhost-mu, tunnel Cloudflare-mu, username-mu, sandi-mu, domain-mu.
+A tunnel lets payloads reach your server while the dashboard stays private. There are two modes. Pick one; do not run both for the same tunnel.
+
+> **The tunnel, domain, and credentials are yours.** racoon does not share a tunnel, domain, token, username, password, or dashboard. Never point your installation at someone else's tunnel or domain, and never use someone else's tunnel token. Create your own tunnel and domain in your Cloudflare account. In short, for public use: your localhost, your Cloudflare tunnel, your username, your password, your domain.
 
 #### Mode 1: locally managed
 
-Konfigurasi disimpan di `~/.cloudflared/racoon/config.yml` dan dijalankan oleh unit `cloudflared-racoon.service`.
+Configuration is stored in `~/.cloudflared/racoon/config.yml` and run by the `cloudflared-racoon.service` unit.
 
-1. Buat tunnel di dashboard Cloudflare akunmu sendiri (Zero Trust → Networks → Tunnels → Create) dengan tipe locally managed. Simpan credentials JSON di `~/.cloudflared/<tunnel-id>.json`.
-2. Tulis `~/.cloudflared/racoon/config.yml`:
+1. Create a tunnel in your own Cloudflare account dashboard (Zero Trust → Networks → Tunnels → Create) with the locally managed type. Save the credentials JSON at `~/.cloudflared/<tunnel-id>.json`.
+2. Write `~/.cloudflared/racoon/config.yml`:
 
 ```yaml
 tunnel: <tunnel-id>
@@ -151,17 +159,46 @@ ingress:
   - service: http_status:404
 ```
 
-Kalau kamu memakai Docker, arahkan `service` ke `http://blind:18081`, karena container tunnel berjalan di jaringan compose.
+Note: the config above targets the collector at `http://127.0.0.1:18081`, which is correct for the host-run unit. For the one-off container in the Docker command below (it runs on the Compose network), change the collector service targets to `http://blind:18081` (the Compose service name).
 
-3. Arahkan DNS: buat CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com` dengan status proxied. Bisa juga lewat `cloudflared tunnel route dns racoon racoon.domainkamu.com`.
-4. Aktifkan dan jalankan unit:
+The stock `tunnel` Compose service is Mode 2 only: it reads `TUNNEL_TOKEN` and does not read `~/.cloudflared/racoon/config.yml`. For Mode 1, run cloudflared on the host. If you need Docker with a local config, run a separate one-off container on the Compose network and mount the config and credentials; do not use the stock `tunnel` service for Mode 1. After `docker compose up -d racoon blind waf`, for example:
+
+```
+docker compose --profile tunnel run --rm --no-deps --entrypoint cloudflared \
+  -v "$HOME/.cloudflared/racoon/config.yml:/etc/cloudflared/config.yml:ro" \
+  -v "$HOME/.cloudflared:/home/USER/.cloudflared:ro" \
+  tunnel tunnel --config /etc/cloudflared/config.yml run
+```
+
+Replace `USER` with the path prefix used in `config.yml` (for example `evilsky`), so the mounted `~/.cloudflared` is visible at that path. In Docker, the `blind` container rewrites its collector upstream to `racoon:80` through `deploy/docker-prep.py`, and the tunnel routes to `blind:18081`.
+
+3. Route DNS: create a CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com` with status proxied. You can also use `cloudflared tunnel route dns racoon racoon.domainkamu.com`.
+4. Create the user unit `~/.config/systemd/user/cloudflared-racoon.service` before enabling it. Replace `/usr/local/bin/cloudflared` with the output of `command -v cloudflared`:
+
+```ini
+[Unit]
+Description=racoon Cloudflare tunnel (locally managed)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/cloudflared tunnel --config %h/.cloudflared/racoon/config.yml run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+5. Enable and start the unit:
 
 ```
 systemctl --user daemon-reload
 systemctl --user enable --now cloudflared-racoon
 ```
 
-Kalau unit ini harus hidup saat kamu tidak login, aktifkan linger:
+If this unit must run when you are not logged in, enable lingering:
 
 ```
 loginctl enable-linger $USER
@@ -169,64 +206,114 @@ loginctl enable-linger $USER
 
 #### Mode 2: remotely managed
 
-Konfigurasi ingress disimpan di Cloudflare, bukan di file lokal. Daemon berjalan dengan token.
+Ingress is stored in Cloudflare, not in a local file. The daemon runs with a token.
 
-1. Buat tunnel dengan tipe remotely managed di dashboard Cloudflare akunmu sendiri, lalu salin `TUNNEL_TOKEN`. Token ini rahasia milikmu; jangan pernah membagikannya atau memakai token milik instalasi lain.
-2. Simpan token di `.env` untuk profil Docker, dan di `~/.config/cloudflare/racoon-tunnel.env` untuk unit systemd (permission 600):
+1. Let `deploy/setup_tunnel.py` create or reuse the `racoon` tunnel. If you create it manually, name it `racoon` (or pass `--tunnel-name`) so the script reuses it; do not use a token from a different tunnel. The script gets the token for that tunnel and can write it with `--write-env`.
+2. If you run the Docker `tunnel` profile, `.env` must contain `TUNNEL_TOKEN` for that same tunnel; the stock service reads it. If you run the systemd unit, put the same token in `~/.config/cloudflare/racoon-tunnel.env` (permission 600). Do not run both for the same tunnel.
 
 ```
 install -m 600 /dev/null ~/.config/cloudflare/racoon-tunnel.env
 printf 'TUNNEL_TOKEN=%s\n' '<token>' > ~/.config/cloudflare/racoon-tunnel.env
 ```
 
-3. Siapkan ingress dan DNS lewat API. `deploy/setup_tunnel.py` membuat atau memakai tunnel `racoon`, menulis ingress collector-only (plus host WAF bila diminta), lalu membuat CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com`:
+3. Set up ingress and DNS through the API. `deploy/setup_tunnel.py` creates or reuses the `racoon` tunnel, writes collector-only ingress (plus the WAF host if requested; the ingress targets the host-reachable loopback ports `http://127.0.0.1:18081` for the collector and `http://127.0.0.1:18082` for the WAF), then creates the CNAME `racoon.domainkamu.com` → `<tunnel-id>.cfargotunnel.com`:
 
 ```
-python3 deploy/setup_tunnel.py --domain racoon.domainkamu.com --waf-domain racoonwaf.domainkamu.com --write-env .env
+python3 deploy/setup_tunnel.py --domain racoon.domainkamu.com --waf-domain waf.domainkamu.com --write-env .env
 ```
 
-Token API Cloudflare dibaca dari `CF_API_TOKEN` atau `~/.config/cloudflare/racoon-api.env`. Jalankan `--dry-run` dulu kalau ingin melihat rencana tanpa memanggil API. `--domain` dan `--waf-domain` harus domain milikmu sendiri; `--waf-domain` opsional dan dipakai untuk pintu racoonwanWAF (contoh `racoonwaf.domainkamu.com`). Jangan memakai host milik orang lain atau host privat installer.
+The Cloudflare API token is read from `CF_API_TOKEN` or `~/.config/cloudflare/racoon-api.env`. Run `--dry-run` first if you want to see the plan without calling the API. `--domain` and `--waf-domain` must be domains you own; `--waf-domain` is optional and is used for the racoonwanWAF door. The default WAF host in the repo is `waf.<apex>` (for example `waf.domainkamu.com` when the collector is `racoon.domainkamu.com`). If you use another host such as `racoonwaf.domainkamu.com`, make sure its DNS and WAF routes point to the same setup. Do not use someone else's host or a private installer host.
 
-4. Aktifkan dan jalankan unit:
+4. Create the user unit `~/.config/systemd/user/cloudflared-racoon-remote.service` before enabling it. Replace `/usr/local/bin/cloudflared` with the output of `command -v cloudflared`:
+
+```ini
+[Unit]
+Description=racoon Cloudflare tunnel (remotely managed)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/cloudflare/racoon-tunnel.env
+ExecStart=/usr/local/bin/cloudflared tunnel run --token ${TUNNEL_TOKEN}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+5. Enable and start the unit:
 
 ```
 systemctl --user daemon-reload
 systemctl --user enable --now cloudflared-racoon-remote.service
 ```
 
-Ingress yang ditulis hanya memakai path collector: `/`, `/p.php`, `/beacon.php`, dan `/assets/vendor/html2canvas.min.js`. Bila `--waf-domain` dipakai, host itu diarahkan penuh ke layanan racoonwanWAF. Semua path lain, termasuk `/racoon`, `/login.php`, dan `/waf.php` pada host collector, membalas 404 di edge. Dashboard collector tidak pernah masuk ke rute publik.
-
-### Cek hasil
-
-Dari mesin lain, cek jalur collector memakai domain milikmu (ganti `racoon.domainkamu.com` dengan domainmu):
+For Docker, use the stock `tunnel` profile instead of the systemd unit:
 
 ```
-for p in / /p.php /beacon.php /assets/vendor/html2canvas.min.js; do
+docker compose --profile tunnel up -d
+```
+
+It reads `TUNNEL_TOKEN` from `.env` and routes the collector to `blind:18081`. Do not run both the systemd unit and the Docker tunnel service for the same tunnel.
+
+The written ingress only uses collector paths: `/`, `/p.php`, `/beacon.php`, and `/assets/vendor/html2canvas.min.js`. If `--waf-domain` is used, that host is pointed entirely at the racoonwanWAF service. Every other path, including `/racoon`, `/login.php`, and `/waf.php` on the collector host, returns 404 at the edge. The collector dashboard never enters the public route.
+
+### Verify
+
+From another machine, check the collector path using your domain (replace `racoon.domainkamu.com` with yours):
+
+```
+for p in / /p.php /assets/vendor/html2canvas.min.js; do
   printf '%s ' "$p"
   curl -s -o /dev/null -w '%{http_code}\n' "https://racoon.domainkamu.com$p"
 done
 ```
 
-Jalur itu seharusnya membalas 200 atau 204. Lalu cek bahwa dashboard tertahan:
+Those paths should return 200 or 204. `/beacon.php` only accepts POST, so a GET is expected to return 405; that is the healthy reachability response:
+
+```
+code=$(curl -s -o /dev/null -w '%{http_code}\n' https://racoon.domainkamu.com/beacon.php)
+test "$code" = 405
+```
+
+Then check that the dashboard stays blocked:
 
 ```
 curl -s -o /dev/null -w '%{http_code}\n' https://racoon.domainkamu.com/manage
 ```
 
-Hasilnya harus 404. Dashboard tidak dipublikasikan lewat tunnel; buka dari mesin yang menjalankan instalasinya:
+It should return 404. The dashboard is not published through the tunnel; open it from the machine running the installation:
 
 ```
 curl -I http://127.0.0.1:8099/manage
 ```
 
-Kalau pakai Docker, ganti port host sesuai `dockerHttpPort` di `.env` (default 8080).
+If you use Docker, replace the host port with the one from `dockerHttpPort` in `.env` (default 8080).
 
-### Catatan
+### Page monitor (optional)
 
-Dashboard hanya hidup di lokal. Jangan tambah rute dashboard ke ingress tunnel, termasuk di mode remotely managed.
+The page monitor is opt-in; by default the installer does not start its cron job. Pass `--enable-monitor` during installation to add the five-minute entry.
 
-Folder `racoon-data/` dan file `.env` tidak di-commit. Sudah di luar daftar track di `.gitignore` dan tidak dibawa ke image lewat `.dockerignore`. Backup data di luar direktori repo.
+1. Set your own targets, interval, and alert channels in `ops/page_monitor.json`. Install with `--enable-monitor` to add the five-minute cron automatically; otherwise install it manually with `crontab ops/page_monitor.cron` after adjusting the paths.
+2. Keep WhatsApp/Telegram credentials outside the repo (for example `../racoon-data/whatsapp.json`, `chmod 600`, or `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_TO`). Never put real tokens or phone numbers in `ops/`, tests, or Git.
+3. Manage targets and history from the **racoonwanWAF console** as an admin: open `/waf?tab=monitor` (the main dashboard shows a **Monitor Halaman** shortcut for admins). Add targets individually or pick candidates that already exist in your history (payload/collector reports, skyX jobs/reports, WAF hosts, Nexus batches, or existing monitor targets); each new target starts with a baseline on its first check.
+4. Clear history per target or for all targets, prune to the configured retention, or remove a target **permanently** — removal deletes the target from `ops/page_monitor.json` and all of its snapshots/alert state. Removing a target from `ops/page_monitor.json` also cleans up its old rows on the next run, so history cannot grow without bound.
+5. `/monitor` remains an admin-only 302 redirect to `/waf?tab=monitor`, so old bookmarks and docs keep working. The console is local-only and is not exposed through the public collector tunnel.
 
-Token tunnel, token API Cloudflare, password admin, dan API key tidak ditulis di repo. Kalau ada yang bocor, rotasi dari dashboard Cloudflare atau panel aplikasi.
+Use `python3 ops/page_monitor.py test-alert` to verify alert wiring without writing to the live alert log, and `python3 ops/page_monitor.py prune --keep 50` (or `clear <url>` / `clear --all`) for maintenance. Full options are in [ops/README.md](ops/README.md).
 
-Pakai racoon hanya pada domain milik sendiri atau yang punya izin tertulis. Blind XSS memicu eksekusi JavaScript di browser orang lain, jadi butuh pertimbangan etis dan legal.
+### Notes
+
+The dashboard runs locally only. Do not add dashboard routes to the tunnel ingress, including in remotely managed mode.
+
+The `racoon-data/` folder and `.env` are not committed. They are ignored in `.gitignore` and excluded from the image via `.dockerignore`. Back up data outside the repo directory.
+
+Tunnel tokens, Cloudflare API tokens, admin passwords, API keys, and notification credentials such as `whatsapp.json` are not written in the repo. Keep credential files outside the repo with `chmod 600`; if something leaks, rotate it from the Cloudflare dashboard or the app panel.
+
+Use racoon only on domains you own or have written permission for. Blind XSS executes JavaScript in other people's browsers, so it needs ethical and legal consideration.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the public change history. Added the optional page monitor with a local `/monitor` dashboard, scheduled checks, change history, and rate-limited alerts, and fixed the duplicate page title on `/monitor`. Recent changes align the skyX data directory and worker fallback, load plugins from the data directory with a source fallback, include plugins in backups, fix health checks for the panel path, tunnel ingress, and systemd user units, enforce payload collection flags in beacon and probe reports, fall back to the admin role for ownerless reports, and send plain-text Telegram security alerts.

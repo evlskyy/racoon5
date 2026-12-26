@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to racoon⁵ are documented here. This file is updated whenever behavior, configuration, or documentation changes.
+
+## 2026-12-25
+
+### Added
+- Added an optional Page Monitor: `ops/page_monitor.py` polls configured target pages on a schedule, stores snapshots and similarity scores in `racoon-data/page_monitor.sqlite3`, prunes history, and rate-limits alerts.
+- Added a read-only local `/monitor` dashboard (`app/page_monitor.php`) with ID/EN translations, latest state per target, recent changes, and history; the route is local-only and excluded from the public collector edge.
+- Added configurable alert channels (WhatsApp Cloud API, Telegram, log) with `test-alert` using a temporary log, plus crontab and config templates in `ops/`.
+- Added `tests/test_page_monitor.py` covering normalization, similarity, history pruning, rate limiting, WhatsApp payloads, error capture, channel order, and `test-alert` isolation.
+- Documented the optional monitor in `README.md`, `README.id`, `CHANGELOG.md`, `INSTALL.md`, and the installer's post-install notes.
+- **Monitor admin console:** moved the monitor UI into the racoonwanWAF console as an admin-only tab (`/waf?tab=monitor`; `/monitor` 302-redirects there), with add-target, clear-history (per target/all), prune-to-retention, retention settings, and permanent removal. All mutations require `require_admin()` plus `csrf_check()`; permanent removal deletes the target from `ops/page_monitor.json` and all snapshots/alert state, and removing a target from the config cleans its orphan rows on the next run.
+- **History-backed candidates:** monitor suggestions now include payload/collector reports (dict-shaped records included), alerts, skyX jobs/reports, WAF hosts, Nexus batches, and existing monitor targets.
+- **Maintenance CLI:** `targets`, `prune --keep`, `clear <url>`, `clear --all`, and `clear --remove-target`, plus `RACOON_DATA_DIR`/`RACOON_PM_CONFIG` overrides, orphan cleanup in `run_cycle`, and `tests/test_page_monitor_ui.php` (40 checks: validation, source collection, clear/prune/retention, redirect, template render, i18n parity).
+- Updated `README.md`, `README.id`, `INSTALL.md`, `ops/README.md`, and `install.py` post-install notes; the installer still includes the monitor files but does not enable cron.
+
+### Fixed
+- Fixed the duplicate "Monitor Halaman" / "Page Monitor" heading at the top of `/monitor`; the page now renders a single title through the shared layout header.
+- Fixed orphan cleanup in `run_cycle` skipping when the configured target list is empty, so an accidental empty config cannot wipe history; regression-tested alongside CLI clear/remove commit handling. Backend tests: 17/17.
+
+### Security
+- Credentials stay outside the repository (`racoon-data/whatsapp.json`, chmod 600, or environment variables); templates contain placeholders only.
+- Crontab template uses generic install paths, tests use synthetic phone numbers, and `.vscode/` plus `whatsapp.json` are gitignored so local editor/config/credential files are never committed.
+- Runtime data (`racoon-data/`, SQLite databases, `*.local.json`, `.env`) remains excluded from Git.
+
+## [Unreleased] - 2026-12-24
+
+### Fixed
+
+- **skyX data directory consistency** — `skyx_worker.py` and `skyx_queue.py` now resolve `racoon-data/` next to the repo root, matching the PHP application for both bare-metal and Docker (`/var/www/racoon-data`).
+- **skyX dashboard job actions** — delete and cancel actions in `app/skyx.php` use the configured data paths instead of hardcoded relative paths, and spawned workers receive `SKYX_DATA` explicitly.
+- **skyX worker execution** — the worker now falls back to generic skyX install locations (`SKYX_HOME`, `~/skyX⁵`, `~/skyX`) and to the current Python interpreter; `Popen` failures mark the job `failed` instead of leaving it stuck as `running`.
+- **Plugin loading** — the default `RACOON_PLUGIN_DIR` reads `racoon-data/plugins/`, with a fallback to `plugins-src/` when no registry is installed in the data directory yet.
+- **Backups** — backups include plugin sources/configuration in addition to the full data tree.
+- **Health checks** — `ops/status.py` probes the configured panel path and treats HTTP error responses as reachable; `ops/ecosystem-health.sh` reads the active Cloudflare tunnel config, reports failed systemd user units, and checks WAF/racproxy units; `bin/status.sh` now covers `racoon-skyx`, `racoon-waf`, and `racoon-racproxy`.
+- **Beacon collection flags** — collection settings in the payload configuration are now authoritative. A client request cannot re-enable disabled DOM, localStorage, cookies, extra, referer/UA, CSP, screenshot, spider, persistent, or attach fields, and restricted payloads reject attach calls for disabled fields.
+- **Probe report headers** — probe reports now save Referer and User-Agent headers according to the payload's `collect` settings, so disabled header collection stays empty.
+- **Report owner fallback** — reports and alerts from payloads without an `owner_id` now fall back to the account with role `admin` first, keeping the legacy `username=admin` fallback for older data.
+- **Telegram security alerts** — alert messages are sent as plain text and control characters are stripped, instead of HTML-escaping values such as `&` or `<`.
+- **Collector bundle** — removed a duplicate `rac_at` assignment from the collector source and rebuilt `app/assets/collector-built.js`.
+- **Dashboard header** — removed the duplicate right-side `racoon⁵` text label from the topbar; the logo image remains as the brand mark.
+- **Report share UI** — the share creation form, its create button, and the no-share message are no longer rendered on the report page; the unused share creation/empty translations are removed too. Existing share links remain visible, and the share link card/action appear only when at least one share exists.
+
+### Added
+
+- `INSTALL.md` — install guide covering first admin creation via CLI, data/plugin locations, permissions, verification, and updates.
+- `CHANGELOG.md` — public change history.
+
+### Documentation
+
+- Updated `README.md` and `README.id` with links to `INSTALL.md` and `CHANGELOG.md`, documented CLI-first admin setup, and documented that payload collection flags are authoritative, ownerless reports fall back to the admin role, the topbar uses the logo image only, and report share creation is not shown.
+- Updated `INSTALL.md` with verification notes for collection flags, report ownership fallback, plain-text Telegram alerts, and the removal of the report share creation UI.
+
+### Security
+
+- Data directories and sensitive JSON files should remain owner-only (`700`/`600`).
+- No runtime data, `.env` files, credentials, or private paths are stored in the repository.

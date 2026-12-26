@@ -118,7 +118,7 @@ if ($testUrl !== '') {
     $form['url'] = $testUrl;
 }
 
-layout_header(t('proxy.title'), $user);
+layout_header(t('proxy.title'), $user, false, 'assets/racoon-icon.png', '', [], false);
 ?>
 <style>
 .proxy-brandcard{display:flex;align-items:center;justify-content:center;padding:12px 18px;background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line);border-radius:12px}
@@ -133,13 +133,16 @@ html[data-theme="dracula"] .proxy-head-logo{filter:hue-rotate(21deg)}
 html[data-theme="ares"] .proxy-head-logo{filter:hue-rotate(147deg)}
 html[data-theme="racoon"] .proxy-head-logo{filter:hue-rotate(-5deg)}
 .proxy-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.proxy-page-logo{display:flex;align-items:center;height:56px}
+.proxy-page-logo img{height:52px;width:auto;max-width:min(260px,55vw);object-fit:contain;filter:hue-rotate(-27deg)}
+html[data-theme="dracula"] .proxy-page-logo img{filter:hue-rotate(21deg)}
+html[data-theme="ares"] .proxy-page-logo img{filter:hue-rotate(147deg)}
+html[data-theme="racoon"] .proxy-page-logo img{filter:hue-rotate(-5deg)}
 </style>
 <div class="page-head">
   <div>
     <h1 class="proxy-sr-only"><?= e(t('proxy.title')) ?></h1>
-    <p class="muted small">
-      <?= e(t('proxy.subtitle')) ?>
-    </p>
+    <div class="proxy-page-logo" aria-label="SkyProxy⁵"><img src="/assets/skyproxy-logo.png" alt="SkyProxy⁵"></div>
   </div>
   <div class="actions">
     <span class="status-pill <?= $health['ok'] ? 'ok' : 'err' ?>">
@@ -330,9 +333,6 @@ html[data-theme="racoon"] .proxy-head-logo{filter:hue-rotate(-5deg)}
             <?= number_format((int) ($cache['body_bytes'] ?? 0), 0, ',', '.') ?>
           </div>
           <div class="kpi-foot"><?= e(t('proxy.cache_bytes_foot')) ?></div>
-        </div>
-        <div class="proxy-brandcard">
-          <img src="/assets/skyproxy-logo.png" alt="SkyProxy⁵">
         </div>
       </div>
       <p class="muted small" style="margin:12px 0 0">

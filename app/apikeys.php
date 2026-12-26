@@ -48,10 +48,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $keys = api_keys_for_user($uid);
 layout_header(t('api.title'), $user);
 ?>
-<div class="page-head">
-  <div>
-    <p class="muted small"><?= e(t('api.subtitle')) ?></p>
-  </div>
+<style>
+.apikey-page-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: -12px 0 10px;
+}
+.apikey-create-card {
+  padding: 14px 16px 16px;
+}
+.apikey-create-card h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.apikey-create-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 112px;
+  gap: 12px;
+  align-items: end;
+}
+.apikey-create-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.apikey-create-form input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  min-width: 0;
+}
+.apikey-create-form .apikey-create-btn {
+  width: 112px;
+  height: 40px;
+  margin: 0 0 1px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .apikey-create-form {
+    grid-template-columns: 1fr;
+  }
+  .apikey-create-form .apikey-create-btn {
+    width: 112px;
+  }
+}
+</style>
+<div class="apikey-page-actions">
   <div class="actions">
     <?php if (is_admin($user)): ?><a class="btn ghost small" href="admin.php"><?= e(t('nav.admin')) ?></a><?php endif; ?>
   </div>
@@ -65,13 +116,13 @@ layout_header(t('api.title'), $user);
   </div>
 <?php endif; ?>
 
-<div class="card">
+<div class="card apikey-create-card">
   <h2><?= e(t('api.create')) ?></h2>
-  <form method="post" class="form inline-form">
+  <form method="post" class="apikey-create-form">
     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
     <input type="hidden" name="action" value="create">
     <label><?= e(t('api.name')) ?><input name="name" placeholder="my-integration" required></label>
-    <button class="btn" type="submit"><?= e(t('api.create')) ?></button>
+    <button class="btn apikey-create-btn" type="submit"><?= e(t('api.create')) ?></button>
   </form>
 </div>
 

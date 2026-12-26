@@ -126,6 +126,7 @@ class NettackerAdapterTest(unittest.TestCase):
     def run_worker(self, job_id, mode="json", extra_env=None):
         env = os.environ.copy()
         env["SKYX_DATA"] = str(self.base)
+        env["SKYX_HOME"] = str(ROOT)
         env["NETTACKER_BIN"] = str(self.fake)
         env["FAKE_MODE"] = mode
         if extra_env:

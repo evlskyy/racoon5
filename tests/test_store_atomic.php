@@ -74,6 +74,12 @@ if ($tmps !== []) {
     fwrite(STDERR, 'FAIL: sisa temp file: ' . implode(', ', $tmps) . "\n");
     $failed++;
 }
+clearstatcache(true, $file);
+$mode = fileperms($file) & 0777;
+if ($mode !== 0600) {
+    fwrite(STDERR, 'FAIL: concurrent.json permission ' . sprintf('%04o', $mode) . " bukan 0600\n");
+    $failed++;
+}
 
 // Bersihkan seluruh temp uji, termasuk lock; lock bukan output pengguna.
 reset_store_tmp($tmp);

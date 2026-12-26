@@ -6,8 +6,6 @@ return [
     'id' => [
         'nav' => 'Nexus',
         'kicker' => 'Nexus / pasif → aktif',
-        'hero.title' => 'Pusat permukaan serangan',
-        'hero.subtitle' => 'Kumpulkan subdomain, hasil penambangan JS/API, laporan, kalibrasi laboratorium, perbedaan alur, dan rencana uji dalam satu tempat. Aktifkan hanya pada target yang Anda berwenang uji.',
         'tab.overview' => 'Ringkasan',
         'nav.surface' => 'Permukaan',
         'nav.js' => 'JS/API',
@@ -218,8 +216,6 @@ return [
     'en' => [
         'nav' => 'Nexus',
         'kicker' => 'Nexus / passive → active',
-        'hero.title' => 'Attack surface hub',
-        'hero.subtitle' => 'Collect subdomains, JS/API mining results, reports, lab calibration, flow diffs, and test plans in one place. Only test systems you are authorized to test.',
         'tab.overview' => 'Overview',
         'nav.surface' => 'Surface',
         'nav.js' => 'JS/API',

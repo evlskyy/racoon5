@@ -48,6 +48,7 @@ final class Store
             if ($json === false || @file_put_contents($tmp, $json) === false) {
                 throw new RuntimeException('Gagal menulis ' . $this->file);
             }
+            @chmod($tmp, 0600);
             $fp = fopen($tmp, 'r+');
             if ($fp === false) {
                 throw new RuntimeException('Gagal membuka temp ' . $tmp);
@@ -60,6 +61,7 @@ final class Store
             if (!@rename($tmp, $this->file)) {
                 throw new RuntimeException('Gagal menulis ' . $this->file);
             }
+            @chmod($this->file, 0600);
             $dir = @fopen(dirname($this->file), 'r+');
             if ($dir !== false) {
                 if (function_exists('fsync')) {

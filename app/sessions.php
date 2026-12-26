@@ -163,7 +163,7 @@ $payloadLabel = static function (?array $p): string {
     return $name !== '' ? $name : '-';
 };
 
-layout_header(t('sessions.title'), $user, false, 'assets/racoon-icon.png', '', ['assets/dashboard-reports-v4.css', 'assets/sessions.css?v=2']);
+layout_header(t('sessions.title'), $user, false, 'assets/racoon-icon.png', '', ['assets/dashboard-reports-v4.css', 'assets/sessions.css?v=7']);
 
 if ($f = take_flash()) {
     echo '<div class="alert ' . e($f['type']) . '">' . e($f['msg']) . '</div>';
@@ -171,19 +171,22 @@ if ($f = take_flash()) {
 ?>
 
 <?php if ($selected !== null): ?>
+  <div class="session-detail-actions">
+    <a class="btn ghost small" href="sessions.php"><?= e(t('sessions.back')) ?></a>
+    <?php if (!empty($selected['latest'])): ?>
+      <a class="btn small" href="<?= e(report_url($selected['latest'])) ?>"><?= e(t('sessions.latest')) ?> →</a>
+    <?php endif; ?>
+  </div>
+
   <div class="card">
     <div class="session-head">
       <div>
-        <a class="small" href="sessions.php"><?= e(t('sessions.back')) ?></a>
-        <h2 style="margin:6px 0 2px"><?= e($payloadLabel($selected['payload'])) ?></h2>
+        <h2 class="session-detail-title"><?= e($payloadLabel($selected['payload'])) ?></h2>
         <p class="muted small" style="margin:0">
           <?= e(t('sessions.session_id')) ?>: <code><?= e($selected['id']) ?></code> ·
           <?= e(t('sessions.hits', ['count' => count($selected['reports'])])) ?>
         </p>
       </div>
-      <?php if (!empty($selected['latest'])): ?>
-        <a class="btn small" href="<?= e(report_url($selected['latest'])) ?>"><?= e(t('sessions.latest')) ?> →</a>
-      <?php endif; ?>
     </div>
     <div class="session-meta">
       <span><?= e(t('sessions.start')) ?>: <?= e(session_time($selected['first'])) ?></span>
@@ -209,7 +212,6 @@ if ($f = take_flash()) {
       <h2><?= e(t('sessions.console_title')) ?></h2>
       <span class="pill"><?= $isLive ? e(t('sessions.console_live')) : e(t('sessions.console_offline')) ?></span>
     </div>
-    <p class="muted small" style="margin:0 0 12px"><?= e(sprintf(t('sessions.console_desc'), $sessionBid)) ?></p>
     <?php if ($canPush): ?>
     <form method="post" class="session-console-form">
       <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
@@ -241,43 +243,39 @@ if ($f = take_flash()) {
   </section>
   <?php endif; ?>
 
-  <div class="card">
-    <div class="card-head"><h2><?= e(t('sessions.hits', ['count' => count($selected['reports'])])) ?></h2><span class="muted small"><?= e(t('sessions.session_id')) ?>: <?= e($selected['id']) ?></span></div>
+  <div class="card session-hits-card">
+    <div class="card-head">
+      <h2><?= e(mb_strtoupper(t('sessions.hits', ['count' => count($selected['reports'])]))) ?></h2>
+      <span class="session-id-badge"><span class="muted"><?= e(t('sessions.session_id')) ?>:</span> <code><?= e($selected['id']) ?></code></span>
+    </div>
     <?php if (!$selected['reports']): ?>
       <p class="muted"><?= e(t('sessions.no_hits')) ?></p>
     <?php else: ?>
-      <div class="rac-reports-wrap">
-        <table class="tbl rac-reports">
-          <thead>
-            <tr>
-              <th><?= e(t('sessions.report_time')) ?></th>
-              <th><?= e(t('sessions.report_page')) ?></th>
-              <th><?= e(t('sessions.report_payload')) ?></th>
-              <th><?= e(t('sessions.report_title')) ?></th>
-              <th><?= e(t('sessions.report_ip')) ?></th>
-              <th class="right"><?= e(t('sessions.open_report')) ?></th>
-            </tr>
-          </thead>
-          <tbody>
+      <div class="session-hit-list">
+        <div class="session-hit-header" role="row">
+          <span role="columnheader"><?= e(t('sessions.report_time')) ?></span>
+          <span role="columnheader"><?= e(t('sessions.report_page')) ?></span>
+          <span role="columnheader"><?= e(t('sessions.report_payload')) ?></span>
+          <span role="columnheader"><?= e(t('sessions.report_title')) ?></span>
+          <span role="columnheader"><?= e(t('sessions.report_ip')) ?></span>
+        </div>
+        <div class="session-hit-body">
           <?php foreach ($selected['reports'] as $r):
               $host = parse_url((string) ($r['url'] ?? ''), PHP_URL_HOST) ?: '-';
               $path = parse_url((string) ($r['url'] ?? ''), PHP_URL_PATH) ?: '/';
           ?>
-            <tr>
-              <td class="nowrap muted small"><?= e(session_time((int) strtotime((string) ($r['at'] ?? '')) ?: time())) ?></td>
-              <td class="rac-path" title="<?= e($r['url'] ?? '') ?>">
-                <span class="rac-host"><?= e($host) ?></span> <?= e(mb_strimwidth($path, 0, 80, '…')) ?>
-              </td>
-              <td><span class="pill"><?= e($payloadLabel($payloadBySlug[(string) ($r['pid'] ?? '')] ?? null)) ?></span></td>
-              <td class="muted small"><?= e(mb_strimwidth((string) ($r['title'] ?? '-'), 0, 90, '…')) ?></td>
-              <td class="mono small muted"><?= e((string) ($r['ip'] ?? '-')) ?></td>
-              <td class="right rac-actions">
-                <a class="icon-btn" href="<?= e(report_url($r)) ?>" title="<?= e(t('sessions.open_report')) ?>" aria-label="<?= e(t('sessions.open_report')) ?>">→</a>
-              </td>
-            </tr>
+            <div class="session-hit-row" role="row">
+              <div class="session-hit-time" role="cell"><?= e(session_time((int) strtotime((string) ($r['at'] ?? '')) ?: time())) ?></div>
+              <div class="session-hit-page" role="cell" title="<?= e($r['url'] ?? '') ?>">
+                <span class="rac-host"><?= e($host) ?></span>
+                <span class="rac-path"><?= e($path) ?></span>
+              </div>
+              <div role="cell"><span class="pill"><?= e($payloadLabel($payloadBySlug[(string) ($r['pid'] ?? '')] ?? null)) ?></span></div>
+              <div class="session-hit-title muted small" role="cell"><?= e((string) ($r['title'] ?? '-')) ?></div>
+              <div class="session-hit-ip mono small muted" role="cell"><?= e((string) ($r['ip'] ?? '-')) ?></div>
+            </div>
           <?php endforeach; ?>
-          </tbody>
-        </table>
+        </div>
       </div>
     <?php endif; ?>
   </div>

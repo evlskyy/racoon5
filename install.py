@@ -10,6 +10,7 @@ import os
 import platform
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import sys
@@ -341,6 +342,103 @@ def create_admin(compose: list[str], dest: Path, sudo: list[str], username: str,
         warn("gagal membuat user. Jalankan manual: docker compose exec -u www-data racoon php bin/init.php " + username)
 
 
+MONITOR_CRON_MARKER = "# racoon5 page monitor (managed by install.py --enable-monitor)"
+
+
+def monitor_cron_line(install_dir: Path, data_dir: Path) -> str:
+    """Build a cron line that runs the page monitor every 5 minutes."""
+    script = install_dir / "ops" / "page_monitor.py"
+    python = Path("/usr/bin/python3")
+    if not python.is_file():
+        python = Path(shutil.which("python3") or "/usr/bin/python3")
+    log = data_dir / "page_monitor.cron.log"
+    return (
+        "*/5 * * * * cd "
+        + shlex.quote(str(install_dir))
+        + " && RACOON_DATA_DIR="
+        + shlex.quote(str(data_dir))
+        + " "
+        + shlex.quote(str(python))
+        + " "
+        + shlex.quote(str(script))
+        + " run >> "
+        + shlex.quote(str(log))
+        + " 2>&1"
+    )
+
+
+def install_monitor_cron(install_dir: Path, data_dir: Path, dry_run: bool = False) -> bool:
+    """Install the page-monitor cron entry for the current (or root) user."""
+    script = install_dir / "ops" / "page_monitor.py"
+    config = install_dir / "ops" / "page_monitor.json"
+    if not script.is_file() or not config.is_file():
+        warn("Monitor Halaman: ops/page_monitor.py atau ops/page_monitor.json tidak ditemukan; cron tidak dipasang.")
+        return False
+    if not os.access(data_dir, os.W_OK):
+        warn(f"Monitor Halaman: {data_dir} tidak bisa ditulis oleh user ini; cron tidak dipasang. Jalankan installer dengan sudo atau perbaiki permission data dir.")
+        return False
+
+    line = monitor_cron_line(install_dir, data_dir)
+    if dry_run:
+        info("Cron", line)
+        print("  (tidak dipasang karena --dry-run)")
+        return True
+    if not which("crontab"):
+        warn("crontab tidak ditemukan. Pasang paket cron/cronie, atau pasang manual dengan ops/page_monitor.cron.")
+        return False
+
+    current = ""
+    p = run(["crontab", "-l"], capture_output=True, text=True)
+    if p.returncode == 0:
+        current = p.stdout or ""
+    elif "no crontab" not in (p.stderr or "").lower():
+        warn("Gagal membaca crontab: " + (p.stderr or "").strip())
+        return False
+
+    kept = []
+    for entry in current.splitlines():
+        if entry.startswith(MONITOR_CRON_MARKER):
+            continue
+        # Replace any older managed entry pointing at this script, even if the
+        # marker was lost by a manual crontab edit.
+        if "page_monitor.py" in entry and " run " in entry:
+            continue
+        kept.append(entry)
+
+    if current.strip():
+        backup = data_dir / f"crontab.backup-{time.strftime('%Y%m%d-%H%M%S')}"
+        try:
+            backup.write_text(current, encoding="utf-8")
+            info("Backup", str(backup))
+        except OSError as exc:
+            warn(f"Gagal membuat backup crontab: {exc}")
+
+    content = "\n".join(kept + [MONITOR_CRON_MARKER, line]) + "\n"
+    p = run(["crontab", "-"], input=content)
+    if p.returncode != 0:
+        warn("Gagal memasang crontab: " + (p.stderr or "").strip())
+        return False
+
+    check = run(["crontab", "-l"], capture_output=True, text=True)
+    if script.as_posix() not in (check.stdout or ""):
+        warn("Crontab terpasang tapi entri monitor tidak terdeteksi; cek dengan: crontab -l")
+        return False
+
+    ok("Monitor", "cron aktif tiap 5 menit")
+    info("Log", str(data_dir / "page_monitor.cron.log"))
+    try:
+        cfg = json.loads(config.read_text(encoding="utf-8"))
+        targets = [str(t) for t in (cfg.get("targets") or [])]
+    except Exception:
+        targets = []
+    if targets:
+        preview = ", ".join(targets[:3]) + (f" (+{len(targets) - 3})" if len(targets) > 3 else "")
+        info("Targets", preview)
+    else:
+        warn("Config belum punya target; tambah lewat /waf?tab=monitor setelah login admin.")
+    return True
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="racoon-install", add_help=True)
     ap.add_argument("--repo", default=RACOON_REPO, help="URL git repo racoon (atau set RACOON_REPO)")
@@ -358,6 +456,7 @@ def main() -> None:
     ap.add_argument("--mode", choices=("local", "public"), default=None, help="mode wizard non-interaktif")
     ap.add_argument("--tunnel-name", default=os.environ.get("RACOON_TUNNEL_NAME", DEFAULT_TUNNEL_NAME), help="nama tunnel Cloudflare")
     ap.add_argument("--cf-token-file", default=DEFAULT_CF_TOKEN_FILE, help="file berisi CF_API_TOKEN=...")
+    ap.add_argument("--enable-monitor", action="store_true", help="pasang cron 5 menit untuk Monitor Halaman setelah instal (opsional)")
     ap.add_argument("--dry-run", action="store_true", help="tampilkan rencana, tanpa mengubah apa pun")
     args = ap.parse_args()
 
@@ -436,7 +535,7 @@ def main() -> None:
         print()
         print(c("1;36", "  Ringkasan"))
         if public:
-            print(f"    Collector : https://{domain} -> blind:18081 (tunnel kamu)")
+            print(f"    Collector : https://{domain} -> http://127.0.0.1:18081 (tunnel kamu)")
             print(f"    Tunnel    : {tunnel_name} (buat / pakai ulang di akun kamu)")
         else:
             print("    Collector : lokal saja (tanpa tunnel)")
@@ -473,6 +572,10 @@ def main() -> None:
                 info("Token", "Cloudflare API tersedia (tidak dicetak)")
             else:
                 warn("Token Cloudflare belum ada; diperlukan saat eksekusi")
+        if args.enable_monitor:
+            print()
+            info("Monitor", "cron 5 menit akan dipasang setelah instal")
+            print("  " + monitor_cron_line(install_dir, data_dir))
         info("Dry-run", "tidak ada perubahan yang dilakukan")
         return
 
@@ -527,6 +630,12 @@ def main() -> None:
     if not args.no_admin:
         create_admin(compose, install_dir, sudo, admin_username, admin_password)
 
+    monitor_enabled = False
+    if args.enable_monitor:
+        print()
+        print(c("1;36", "  Monitor Halaman"))
+        monitor_enabled = install_monitor_cron(install_dir, data_dir)
+
     # status
     print()
     ps = run(sudo + compose + ["ps"], cwd=str(install_dir), capture_output=True)
@@ -572,6 +681,10 @@ def main() -> None:
         print("    - Arahkan DNS/tunnel ke host ini (lihat deploy/README.md)")
     print(f"    - Buat/reset user: cd {install_dir} && docker compose exec -u www-data racoon php bin/init.php <user>")
     print(f"    - Hentikan:        cd {install_dir} && docker compose down")
+    if monitor_enabled:
+        print("    - Monitor Halaman: cron aktif tiap 5 menit; kelola target/history di /waf?tab=monitor (admin).")
+    else:
+        print("    - Monitor Halaman (opsional): file backend/config/tes sudah ikut paket, tapi cron tidak aktif otomatis. Aktifkan lewat /waf?tab=monitor (admin) atau crontab ops/page_monitor.cron; hapus target permanen/clear riwayat dari tab itu. Lihat ops/README.md.")
     print()
 
 

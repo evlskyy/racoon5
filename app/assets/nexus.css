@@ -4,42 +4,6 @@
   padding: 22px 20px 48px;
 }
 
-.nexus-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 18px;
-  align-items: end;
-  margin: 0 0 18px;
-}
-
-.nexus-kicker {
-  display: inline-block;
-  font-size: 11px;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--muted, #8b949e);
-  margin-bottom: 6px;
-}
-
-.nexus-hero h1 {
-  margin: 0 0 6px;
-  font-size: clamp(24px, 3vw, 38px);
-  line-height: 1.1;
-}
-
-.nexus-hero p {
-  margin: 0;
-  color: var(--muted, #8b949e);
-  max-width: 900px;
-}
-
-.nexus-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
 .nexus-tabs {
   display: flex;
   gap: 6px;
@@ -416,12 +380,6 @@ html[data-theme="racoon"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
 }
 
 @media (max-width: 900px) {
-  .nexus-hero {
-    grid-template-columns: 1fr;
-  }
-  .nexus-actions {
-    justify-content: flex-start;
-  }
   .nexus-split {
     grid-template-columns: 1fr;
   }

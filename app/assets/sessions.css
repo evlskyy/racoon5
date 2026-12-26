@@ -18,6 +18,31 @@
   gap: 12px;
 }
 
+.session-detail-actions {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px 0;
+  box-sizing: border-box;
+}
+
+.session-detail-actions .btn {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.session-detail-title {
+  margin: 0 0 5px;
+  font-size: 14px;
+  line-height: 1.25;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
 .session-meta {
   display: flex;
   flex-wrap: wrap;
@@ -58,3 +83,208 @@
 .console-row { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .console-row:first-child { border-top: 0; }
 .console-row pre { margin: 0; flex: 1 1 auto; min-width: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+
+.session-hits-card {
+  overflow: hidden;
+}
+
+.session-hits-card .card-head {
+  min-height: 42px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.session-hits-card .card-head h2 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: .06em;
+}
+
+.session-id-badge {
+  min-width: 0;
+  color: var(--text);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.session-id-badge code {
+  color: #8da8ff;
+  font-size: 12px;
+}
+
+.session-hits-card .rac-reports-wrap {
+  padding: 0 12px 10px;
+  overflow-x: auto;
+}
+
+.session-hits-card .rac-reports {
+  table-layout: fixed;
+  min-width: 820px;
+  width: 100%;
+}
+
+.session-hits-card .rac-reports th,
+.session-hits-card .rac-reports td {
+  padding: 9px 8px;
+  vertical-align: middle;
+}
+
+.session-hits-card .rac-reports th:nth-child(1) { width: 148px; }
+.session-hits-card .rac-reports th:nth-child(2) { width: 150px; }
+.session-hits-card .rac-reports th:nth-child(3) { width: 138px; }
+.session-hits-card .rac-reports th:nth-child(4) { width: auto; }
+.session-hits-card .rac-reports th:nth-child(5) { width: 110px; }
+.session-hits-card .rac-reports th:nth-child(6) { width: 70px; }
+
+.session-hits-card .rac-host {
+  display: inline;
+  margin-right: 5px;
+  color: var(--text);
+}
+
+.session-hits-card .rac-path {
+  display: inline;
+  max-width: 100%;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.session-hit-list {
+  margin: 0 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.session-hit-header,
+.session-hit-row {
+  display: grid;
+  grid-template-columns: 150px minmax(118px, 1fr) 125px minmax(170px, 1.35fr) 92px;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.session-hit-header {
+  min-height: 42px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.session-hit-row {
+  position: relative;
+  min-height: 72px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.session-hit-row > * {
+  box-sizing: border-box;
+}
+
+.session-hit-row .session-hit-open {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.session-hit-row:last-child {
+  border-bottom: 0;
+}
+
+.session-hit-row > div {
+  min-width: 0;
+}
+
+.session-hit-time {
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-hit-page {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.session-hit-page .rac-host {
+  display: block;
+  margin: 0 0 3px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-hit-page .rac-path {
+  display: block;
+  max-width: 100%;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-hit-title {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.session-hit-ip {
+  white-space: nowrap;
+}
+
+.session-hit-open {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.session-hit-open .icon-btn {
+  margin: 0;
+}
+
+@media (max-width: 980px) {
+  .session-hit-header,
+  .session-hit-row {
+    grid-template-columns: 150px minmax(130px, 1fr) 130px minmax(180px, 1.25fr) 100px 64px;
+    column-gap: 8px;
+  }
+
+  .session-hit-list {
+    overflow-x: auto;
+  }
+
+  .session-hit-header,
+  .session-hit-row {
+    min-width: 810px;
+  }
+}
+
+.session-hits-card .icon-btn {
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+}
+
+@media (max-width: 700px) {
+  .session-hits-card .card-head {
+    align-items: flex-start;
+  }
+
+  .session-id-badge {
+    max-width: 58%;
+  }
+}

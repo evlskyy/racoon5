@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -37,11 +38,35 @@ def mode(path: Path) -> str:
     return oct(path.stat().st_mode & 0o777)
 
 
+def env_value(key: str, default: str = "") -> str:
+    env_file = ROOT / ".env"
+    try:
+        lines = env_file.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return default
+    value = default
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        name, raw = stripped.split("=", 1)
+        if name.strip() != key:
+            continue
+        raw = raw.strip()
+        if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
+            raw = raw[1:-1]
+        value = raw
+    return value
+
+
 def check_http(url: str, timeout: float = 2.0) -> tuple[bool, int | str]:
     try:
         req = urllib.request.Request(url, method="GET")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return True, r.status
+    except urllib.error.HTTPError as e:
+        # Any HTTP response (401/403/404 etc.) means the server is reachable.
+        return True, e.code
     except Exception as e:
         return False, type(e).__name__
 
@@ -105,7 +130,8 @@ def main() -> int:
         print("  quarantine: not initialized")
 
     # Local app smoke (optional warning, not fatal)
-    good, info = check_http("http://127.0.0.1:8099/login.php")
+    panel_path = env_value("PANEL_PATH", "manage").strip("/") or "manage"
+    good, info = check_http(f"http://127.0.0.1:8099/{panel_path}")
     if good:
         print(f"  app 8099: HTTP {info}")
     else:

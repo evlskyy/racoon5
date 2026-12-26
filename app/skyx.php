@@ -309,6 +309,29 @@ function skyx_status_label(string $status): string
     };
 }
 
+/**
+ * Cek executable di PATH tanpa shell (pakai getenv('PATH'), bukan command -v).
+ */
+function skyx_bin_in_path(string $bin): bool
+{
+    if ($bin === '' || !preg_match('/^[a-zA-Z0-9@._-]{1,128}$/', $bin)) {
+        return false;
+    }
+    $path = (string) getenv('PATH');
+    if ($path === '') {
+        return false;
+    }
+    foreach (explode(PATH_SEPARATOR, $path) as $dir) {
+        if ($dir === '') {
+            continue;
+        }
+        if (is_executable($dir . '/' . $bin)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 $error = '';
 $target = '';
 $command = 'scan';
@@ -383,7 +406,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
             header('Location: /skyx');
             exit;
         }
-        $dBase = __DIR__ . '/../../racoon-data/skyx';
+        $dBase = SKYX_BASE;
         $dStatus = (string) ($dJob['status'] ?? '');
         if (!in_array($dStatus, ['queued', 'running'], true)) {
             @unlink($dBase . '/jobs/' . $did . '.json');
@@ -412,7 +435,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
             header('Location: /skyx');
             exit;
         }
-        $jobsDir = __DIR__ . '/../../racoon-data/skyx/jobs';
+        $jobsDir = SKYX_JOBS;
         if (!is_dir($jobsDir)) {
             mkdir($jobsDir, 0775, true);
         }
@@ -466,9 +489,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'proxy
     }
     $enable = !empty($_POST['enable']);
     $helper = __DIR__ . '/../../skyx-engine/skyx_control.py';
-    $command = '/usr/bin/python3 ' . escapeshellarg($helper) . ' ' . ($enable ? 'on' : 'off') . ' 2>&1';
     $output = [];
-    exec($command, $output, $code);
+    $code = 0;
+    // Argumen tetap (on/off) dan path helper; jalankan tanpa shell.
+    $proc = @proc_open(['/usr/bin/python3', $helper, $enable ? 'on' : 'off'], [
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ], $pipes);
+    if (is_resource($proc)) {
+        $out = (string) stream_get_contents($pipes[1]) . (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $code = proc_close($proc);
+        $output = preg_split('/\R/', trim($out)) ?: [];
+    }
     $data = json_decode(implode("\n", $output), true);
     if (!is_array($data)) {
         $data = ['ok' => false, 'error' => 'control_failed'];
@@ -732,14 +766,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
                 $bin = (string) (getenv('NETTACKER_BIN') ?: skyx_settings()['nettacker_bin']);
                 $runnable = $bin !== ''
                     ? is_executable($bin)
-                    : trim((string) @shell_exec('command -v nettacker')) !== '';
+                    : skyx_bin_in_path('nettacker');
                 $deferWorker = !$runnable;
             }
             if (!$deferWorker) {
                 $worker = __DIR__ . '/../../skyx-engine/skyx_worker.py';
-                $spawn = 'setsid /usr/bin/python3 ' . escapeshellarg($worker) . ' '
-                    . escapeshellarg($id) . ' >/dev/null 2>&1 < /dev/null &';
-                exec($spawn);
+                // Tanpa shell: argv array + setsid sebagai executable, output ke
+                // /dev/null, dan env SKYX_DATA diteruskan ke proses child.
+                putenv('SKYX_DATA=' . SKYX_BASE);
+                $desc = [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
+                $workerProc = @proc_open(['/usr/bin/setsid', '/usr/bin/python3', $worker, $id], $desc, $workerPipes);
+                if (is_resource($workerProc)) {
+                    foreach ($workerPipes as $pipe) {
+                        if (is_resource($pipe)) {
+                            fclose($pipe);
+                        }
+                    }
+                }
             }
             header('Location: /skyx?job=' . rawurlencode($id));
             exit;
@@ -844,11 +887,6 @@ layout_header('skyX · racoon', $user, false, 'assets/racoon-icon.png', '', [], 
 .skyx-head h1{margin:0 0 6px;font-size:26px}
 .skyx-head-logo{display:block;height:76px;width:auto;max-width:min(340px,80vw);object-fit:contain;transition:filter .35s ease}
 .skyx-ascii{margin:0 0 14px;padding:0;overflow-x:auto;font:11px/1.22 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;opacity:.82}
-.skyx-brand{display:flex;align-items:center;gap:14px;margin:0 0 14px}
-.skyx-brand-mark{width:84px;height:84px;object-fit:contain;flex:0 0 auto}
-.skyx-brand-text{display:flex;flex-direction:column;gap:3px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
-.skyx-brand-line{color:var(--text)}
-.skyx-brand-dim{color:color-mix(in srgb,var(--muted) 72%,var(--bg))}
 .skyx-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skyx-head p{margin:0 0 18px;opacity:.72;max-width:960px;line-height:1.5}
 .skyx-grid{display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:18px;align-items:start}
@@ -889,6 +927,17 @@ layout_header('skyX · racoon', $user, false, 'assets/racoon-icon.png', '', [], 
 .skyx-fieldset label{display:inline-flex;gap:6px;align-items:center;margin:6px 12px 0 0;font-size:13px;opacity:.9}
 .skyx-btn{display:inline-block;background:var(--accent);color:var(--on-accent);border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
 .skyx-btn:hover{background:color-mix(in srgb,var(--accent) 85%,var(--bg))}
+.skyx-run-btn{display:flex!important;align-items:center;justify-content:center;gap:10px;font-size:14.5px!important}
+.skyx-run-icon{width:30px;height:30px;display:inline-grid;place-items:center;flex:0 0 auto;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.skyx-run-icon svg{width:14px;height:14px;fill:currentColor}
+.skyx-phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px!important}
+.skyx-phases legend{margin-left:4px}
+.skyx-phases label{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;margin:0!important;padding:12px 6px!important;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:12px!important;text-align:center}
+.skyx-phases label:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.skyx-phases label input{width:15px;height:15px;margin:0!important;accent-color:var(--accent)}
+.skyx-output-detail{display:flex!important;align-items:center;gap:8px;margin:12px 0 0!important;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+.skyx-output-detail input{margin:0!important;accent-color:var(--accent)}
+@media(max-width:700px){.skyx-phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .skyx-hint{margin:12px 0 0;font-size:12px;opacity:.6;line-height:1.5}
 .skyx-error{background:color-mix(in srgb,var(--err) 16%,var(--card));border:1px solid var(--err);color:color-mix(in srgb,var(--err) 60%,var(--text));border-radius:10px;padding:11px 13px;margin:0 0 18px;font-size:14px}
 .skyx-notice{background:color-mix(in srgb,var(--accent) 12%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--text);border-radius:10px;padding:11px 13px;margin:0 0 18px;font-size:13px;line-height:1.5}
@@ -1041,15 +1090,6 @@ html[data-theme="racoon"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
     <h1 class="skyx-sr-only"><?= e(t('skyx.title')) ?> · racoon / skyProxy</h1>
     <?php if ($jobPage): ?>
     <img class="skyx-head-logo" src="/assets/skyx-logo.png" alt="skyX">
-    <?php else: ?>
-    <div class="skyx-brand" aria-hidden="true">
-      <img class="skyx-brand-mark" src="/assets/racoon-icon.png" alt="">
-      <div class="skyx-brand-text">
-        <span class="skyx-brand-line">// racoon⁵</span>
-        <span class="skyx-brand-line skyx-brand-dim">// github.com/evlskyy/racoon5</span>
-        <span class="skyx-brand-line skyx-brand-dim">Racoon⁵ © 2026 · iamsky - Made with 🖤️</span>
-      </div>
-    </div>
     <?php endif; ?>
   </div>
 
@@ -1164,9 +1204,9 @@ html[data-theme="racoon"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
             <?php endforeach; ?>
           </select>
 
-          <label class="skyx-check"><input type="checkbox" name="verbose" value="1" <?= $verbose ? 'checked' : '' ?>> <span><?= e(t('skyx.verbose')) ?></span></label>
+          <label class="skyx-output-detail"><input type="checkbox" name="verbose" value="1" <?= $verbose ? 'checked' : '' ?>> <span><?= e(t('skyx.verbose')) ?></span></label>
 
-          <fieldset class="skyx-fieldset">
+          <fieldset class="skyx-fieldset skyx-phases">
             <legend><?= e(t('skyx.skip')) ?></legend>
             <label><input type="checkbox" name="skip_subdomains" value="1" <?= in_array('skip_subdomains', $skip, true) ? 'checked' : '' ?>> <?= e(t('skyx.skip_subdomains')) ?></label>
             <label><input type="checkbox" name="skip_vuln" value="1" <?= in_array('skip_vuln', $skip, true) ? 'checked' : '' ?>> <?= e(t('skyx.skip_vuln')) ?></label>
@@ -1302,7 +1342,10 @@ html[data-theme="racoon"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
           </label>
         </div>
 
-        <button type="submit" class="skyx-btn" style="margin-top:16px" <?= $masterOn ? '' : 'disabled' ?>>▶ <?= e(t('skyx.run')) ?></button>
+        <button type="submit" class="skyx-btn skyx-run-btn" style="margin-top:16px" <?= $masterOn ? '' : 'disabled' ?>>
+          <span class="skyx-run-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 3.2v13.6c0 .7.8 1.1 1.4.7l9.8-6.8c.5-.4.5-1.1 0-1.4L5.4 2.5c-.6-.4-1.4 0-1.4.7z"></path></svg></span>
+          <span><?= e(t('skyx.run')) ?></span>
+        </button>
       </form>
       <p class="skyx-hint"><?= e(t('skyx.hint_authorized')) ?></p>
       </div>

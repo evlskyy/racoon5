@@ -1,0 +1,2 @@
+# racoon page monitor - run every 5 minutes (adjust paths to your install location)
+*/5 * * * * /usr/bin/python3 /path/to/racoon/ops/page_monitor.py run >> /path/to/racoon-data/page_monitor.cron.log 2>&1

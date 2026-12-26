@@ -1,0 +1,346 @@
+.report-detail-shell {
+  max-width: 1120px;
+  width: calc(100% - 40px);
+  margin: 18px auto 56px;
+}
+
+.report-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  margin-bottom: 10px;
+}
+
+.report-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.report-backbtn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+}
+
+.report-backbtn:hover {
+  color: var(--text);
+  border-color: var(--line);
+  background: var(--card);
+}
+
+.report-backbtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.brand__bug-sm {
+  display: block;
+  width: 25px !important;
+  height: 25px !important;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.report-seq-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.report-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+.report-actions form {
+  margin: 0;
+}
+
+.report-position {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 9px;
+  background: rgba(99, 102, 241, .12);
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.report-detail-shell > .card,
+.report-detail-shell #report-share.card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.report-detail-shell .card__head {
+  min-height: 39px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card-2);
+}
+
+.report-detail-shell .card__title {
+  font-size: 12px;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+
+.chip-id {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+}
+
+.freport {
+  display: block;
+  padding: 0;
+}
+
+.freport .frow {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: start;
+  min-height: 38px;
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.freport .frow:last-child {
+  border-bottom: 0;
+}
+
+.freport .frow__k,
+.freport .field-label {
+  color: #9fb0ff;
+  font-size: 10px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.freport .frow__v,
+.freport .field--copy {
+  min-width: 0;
+  width: 100%;
+}
+
+.freport .frow__v--inline {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  gap: 6px;
+}
+
+.freport .frow__valwrap {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.freport .frow__val,
+.freport .datablk,
+.freport .kvgrid,
+.freport .frow__v > .mono {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.freport .frow__sub {
+  color: var(--muted);
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.copyfield__btn {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card-2);
+  color: var(--muted);
+}
+
+.copyfield__btn:hover {
+  color: var(--accent);
+  border-color: rgba(99, 102, 241, .5);
+}
+
+.copyfield__btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.freport .frow--block {
+  grid-template-columns: 1fr;
+  padding: 8px 12px 10px;
+}
+
+.freport .field--copy__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 25px;
+  margin-bottom: 5px;
+}
+
+.freport .datablk {
+  max-height: 270px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card-2);
+  padding: 9px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.freport .datablk__body--empty {
+  color: var(--muted);
+}
+
+.freport .kvgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card-2);
+  padding: 6px;
+}
+
+.freport .kv {
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+}
+
+.freport .kv__k {
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 3px;
+  overflow-wrap: anywhere;
+}
+
+.freport .kv__v {
+  overflow-wrap: anywhere;
+}
+
+.share-table {
+  width: calc(100% - 24px);
+  margin: 12px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.share-table th,
+.share-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 8px;
+  text-align: left;
+}
+
+.share-table th {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.share-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.share-url {
+  overflow-wrap: anywhere;
+}
+
+.msg--warn {
+  color: #f0c36d;
+  background: rgba(217, 137, 43, .12);
+  border: 1px solid rgba(217, 137, 43, .3);
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .report-detail-shell {
+    width: calc(100% - 24px);
+    margin-top: 12px;
+  }
+
+  .report-detail-head {
+    align-items: flex-start;
+  }
+
+  .report-actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .freport .frow {
+    grid-template-columns: 132px minmax(0, 1fr);
+  }
+
+  .freport .kvgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .report-detail-head {
+    flex-direction: column;
+  }
+
+  .report-actions {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .freport .frow {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .freport .frow__k,
+  .freport .field-label {
+    line-height: 20px;
+  }
+}

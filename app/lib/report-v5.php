@@ -359,10 +359,21 @@ function report_v5_extra_block(string $key, array $value, string $id): string
 {
     $json = (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     $cells = report_v5_kv_cells($value);
+    $label = match ($key) {
+        'enhanced' => lang_current() === 'id' ? 'Metadata permintaan' : 'Request metadata',
+        'platformInfo' => lang_current() === 'id' ? 'Informasi platform' : 'Platform information',
+        'securityScan' => lang_current() === 'id' ? 'Pemindaian keamanan' : 'Security scan',
+        'cspPolicies' => 'CSP policies',
+        'cspViolations' => 'CSP violations',
+        'webglFingerprint' => 'WebGL fingerprint',
+        'canvasFingerprint' => 'Canvas fingerprint',
+        'thirdPartyResources' => lang_current() === 'id' ? 'Sumber pihak ketiga' : 'Third-party resources',
+        default => strtoupper($key),
+    };
 
     return '<div class="frow frow--block">'
         . '<div class="field--copy">'
-        . '<div class="field--copy__head"><span class="field-label">' . e(strtoupper($key)) . '</span>'
+        . '<div class="field--copy__head"><span class="field-label">' . e($label) . '</span>'
         . '<span class="field--copy__actions">' . report_v5_copy_button($id, $key) . '</span>'
         . '</div>'
         . '<textarea id="' . e($id) . '" readonly hidden>' . e($json) . '</textarea>'

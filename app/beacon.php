@@ -255,7 +255,11 @@ $ss = ($on('ss') && is_array($d['ss'] ?? null)) ? $d['ss'] : [];
 $extra = $d['extra'] ?? null;
 $extraJson = ($on('extra') && is_array($extra)) ? json_encode($extra, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '';
 if ($on('extra') && strlen($extraJson) > 200000) {
-    $extraJson = substr($extraJson, 0, 200000);
+    $extraJson = json_encode([
+        '_truncated' => true,
+        'original_bytes' => strlen($extraJson),
+        'note' => 'extra collection exceeded 200 KB',
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 }
 $dom = $on('dom') ? $str($d['dom'] ?? '', MAX_DOM) : '';
 $cookies = $on('cookies') ? $str($d['cookies'] ?? '', 2000) : '';

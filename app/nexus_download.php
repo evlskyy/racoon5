@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/auth.php';
 
 boot();
-$user = require_login();
+$user = require_admin();
 
 header('Cache-Control: no-store, private');
 header('X-Robots-Tag: noindex, nofollow');

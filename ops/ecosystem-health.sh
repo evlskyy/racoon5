@@ -35,12 +35,22 @@ else
 fi
 echo
 
-echo "--- systemd user (app/dashboard/public/skyx) ---"
-for u in racoon-app racoon-dashboard racoon_skyProxy racoon-skyx; do
+echo "--- systemd user (app/dashboard/public/skyx/waf/racproxy) ---"
+for u in racoon-app racoon-dashboard racoon_skyProxy racoon-skyx racoon-waf racoon-racproxy; do
   printf '%s: %s\n' "$u" "$(systemctl --user is-active "$u" 2>/dev/null || echo '?')"
 done
 echo "--- timer berikutnya ---"
 systemctl --user list-timers 'racoon-*' --no-legend 2>/dev/null | head -8
+echo
+echo "--- failed systemd user units ---"
+FAILED_UNITS="$(systemctl --user list-units --failed --no-legend 2>/dev/null)"
+if [ -n "$FAILED_UNITS" ]; then
+  printf '%s\n' "$FAILED_UNITS"
+  echo "WARN: failed user unit terdeteksi"
+  FAIL=1
+else
+  echo "(tidak ada failed user unit)"
+fi
 echo
 
 echo "--- port lab ---"
@@ -69,10 +79,14 @@ done
 echo
 
 echo "--- tunnel ingress (hostname -> service) ---"
-for cfg in "$HOME/.cloudflared/clone.yml" /etc/cloudflared/config.yml; do
+SEEN_CFG=":"
+for cfg in "$HOME/.cloudflared/clone.yml" /etc/cloudflared/config.yml "$HOME/.cloudflared/racoon/config.yml" "$HOME"/.cloudflared/*/config.yml; do
+  [ -f "$cfg" ] || continue
+  case "$SEEN_CFG" in *":$cfg:"*) continue ;; esac
+  SEEN_CFG="$SEEN_CFG$cfg:"
   [ -r "$cfg" ] || continue
   echo "# $cfg"
-  grep -E 'hostname:|service:' "$cfg" | head -12
+  grep -E '^[[:space:]]*-?[[:space:]]*(hostname|service):' "$cfg" | head -40
 done
 echo
 

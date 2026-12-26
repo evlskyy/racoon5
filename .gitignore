@@ -13,3 +13,5 @@ racoon-data/
 AGENTS.md
 render-tmp/
 scope-audit.jsonl
+.vscode/
+whatsapp.json
