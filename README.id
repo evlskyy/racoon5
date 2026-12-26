@@ -25,7 +25,7 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 
 **Nexus.** Nexus mengumpulkan data attack surface seperti subdomain, file JS, dan endpoint, lalu membangun laporan. Ada tab telemetry untuk flow dan snapshot, serta rencana aksi yang menunggu persetujuan sebelum dijalankan.
 
-**Monitor Halaman (opsional).** `ops/page_monitor.py` memeriksa halaman yang kamu tentukan secara berkala, menyimpan snapshot dan skor kemiripan di `racoon-data/page_monitor.sqlite3`, lalu mengirim notifikasi lewat WhatsApp Cloud API, Telegram, atau log lokal. Panel baca-saja `/monitor` hanya ada di dashboard lokal dan tidak dipublikasikan lewat tunnel collector. Kredensial notifikasi disimpan di luar repo, bukan di `ops/`.
+**Monitor Halaman (opsional).** `ops/page_monitor.py` memeriksa halaman yang kamu tentukan secara berkala, menyimpan snapshot dan skor kemiripan di `racoon-data/page_monitor.sqlite3`, lalu mengirim notifikasi lewat WhatsApp Cloud API, Telegram, atau log lokal. UI monitor berjalan di tab admin di konsol racoonwanWAF (`/waf?tab=monitor`); route `/monitor` lama redirect ke sana (admin-only) dan tidak dipublikasikan lewat tunnel collector. Kredensial notifikasi disimpan di luar repo, bukan di `ops/`.
 
 **Tiga jalur proxy.** Blind callback di :18081, lane inspeksi WAF di :18082, dan lab pengembangan di :18080. Ketiganya terpisah, supaya uji dan produksi tidak tercampur.
 
@@ -44,7 +44,7 @@ racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan
 │   ├── login.php          login
 │   ├── notes.php          catatan
 │   ├── nexus.php          panel Nexus
-│   ├── page_monitor.php   panel Monitor Halaman (lokal)
+│   ├── page_monitor.php   legacy route; /monitor redirect ke /waf?tab=monitor
 │   ├── p.php              entry collector per payload
 │   ├── proxy.php          proksi dan tes
 │   ├── reports.php        daftar laporan
