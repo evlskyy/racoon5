@@ -98,8 +98,6 @@ python3 -I install.py --wizard --local --yes --mode public --domain racoon.domai
 
 `--wizard` is what makes `--mode public` take effect; without it the installer stays local even if `--mode public` is passed. `--local` uses this directory as the source, without cloning the repo. Public mode requires a Cloudflare token; put it in `CF_API_TOKEN` or `~/.config/cloudflare/racoon-api.env`. If the token is missing, the installer stops and asks you to fill it in.
 
-Add `--enable-monitor` to opt in to the page monitor at install time. The installer then adds a user/root crontab entry that runs `ops/page_monitor.py run` every five minutes, with logs in `racoon-data/page_monitor.cron.log`. Targets, history, and removal are managed from `/waf?tab=monitor`; the flag does not change the default target list. Without the flag the monitor stays installed but scheduled manually.
-
 For other installs, clone the repo first, then run `python3 -I install.py --wizard` from that directory.
 
 ### Manual install
@@ -294,13 +292,14 @@ If you use Docker, replace the host port with the one from `dockerHttpPort` in `
 
 ### Page monitor (optional)
 
-The page monitor is opt-in; by default the installer does not start its cron job. Pass `--enable-monitor` during installation to add the five-minute entry.
+The page monitor is opt-in and is not started by the installer.
 
-1. Set your own targets, interval, and alert channels in `ops/page_monitor.json`. Install with `--enable-monitor` to add the five-minute cron automatically; otherwise install it manually with `crontab ops/page_monitor.cron` after adjusting the paths.
-2. Keep WhatsApp/Telegram credentials outside the repo (for example `../racoon-data/whatsapp.json`, `chmod 600`, or `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_TO`). Never put real tokens or phone numbers in `ops/`, tests, or Git.
-3. Manage targets and history from the **racoonwanWAF console** as an admin: open `/waf?tab=monitor` (the main dashboard shows a **Monitor Halaman** shortcut for admins). Add targets individually or pick candidates that already exist in your history (payload/collector reports, skyX jobs/reports, WAF hosts, Nexus batches, or existing monitor targets); each new target starts with a baseline on its first check.
-4. Clear history per target or for all targets, prune to the configured retention, or remove a target **permanently** — removal deletes the target from `ops/page_monitor.json` and all of its snapshots/alert state. Removing a target from `ops/page_monitor.json` also cleans up its old rows on the next run, so history cannot grow without bound.
-5. `/monitor` remains an admin-only 302 redirect to `/waf?tab=monitor`, so old bookmarks and docs keep working. The console is local-only and is not exposed through the public collector tunnel.
+1. Set your own targets, interval, and alert channels in `ops/page_monitor.json`.
+2. Adjust the paths in `ops/page_monitor.cron` to your install directory, then install the schedule with `crontab ops/page_monitor.cron`.
+3. Keep WhatsApp/Telegram credentials outside the repo (for example `../racoon-data/whatsapp.json`, `chmod 600`, or `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_TO`). Never put real tokens or phone numbers in `ops/`, tests, or Git.
+4. Manage targets and history from the **racoonwanWAF console** as an admin: open `/waf?tab=monitor` (the main dashboard shows a **Monitor Halaman** shortcut for admins). Add targets individually or pick candidates that already exist in your history (payload/collector reports, skyX jobs/reports, WAF hosts, Nexus batches, or existing monitor targets); each new target starts with a baseline on its first check.
+5. Clear history per target or for all targets, prune to the configured retention, or remove a target **permanently** — removal deletes the target from `ops/page_monitor.json` and all of its snapshots/alert state. Removing a target from `ops/page_monitor.json` also cleans up its old rows on the next run, so history cannot grow without bound.
+6. `/monitor` remains an admin-only 302 redirect to `/waf?tab=monitor`, so old bookmarks and docs keep working. The console is local-only and is not exposed through the public collector tunnel.
 
 Use `python3 ops/page_monitor.py test-alert` to verify alert wiring without writing to the live alert log, and `python3 ops/page_monitor.py prune --keep 50` (or `clear <url>` / `clear --all`) for maintenance. Full options are in [ops/README.md](ops/README.md).
 

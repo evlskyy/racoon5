@@ -1090,6 +1090,15 @@ html[data-theme="racoon"] .skyx-banner-logo{filter:hue-rotate(-5deg)}
     <h1 class="skyx-sr-only"><?= e(t('skyx.title')) ?> · racoon / skyProxy</h1>
     <?php if ($jobPage): ?>
     <img class="skyx-head-logo" src="/assets/skyx-logo.png" alt="skyX">
+    <?php else: ?>
+    <div class="skyx-brand" aria-hidden="true">
+      <img class="skyx-brand-mark" src="/assets/racoon-icon.png" alt="">
+      <div class="skyx-brand-text">
+        <span class="skyx-brand-line">// racoon⁵</span>
+        <span class="skyx-brand-line skyx-brand-dim">// github.com/evlskyy/racoon5</span>
+        <span class="skyx-brand-line skyx-brand-dim">Racoon⁵ © 2026 · Self-hosted - Made with 🖤️</span>
+      </div>
+    </div>
     <?php endif; ?>
   </div>
 

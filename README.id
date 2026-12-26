@@ -230,9 +230,10 @@ Kalau pakai Docker, ganti port host sesuai `dockerHttpPort` di `.env` (default 8
 
 ### Monitor Halaman (opsional)
 
-Fitur ini tidak dijalankan otomatis oleh installer. Pasang dengan `--enable-monitor` saat instalasi untuk menambahkan cron lima menit, atau atur manual:
+Fitur ini tidak dijalankan otomatis oleh installer. Untuk memakainya:
 
-1. Atur target, interval, dan kanal notifikasi di `ops/page_monitor.json` sesuai halaman milikmu sendiri. Gunakan `--enable-monitor` untuk cron otomatis, atau sesuaikan path di `ops/page_monitor.cron` lalu pasang jadwalnya:
+1. Atur target, interval, dan kanal notifikasi di `ops/page_monitor.json` sesuai halaman milikmu sendiri.
+2. Sesuaikan path di `ops/page_monitor.cron` dengan direktori instalasimu, lalu pasang jadwalnya:
 
 ```bash
 crontab ops/page_monitor.cron

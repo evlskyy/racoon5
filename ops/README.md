@@ -115,7 +115,12 @@ per target and go to Telegram when credentials exist (env or
 `../racoon-data/telegram.json`, same as `app/lib/telegram.php`), otherwise to
 `../racoon-data/page_monitor_alerts.log`.
 
-Scheduling: the installer adds this entry when run with `--enable-monitor` (idempotent, with a crontab backup). Otherwise a user crontab entry can be installed from `ops/page_monitor.cron` (every 5 minutes); edit that file and run `crontab ops/page_monitor.cron`, or use a systemd timer. Either way the script takes an exclusive lock so runs never overlap, and read-only commands (`list`, `history`, `stats`) skip the lock. Cron output goes to `../racoon-data/page_monitor.cron.log` - rotate it with your usual logrotate rule, or point the cron line elsewhere.
+Scheduling: a user crontab entry is installed from `ops/page_monitor.cron`
+(every 5 minutes). To change it, edit that file and run `crontab ops/page_monitor.cron`.
+A systemd timer works too; either way the script takes an exclusive lock so runs
+never overlap, and read-only commands (`list`, `history`, `stats`) skip the lock.
+Cron output goes to `../racoon-data/page_monitor.cron.log` - rotate it with your
+usual logrotate rule, or point the cron line elsewhere.
 
 Dashboard: `/waf?tab=monitor` (admin-only, inside the racoonwanWAF console)
 shows latest state per target, history, recent changes, and action buttons
@@ -160,7 +165,14 @@ For a clickable dashboard link, expose `/waf?tab=monitor` behind auth and set
 `dashboard_url` in `ops/page_monitor.json`; a `127.0.0.1` link will not open on
 your phone.
 
-Tests: `python3 tests/test_page_monitor.py` (17/17: normalization, similarity, budget, rate limit, WhatsApp text/template payload, error capture, channel order, test-alert using a temp log, CLI clear/remove commit, and orphan cleanup respecting an empty config), `python3 tests/test_install_monitor_cron.py` (2/2: idempotent cron install and dry-run no-write), and `php tests/test_page_monitor_ui.php` (31/31: target validation, history collection from all sources, clear/prune/retention, `/monitor` redirect, template rendering, and ID/EN key parity). No external network and no writes to the real data directory.
+Tests: `python3 tests/test_page_monitor.py` (17/17: normalization, similarity,
+budget, rate limit, WhatsApp text/template payload, error capture, channel
+order, test-alert using a temp log, CLI clear/remove commit, and orphan cleanup
+respecting an empty config) and
+`php tests/test_page_monitor_ui.php` (31/31: target validation, history
+collection from all sources, clear/prune/retention, `/monitor` redirect,
+template rendering, and ID/EN key parity). No external network and no writes to
+the real data directory.
 
 ## Not included yet
 
