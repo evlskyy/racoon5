@@ -155,12 +155,10 @@ $theme = dashboard_theme();
 <meta name="robots" content="noindex, nofollow">
 <title><?= e(t('report.page_title')) ?></title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<?php if ($theme !== 'racoon'): ?>
 <link rel="stylesheet" href="/assets/style.css?v=2">
 <link rel="stylesheet" href="/assets/theme.css?v=2">
-<?php endif; ?>
+<link rel="stylesheet" href="/assets/report.css?v=1">
 <style>
-  <?php if ($theme !== 'racoon'): ?>
   html[data-theme="dracula"], html[data-theme="racoon"], html[data-theme="ares"] {
     --color-paper: var(--bg);
     --color-surface: var(--card);
@@ -194,7 +192,6 @@ $theme = dashboard_theme();
     --color-console-bg: var(--card-2);
     --color-console-ink: var(--text);
   }
-  <?php endif; ?>
   :root {
     --space-xs: .5rem;
     --space-sm: .75rem;
@@ -210,7 +207,7 @@ $theme = dashboard_theme();
     padding: 14px 22px; border-bottom: 1px solid var(--color-border-soft, var(--line));
     background: var(--color-surface, var(--card));
   }
-  .shareview__main { max-width: 1100px; margin: 0 auto; padding: 24px 22px 64px; }
+  .shareview__main { max-width: 920px; margin: 0 auto; padding: 24px 22px 64px; }
   .tagrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .tag {
     display: inline-flex; align-items: center; gap: 6px;

@@ -13,6 +13,54 @@ $lang = lang_current();
 $slug = preg_replace('/[^a-f0-9]/', '', (string) ($_GET['slug'] ?? ''));
 $share = share_find_active($slug);
 
+function public_share_head(string $title): string
+{
+    $mapping = 'html[data-theme="racoon"] {'
+        . '--color-paper: var(--bg);'
+        . '--color-surface: var(--card);'
+        . '--color-surface-2: var(--card-2);'
+        . '--color-surface-3: var(--card-2);'
+        . '--color-overlay: rgba(0, 0, 0, .62);'
+        . '--color-border: var(--line);'
+        . '--color-border-soft: var(--line);'
+        . '--color-border-strong: var(--line);'
+        . '--color-text: var(--text);'
+        . '--color-text-soft: var(--muted);'
+        . '--color-text-mute: var(--muted);'
+        . '--color-text-faint: var(--muted);'
+        . '--color-text-on-accent: #ffffff;'
+        . '--color-chip: var(--card-2);'
+        . '--color-chip-ink: var(--text);'
+        . '--color-accent: var(--accent);'
+        . '--color-accent-hover: var(--accent);'
+        . '--color-accent-press: var(--accent);'
+        . '--color-accent-weak: rgba(99, 102, 241, .14);'
+        . '--color-accent-ring: rgba(99, 102, 241, .40);'
+        . '--color-success: var(--ok);'
+        . '--color-success-weak: rgba(52, 211, 153, .14);'
+        . '--color-warning: #d9892b;'
+        . '--color-warning-weak: rgba(217, 137, 43, .14);'
+        . '--color-danger: var(--err);'
+        . '--color-danger-ink: #2a0f12;'
+        . '--color-info: var(--accent);'
+        . '--hue-violet: #8a6ad3;'
+        . '--color-focus: var(--accent);'
+        . '--color-console-bg: var(--card-2);'
+        . '--color-console-ink: var(--text);'
+        . '}';
+    return '<!doctype html><html lang="' . e(lang_current()) . '" data-theme="racoon">'
+        . '<head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="robots" content="noindex, nofollow">'
+        . '<title>' . e($title) . ' · racoon⁵</title>'
+        . '<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">'
+        . '<link rel="stylesheet" href="/assets/style.css?v=2">'
+        . '<link rel="stylesheet" href="/assets/theme.css?v=2">'
+        . '<link rel="stylesheet" href="/assets/report.css?v=1">'
+        . '<style>' . $mapping . '.brand__bug{height:34px;width:auto}</style>'
+        . '</head>';
+}
+
 function public_share_missing(string $message, string $title = ''): void
 {
     if ($title === '') {
@@ -24,11 +72,8 @@ function public_share_missing(string $message, string $title = ''): void
         . '<h2 class="card__title">' . e($title) . '</h2>'
         . '<span class="chip-id">' . e($chip) . '</span>'
         . '</div><div class="freport"><p class="field-hint">' . e($message) . '</p></div></div>';
-    echo '<!doctype html><html lang="' . e(lang_current()) . '"><head><meta charset="utf-8">'
-        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>' . e($title) . ' · racoon⁵</title>'
-        . '<style>.brand__bug{height:34px;width:auto}</style>'
-        . '</head><body class="shareview">'
+    echo public_share_head($title)
+        . '<body class="shareview">'
         . '<header class="shareview__top"><div class="brand">'
         . '<img class="brand__bug" src="/assets/racoon-icon.png" alt="racoon⁵ clone">'
         . '</div><span class="tag tag--muted">' . e(t('report.shared')) . '</span></header>'
@@ -72,16 +117,7 @@ if (isset($_GET['json']) || stripos($accept, 'application/json') !== false) {
     exit;
 }
 ?>
-<!doctype html>
-<html lang="<?= e($lang) ?>">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title><?= e(t('report.shared')) ?> · racoon⁵</title>
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<style>.brand__bug{height:34px;width:auto}</style>
-</head>
+<?= public_share_head(t('report.shared')) ?>
 <body class="shareview">
 <header class="shareview__top">
   <div class="brand">
