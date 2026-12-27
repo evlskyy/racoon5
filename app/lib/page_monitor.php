@@ -372,6 +372,7 @@ function pm_snapshot_stats(): array
         $out['latest'] = array_values($seen);
         $out['history_rows'] = array_slice($rows, 0, 30);
     } catch (Throwable $e) {
+        error_log('pm_snapshot_stats: ' . $e->getMessage());
         $out['error'] = 'database_query_failed';
     }
     return $out;
