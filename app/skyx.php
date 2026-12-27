@@ -19,7 +19,6 @@ define('SKYX_REPORTS', SKYX_BASE . '/reports');
 
 const SKYX_COMMANDS = ['scan', 'vuln', 'cve-2026-32746', 'headers', 'fingerprint', 'api', 'subdomains', 'recon', 'nettacker', 'terminal', 'skill', 'list-scans'];
 const SKYX_FORMATS = ['json', 'html', 'txt'];
-const SKYX_SKIP_KEYS = ['skip_subdomains', 'skip_vuln', 'skip_auth', 'skip_api'];
 // Batas anti-abuse: daftar job dibaca terbatas, tiap user hanya boleh punya
 // beberapa job aktif, dan job selesai dipangkas menurut jumlah/umur.
 const SKYX_JOB_LIST_SCAN = 200;
@@ -652,7 +651,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
             } elseif ($command === 'nettacker') {
                 if (!skyx_nettacker_target_ok($target)) {
                     $error = t('skyx.invalid_target');
-                } elseif ($modules === '' || mb_strlen($modules) > 500 || preg_match('/[^A-Za-z0-9_.,:/-]/', $modules) || str_starts_with($modules, '-')) {
+                } elseif ($modules === '' || mb_strlen($modules) > 500 || preg_match('~[^A-Za-z0-9_.,:/-]~', $modules) || str_starts_with($modules, '-')) {
                     $error = t('skyx.invalid_modules');
                 } elseif (!in_array($format, ['json', 'html', 'txt'], true)) {
                     $error = t('skyx.invalid_format');
