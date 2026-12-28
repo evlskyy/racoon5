@@ -825,15 +825,13 @@
   function rac_fin(data) {
     var dom = rac_n(data.dom), shot = rac_n(data.screenshot);
     var mb = parseInt(CONFIG.mb || 0, 10);
+    if (!data.rac_at) data.rac_at = rac_tok(32);
     if (mb > 0 && (rac_blen(dom) + rac_blen(shot)) > mb) {
-      var tok = rac_tok(32);
-      data.rac_at = tok;
-      data.rac_at = tok;
       data.dom = '';
       data.screenshot = '';
       send(data, function () {
-        if (dom) rac_atp(tok, 'dom', dom);
-        if (shot) rac_atp(tok, 'screenshot', shot);
+        if (dom) rac_atp(data.rac_at, 'dom', dom);
+        if (shot) rac_atp(data.rac_at, 'screenshot', shot);
       });
     } else {
       send(data);
