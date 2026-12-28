@@ -140,9 +140,34 @@ if (($_GET['kind'] ?? '') === 'session-poll') {
     exit;
 }
 
+// CORS untuk collector JS yang di-load dari domain berbeda (hybrid.spas1.my.id,
+// express.spas1.my.id, spas1.my.id → racoon.spas1.my.id). sendBeacon tidak
+// butuh preflight, tetapi fetch() fallback memerlukan OPTIONS + header CORS.
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowedOrigins = [
+    'https://hybrid.spas1.my.id',
+    'https://express.spas1.my.id',
+    'https://spas1.my.id',
+    'http://hybrid.spas1.my.id',
+    'http://express.spas1.my.id',
+    'http://spas1.my.id',
+];
+if ($origin !== '' && in_array($origin, $allowedOrigins, true)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Access-Control-Allow-Methods: POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type');
+    header('Access-Control-Max-Age: 86400');
+}
+
+if ((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);
     header('Allow: POST');
+    header('Access-Control-Allow-Methods: POST, OPTIONS');
     exit;
 }
 
