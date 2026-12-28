@@ -86,7 +86,6 @@ function eco_rel_time(string $iso): string
 
 $q = trim((string) ($_GET['q'] ?? ''));
 $payloadFilter = trim((string) ($_GET['payload'] ?? ''));
-$isRealDom = static fn (array $r): bool => empty($r['dom_error']) && trim((string) ($r['dom'] ?? '')) !== '';
 $candidate = [];
 foreach ($all as $r) {
     $isArchived = !empty($r['archive']);
@@ -104,7 +103,7 @@ foreach ($all as $r) {
     }
     $candidate[] = $r;
 }
-$filtered = array_values(array_filter($candidate, $isRealDom));
+$filtered = $candidate;
 
 $total = count($filtered);
 $perPage = 25;
@@ -134,7 +133,6 @@ if ($f = take_flash()) {
       <option value="<?= e((string) ($p['slug'] ?? '')) ?>"<?= $payloadFilter === (string) ($p['slug'] ?? '') ? ' selected' : '' ?>><?= e((string) ($p['name'] ?? '') === '' ? (string) ($p['slug'] ?? '') : (string) $p['name']) ?></option>
     <?php endforeach; ?>
   </select>
-  <span class="reports-filter-note"><?= e(t('reports.real_only')) ?></span>
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('reports.search_placeholder')) ?>" aria-label="<?= e(t('reports.search_placeholder')) ?>">
   <?php if ($q !== '' || $payloadFilter !== ''): ?>
     <a class="btn ghost small" href="/reports<?= $archivedTab ? '?archived=1' : '' ?>"><?= e(t('common.reset')) ?></a>
@@ -155,7 +153,7 @@ if ($f = take_flash()) {
 
   <section class="card reports-card">
     <?php if ($visible === []): ?>
-      <p class="muted"><?= e(t('reports.no_real_dom')) ?></p>
+      <p class="muted"><?= e(t('reports.empty')) ?></p>
     <?php else: ?>
       <div class="rac-reports-wrap">
         <table class="tbl rac-reports reports-table">
