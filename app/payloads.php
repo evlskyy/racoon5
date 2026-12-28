@@ -39,7 +39,7 @@ function payload_access_at_least(array $payload, array $user, string $need): boo
 $appUrl = defined('APP_URL') && trim((string) APP_URL) !== ''
     ? rtrim((string) APP_URL, '/')
     : ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/');
-$appHost = (string) (parse_url($appUrl, PHP_URL_HOST) ?: 'localhost');
+$appHost = strtolower((string) (parse_url($appUrl, PHP_URL_HOST) ?: 'localhost'));
 
 $detailPayload = null;
 $detailSlugParam = trim((string) ($_GET['payload'] ?? ''));
@@ -982,7 +982,7 @@ window.__RACOON_BUILDER = <?php echo json_encode([
             ? shortboost_host($snippetHost)
             : shortboost_host(substr($snippetHost, 0, $snippetSlash)) . substr($snippetHost, $snippetSlash);
     }
-    $snippetSrc = $snippetIdentifier !== '' ? '//' . $snippetHost : '//' . $snippetHost . '/p.php?slug=SLUG';
+    $snippetSrc = $snippetIdentifier !== '' ? '//' . $snippetHost : '//' . $snippetHost . '/p.php?slug=' . $builderSlug;
   ?>
   <pre class="code" id="snippet-template">&lt;script src="<?= e($snippetSrc) ?>"&gt;&lt;/script&gt;</pre>
 </div>
