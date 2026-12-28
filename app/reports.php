@@ -86,7 +86,7 @@ function eco_rel_time(string $iso): string
 
 $q = trim((string) ($_GET['q'] ?? ''));
 $payloadFilter = trim((string) ($_GET['payload'] ?? ''));
-$filtered = [];
+$candidate = [];
 foreach ($all as $r) {
     $isArchived = !empty($r['archive']);
     if ($archivedTab !== $isArchived) {
@@ -101,8 +101,9 @@ foreach ($all as $r) {
             continue;
         }
     }
-    $filtered[] = $r;
+    $candidate[] = $r;
 }
+$filtered = $candidate;
 
 $total = count($filtered);
 $perPage = 25;
