@@ -145,5 +145,6 @@
 .reports-card { padding: 0; overflow: hidden; }
 .reports-card .tbl thead th { background: var(--card-2); }
 .reports-card .reports-pager { padding: 12px 16px; }
-.reports-table .pill { background: var(--card-2); border-color: var(--line); color: var(--text); font-family: var(--mono, ui-monospace, monospace); }
+.reports-toolbar select { max-width: 220px; }
+.reports-table .pill.is-probe { background: var(--warn-soft, #fff4e5); border-color: var(--warn-line, #f0c36d); color: var(--warn-text, #92400e); }
 .reports-table input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
