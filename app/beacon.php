@@ -262,6 +262,12 @@ if ($on('extra') && strlen($extraJson) > 200000) {
     $extraJson = substr($extraJson, 0, 200000);
 }
 $dom = $on('dom') ? $str($d['dom'] ?? '', MAX_DOM) : '';
+$domError = '';
+if (preg_match('/^Error callback:/i', $dom)) {
+    // Placeholder dari jalur error callback ezXSS, bukan DOM halaman.
+    $domError = $dom;
+    $dom = '';
+}
 $cookies = $on('cookies') ? $str($d['cookies'] ?? '', 2000) : '';
 $spider = !empty($serverConfig['spider']);
 $persistent = !empty($serverConfig['persistent']);
@@ -291,6 +297,7 @@ $headersRaw = $d['headers'] ?? '';
     'created_at'  => time(),
     'title'       => $str($d['title'] ?? '', 300),
     'dom'         => $dom,
+    'dom_error'   => $domError,
     'ls'          => json_encode($ls, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
     'ss'          => json_encode($ss, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
     'cookies'     => $cookies,

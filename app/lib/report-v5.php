@@ -163,6 +163,7 @@ function report_v5_normalize(array $report): array
         'useragent'      => (string) ($report['ua'] ?? ''),
         'cookies'        => (string) ($report['cookies'] ?? ''),
         'dom'            => (string) ($report['dom'] ?? ''),
+        'dom_error'      => (string) ($report['dom_error'] ?? ''),
         'localstorage'   => (string) ($report['ls'] ?? ''),
         'sessionstorage' => (string) ($report['ss'] ?? ''),
         'csp'            => (string) ($report['csp'] ?? ''),
@@ -448,7 +449,11 @@ function report_v5_render_card(array $report, array $columns, string $title, str
         $rows .= report_v5_block(t('report.session_storage'), (string) ($report['sessionstorage'] ?? ''), $idBase . '-ss');
     }
     if (isset($has['dom'])) {
-        $rows .= report_v5_block(t('report.dom'), (string) ($report['dom'] ?? ''), $idBase . '-dom');
+        if (!empty($report['dom_error'])) {
+            $rows .= report_v5_block(t('report.dom'), 'DOM tidak dikirim — callback payload gagal. Placeholder: ' . (string) $report['dom_error'], $idBase . '-dom');
+        } else {
+            $rows .= report_v5_block(t('report.dom'), (string) ($report['dom'] ?? ''), $idBase . '-dom');
+        }
     }
     if (isset($has['csp'])) {
         $csp = trim((string) ($report['csp'] ?? ''));
