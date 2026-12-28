@@ -52,12 +52,13 @@ layout_header(t('alerts.title'), $user);
   <form method="post" class="form" id="alerts-settings-form">
     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
     <input type="hidden" name="action" value="save">
+    <input type="hidden" name="settings_form" value="1">
 
     <div class="alert-grid">
       <section class="settings-card alert-col">
         <h2><?= e(t('alerts.email')) ?></h2>
         <label class="check">
-          <input type="checkbox" name="email_enabled" value="1" <?= filter_var((string) ($public['email'] ?? ''), FILTER_VALIDATE_EMAIL) ? 'checked' : '' ?>>
+          <input type="checkbox" name="email_enabled" value="1" <?= !empty($public['email_enabled']) ? 'checked' : '' ?>>
           <span><?= e(t('alerts.enabled')) ?></span>
         </label>
         <label><?= e(t('alerts.email_value')) ?>
