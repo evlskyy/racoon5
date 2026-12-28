@@ -10,6 +10,12 @@ require_once __DIR__ . '/lib/alerts.php';
 require_once __DIR__ . '/lib/settings.php';
 require_once __DIR__ . '/lib/session-queue.php';
 
+// CORS untuk fetch cross-origin (mis. session-poll). Request simple tanpa
+// preflight, jadi cukup ACAO di response untuk fetch tanpa mode cors.
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+
 // Batasi laju tulis dari satu sumber supaya endpoint publik tidak bisa
 // menumbuhkan store atau memicu alert tanpa batas. true = kena batas.
 // Satu file per bucket supaya window yang berbeda tidak saling memangkas.
