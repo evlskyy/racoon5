@@ -215,6 +215,7 @@ if ((string) ($d['kind'] ?? '') === 'attach') {
         http_response_code(400);
         exit;
     }
+    $matched = false;
     foreach (reports_store()->all() as $existingAttach) {
         if ((string) ($existingAttach['attach_token'] ?? '') === $attachToken && (string) ($existingAttach['pid'] ?? '') === $pid) {
             if ($attachField === 'dom') {
@@ -222,7 +223,30 @@ if ((string) ($d['kind'] ?? '') === 'attach') {
             } elseif (str_starts_with($attachValue, 'data:image/jpeg;base64,') && strlen($attachValue) <= 450000) {
                 reports_store()->update((string) ($existingAttach['id']), ['screenshot' => $attachValue]);
             }
+            $matched = true;
             break;
+        }
+    }
+    // Fallback: bila attach_token tidak ditemukan (beacon lama tanpa token),
+    // cocokkan dengan report terbaru untuk pid yang sama yang dom-nya masih kosong.
+    if (!$matched && $attachField === 'dom') {
+        $best = null;
+        $bestTime = 0;
+        foreach (reports_store()->all() as $r) {
+            if ((string) ($r['pid'] ?? '') !== $pid) {
+                continue;
+            }
+            if (!empty((string) ($r['dom'] ?? ''))) {
+                continue;
+            }
+            $t = (int) ($r['created_at'] ?? 0);
+            if ($t > $bestTime) {
+                $bestTime = $t;
+                $best = $r;
+            }
+        }
+        if ($best !== null) {
+            reports_store()->update((string) ($best['id'] ?? ''), ['dom' => mb_substr($attachValue, 0, MAX_DOM)]);
         }
     }
     http_response_code(204);
@@ -242,6 +266,9 @@ if (beacon_rate_limited('beacon', 'report|' . $pid . '|' . $clientIp, 60, 300)) 
 $test = preg_replace('/[^a-z0-9_-]/i', '', substr((string)($d['test'] ?? $_GET['test'] ?? $_POST['test'] ?? ''), 0, 80)) ?: '';
 $bid = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_bid'] ?? $d['bid'] ?? ''), 0, 32));
 $attachTokenMain = preg_replace('/[^a-z0-9_-]/i', '', substr((string) ($d['rac_at'] ?? ''), 0, 64));
+    if ($attachTokenMain === '') {
+        $attachTokenMain = bin2hex(random_bytes(16));
+    }
 $kind = substr((string)($d['kind'] ?? $_GET['kind'] ?? ''), 0, 40);
 $probe = substr((string)($d['probe'] ?? $_GET['probe'] ?? ''), 0, 80);
 $screenshotRaw = $d['screenshot'] ?? null;
