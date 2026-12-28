@@ -86,8 +86,6 @@ function eco_rel_time(string $iso): string
 
 $q = trim((string) ($_GET['q'] ?? ''));
 $payloadFilter = trim((string) ($_GET['payload'] ?? ''));
-$probeMode = (($_GET['probe'] ?? '') === 'all') ? 'all' : ((($_GET['probe'] ?? '') === 'main') ? 'main' : 'real');
-$isProbe = static fn (array $r): bool => (string) ($r['probe'] ?? '') !== '' || (string) ($r['kind'] ?? '') === 'probe';
 $isRealDom = static fn (array $r): bool => empty($r['dom_error']) && trim((string) ($r['dom'] ?? '')) !== '';
 $candidate = [];
 foreach ($all as $r) {
@@ -106,13 +104,7 @@ foreach ($all as $r) {
     }
     $candidate[] = $r;
 }
-$baseFiltered = $probeMode === 'all'
-    ? $candidate
-    : array_values(array_filter($candidate, static fn (array $r): bool => !$isProbe($r)));
-$filtered = $probeMode === 'real'
-    ? array_values(array_filter($baseFiltered, static fn (array $r): bool => $isRealDom($r)))
-    : $baseFiltered;
-$probeHidden = count($candidate) - count($filtered);
+$filtered = array_values(array_filter($candidate, $isRealDom));
 
 $total = count($filtered);
 $perPage = 25;
@@ -121,7 +113,7 @@ $page = max(1, min((int) ($_GET['page'] ?? 1), $pageCount));
 $visible = array_slice($filtered, ($page - 1) * $perPage, $perPage);
 $rangeFrom = $total === 0 ? 0 : ($page - 1) * $perPage + 1;
 $rangeTo = min($total, $page * $perPage);
-$queryBase = array_filter(['q' => $q, 'payload' => $payloadFilter, 'probe' => $probeMode === 'real' ? '' : $probeMode, 'archived' => $archivedTab ? '1' : ''], static fn ($v): bool => $v !== '');
+$queryBase = array_filter(['q' => $q, 'payload' => $payloadFilter, 'archived' => $archivedTab ? '1' : ''], static fn ($v): bool => $v !== '');
 
 layout_header(t('reports.title'), $user, false, 'assets/racoon-icon.png', '', ['assets/dashboard-reports-v4.css']);
 if ($f = take_flash()) {
@@ -142,13 +134,9 @@ if ($f = take_flash()) {
       <option value="<?= e((string) ($p['slug'] ?? '')) ?>"<?= $payloadFilter === (string) ($p['slug'] ?? '') ? ' selected' : '' ?>><?= e((string) ($p['name'] ?? '') === '' ? (string) ($p['slug'] ?? '') : (string) $p['name']) ?></option>
     <?php endforeach; ?>
   </select>
-  <select name="probe" aria-label="<?= e(t('reports.probe_filter_label')) ?>" onchange="this.form.submit()">
-    <option value="real" <?= $probeMode === 'real' ? 'selected' : '' ?>><?= e(t('reports.real_only')) ?></option>
-    <option value="main" <?= $probeMode === 'main' ? 'selected' : '' ?>><?= e(t('reports.only_main')) ?></option>
-    <option value="all" <?= $probeMode === 'all' ? 'selected' : '' ?>><?= e(t('reports.all_incl_probe')) ?></option>
-  </select>
+  <span class="reports-filter-note"><?= e(t('reports.real_only')) ?></span>
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('reports.search_placeholder')) ?>" aria-label="<?= e(t('reports.search_placeholder')) ?>">
-  <?php if ($q !== '' || $payloadFilter !== '' || $probeMode !== 'real'): ?>
+  <?php if ($q !== '' || $payloadFilter !== ''): ?>
     <a class="btn ghost small" href="/reports<?= $archivedTab ? '?archived=1' : '' ?>"><?= e(t('common.reset')) ?></a>
   <?php endif; ?>
 </form>
@@ -167,13 +155,7 @@ if ($f = take_flash()) {
 
   <section class="card reports-card">
     <?php if ($visible === []): ?>
-      <?php if ($probeMode === 'real' && $probeHidden > 0 && $total === 0): ?>
-        <p class="muted"><?= e(t('reports.no_real_dom')) ?></p>
-      <?php elseif ($probeMode === 'main' && $probeHidden > 0 && $total === 0): ?>
-        <p class="muted"><?= e(t('reports.no_main')) ?></p>
-      <?php else: ?>
-        <p class="muted"><?= e(t('reports.empty')) ?></p>
-      <?php endif; ?>
+      <p class="muted"><?= e(t('reports.no_real_dom')) ?></p>
     <?php else: ?>
       <div class="rac-reports-wrap">
         <table class="tbl rac-reports reports-table">
@@ -195,7 +177,6 @@ if ($f = take_flash()) {
               <td>
                 <div class="strong"><?= e($host) ?></div>
                 <div class="muted small mono"><?= e($path) ?></div>
-                <?php if ($isProbe($r)): ?><span class="pill small is-probe" title="<?= e(t('reports.probe_hint')) ?>"><?= e(t('reports.probe_badge')) ?></span><?php endif; ?>
               </td>
               <td><span class="pill"><?= e($payloadName((string) ($r['pid'] ?? ''))) ?></span></td>
               <td class="mono small"><?= e((string) ($r['ip'] ?? '-')) ?></td>

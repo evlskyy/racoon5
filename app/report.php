@@ -127,6 +127,11 @@ $p = null;
 $shares = shares_for_report((string) ($report['id'] ?? ''));
 $canManage = report_can_manage($report, $user);
 $view = report_v5_normalize($report);
+if (trim((string) ($view['dom'] ?? '')) === '' || !empty($view['dom_error'])) {
+    flash(t('reports.no_real_detail'), 'err');
+    header('Location: /reports');
+    exit;
+}
 $columns = report_v5_allowed_columns();
 $legacy = report_v5_is_legacy($report);
 
