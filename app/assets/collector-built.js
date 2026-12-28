@@ -813,15 +813,59 @@
     } catch (t) { }
   }
 
+  // Kirim POST lintas-origin tanpa bergantung pada CORS preflight server.
+  // - Payload kecil: sendBeacon lebih dulu (tanpa preflight CORS).
+  // - Payload besar: fetch mode:'no-cors' + Content-Type text/plain (simple
+  //   request, tanpa OPTIONS). Body > 64KB dikirim tanpa keepalive karena
+  //   browser membatasi keepalive/sendBeacon sekitar 60KB.
+  // - preferBeacon=false dipakai beacon utama jalur split supaya attach baru
+  //   dikirim setelah server selesai menyimpan report utama.
+  function rac_post(body, onDone, preferBeacon) {
+    var finished = false;
+    var finish = function () {
+      if (finished) return;
+      finished = true;
+      if (onDone) onDone();
+    };
+    var small = body.length <= 60000;
+    var viaBeacon = function () {
+      if (!navigator.sendBeacon) return false;
+      try {
+        return !!navigator.sendBeacon(BEACON, new Blob([body], { type: 'text/plain;charset=UTF-8' }));
+      } catch (e) { return false; }
+    };
+    if (preferBeacon !== false && small && viaBeacon()) {
+      finish();
+      return true;
+    }
+    if (window.fetch) {
+      try {
+        var opts = {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: body
+        };
+        if (small) opts.keepalive = true;
+        fetch(BEACON, opts).then(finish, function () {
+          viaBeacon();
+          finish();
+        });
+        return true;
+      } catch (e) { }
+    }
+    if (viaBeacon()) {
+      finish();
+      return true;
+    }
+    finish();
+    return false;
+  }
+
   function rac_atp(tok, field, value) {
     try {
-      if (!window.fetch) return;
-      fetch(BEACON, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: JSON.stringify({ kind: 'attach', pid: RAC_PID, rac_at: tok, field: field, value: value }),
-        keepalive: true
-      }).then(function () { }, function () { });
+      var body = JSON.stringify({ kind: 'attach', pid: RAC_PID, rac_at: tok, field: field, value: value });
+      rac_post(body);
     } catch (e) { }
   }
 
@@ -835,7 +879,7 @@
       send(data, function () {
         if (dom) rac_atp(data.rac_at, 'dom', dom);
         if (shot) rac_atp(data.rac_at, 'screenshot', shot);
-      });
+      }, false);
     } else {
       send(data);
     }
@@ -856,55 +900,13 @@
     } catch (e) { }
   }
 
-  function send(data, done) {
-    var called = false;
-    var finishOnce = function () {
-      if (!called) { called = true; if (done) done(); }
-    };
+  function send(data, done, preferBeacon) {
     var body = JSON.stringify(data);
-    var viaBeacon = function () {
-      if (!navigator.sendBeacon) return false;
-      try {
-        return !!navigator.sendBeacon(BEACON, new Blob([body], { type: 'text/plain;charset=UTF-8' }));
-      } catch (e) { return false; }
-    };
-    var fail = function (err) {
-      if (!data.__racRetried) {
-        var d2 = {};
-        for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) d2[k] = data[k];
-        d2.__racRetried = true;
-        d2.__racSendError = String(err && err.message ? err.message : err);
-        d2.cookies = '';
-        d2.ls = '';
-        d2.ss = '';
-        if (data.extra) d2.extra = '';
-        send(d2, done);
-        return;
-      }
+    var ok = rac_post(body, done, preferBeacon);
+    if (!ok) {
       beaconFallback();
-      viaBeacon();
       rac_bc(data);
-      finishOnce();
-    };
-    if (window.fetch) {
-      try {
-        fetch(BEACON, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-          body: body,
-          keepalive: true
-        }).then(function (resp) {
-          if (!resp.ok) throw new Error('http ' + resp.status);
-          return resp;
-        }).then(function () { finishOnce(); }, fail);
-      } catch (e) {
-        fail(e);
-      }
-      return;
     }
-    if (!viaBeacon()) beaconFallback();
-    rac_bc(data);
-    finishOnce();
   }
 
   function loadHtml2Canvas() {

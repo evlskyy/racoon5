@@ -141,37 +141,44 @@ function alerts_save(string $userId, array $input): array
     $old = alerts_get($userId);
     $config = alerts_defaults();
 
+    // Form settings mengirim settings_form=1 sehingga checkbox yang tidak
+    // dicentang tetap dihormati (bisa mematikan channel tanpa menghapus
+    // kredensial). Untuk pemanggilan non-form, channel otomatis aktif bila
+    // kredensialnya terisi agar alert tidak diam-diam mati.
+    $fromForm = !empty($input['settings_form']);
+
     $email = trim((string) ($input['email'] ?? ''));
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return ['ok' => false, 'error' => 'invalid_email'];
     }
     $config['email'] = $email;
-    $config['email_enabled'] = alerts_bool($input['email_enabled'] ?? 0);
+    $config['email_enabled'] = (!$fromForm && $email !== '') ? 1 : alerts_bool($input['email_enabled'] ?? 0);
 
-    $config['telegram_enabled'] = alerts_bool($input['telegram_enabled'] ?? 0);
     $config['telegram_bot_token'] = trim((string) ($input['telegram_bot_token'] ?? ''));
     if ($config['telegram_bot_token'] === '') {
         $config['telegram_bot_token'] = (string) ($old['telegram_bot_token'] ?? '');
     }
     $config['telegram_chat_id'] = trim((string) ($input['telegram_chat_id'] ?? ''));
+    $telegramReady = $config['telegram_bot_token'] !== '' && $config['telegram_chat_id'] !== '';
+    $config['telegram_enabled'] = (!$fromForm && $telegramReady) ? 1 : alerts_bool($input['telegram_enabled'] ?? 0);
 
-    $config['slack_enabled'] = alerts_bool($input['slack_enabled'] ?? 0);
     $config['slack_webhook'] = trim((string) ($input['slack_webhook'] ?? ''));
     if ($config['slack_webhook'] === '') {
         $config['slack_webhook'] = (string) ($old['slack_webhook'] ?? '');
     }
+    $config['slack_enabled'] = (!$fromForm && $config['slack_webhook'] !== '') ? 1 : alerts_bool($input['slack_enabled'] ?? 0);
 
-    $config['discord_enabled'] = alerts_bool($input['discord_enabled'] ?? 0);
     $config['discord_webhook'] = trim((string) ($input['discord_webhook'] ?? ''));
     if ($config['discord_webhook'] === '') {
         $config['discord_webhook'] = (string) ($old['discord_webhook'] ?? '');
     }
+    $config['discord_enabled'] = (!$fromForm && $config['discord_webhook'] !== '') ? 1 : alerts_bool($input['discord_enabled'] ?? 0);
 
-    $config['callback_enabled'] = alerts_bool($input['callback_enabled'] ?? 0);
     $config['callback_url'] = trim((string) ($input['callback_url'] ?? ''));
     if ($config['callback_url'] === '') {
         $config['callback_url'] = (string) ($old['callback_url'] ?? '');
     }
+    $config['callback_enabled'] = (!$fromForm && $config['callback_url'] !== '') ? 1 : alerts_bool($input['callback_enabled'] ?? 0);
 
     foreach ([
         'slack_webhook' => '/^https:\/\/hooks\.slack\.com\//',
