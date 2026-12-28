@@ -451,7 +451,7 @@ function report_v5_render_card(array $report, array $columns, string $title, str
     if (isset($has['dom'])) {
         if (!empty($report['dom_error'])) {
             $rows .= report_v5_block(t('report.dom'), 'Data DOM tidak lengkap — callback payload gagal: ' . (string) $report['dom_error'], $idBase . '-dom');
-        } elseif (trim((string) ($report['dom'] ?? '')) !== '') {
+        } else {
             $rows .= report_v5_block(t('report.dom'), (string) ($report['dom'] ?? ''), $idBase . '-dom');
         }
     }
