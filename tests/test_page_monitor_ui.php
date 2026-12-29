@@ -105,6 +105,13 @@ $ins->execute(['https://watched.example', '2026-12-25T00:00:00+07:00']);
 $ins->execute(['https://watched.example', '2026-12-25T00:00:01+07:00']);
 check(pm_prune_history(1) === 1 && pm_snapshot_stats()['snapshots'] === 1, 'prune keeps only target in config');
 
+$ins->execute(['https://watched.example', '2026-12-29T00:00:10+07:00']);
+$newId = (int) $db->lastInsertId();
+check(pm_delete_snapshot($newId, 'https://watched.example') === 1, 'delete single snapshot');
+check(pm_delete_snapshot($newId, 'https://watched.example') === 0, 'delete snapshot twice is no-op');
+check(pm_delete_snapshot($newId, 'https://other.example') === 0, 'delete snapshot wrong url rejected');
+check(pm_delete_snapshot(0, 'https://watched.example') === 0, 'delete snapshot invalid id rejected');
+
 // 5. Admin guard + CSRF + /monitor redirect.
 $monitor = file_get_contents($root . '/app/page_monitor.php');
 check(is_string($monitor) && str_contains($monitor, 'require_admin()') && str_contains($monitor, '/waf.php?tab=monitor'), '/monitor is admin-only redirect to WAF console');
@@ -146,15 +153,18 @@ PHP;
     check(str_contains($out, 'Tambah target monitoring'), 'monitor template uses ID labels');
     check(str_contains($out, 'pm-candidate-list'), 'monitor template has history candidate datalist');
     check(!str_contains($out, 'Warning') && !str_contains($out, 'Fatal error'), 'monitor template has no PHP warnings/errors');
-    check(substr_count($out, 'data-confirm=') === 3, 'monitor confirmations use centered modal (data-confirm)');
+    check(substr_count($out, 'data-confirm=') === 4, 'monitor confirmations use centered modal (data-confirm)');
     check(!str_contains($out, 'onsubmit="return confirm'), 'no native confirm() left in monitor actions');
+    check(str_contains($out, 'pm_delete_snapshot'), 'history rows have delete action');
+    check(str_contains($out, 'Hapus snapshot ini dari riwayat monitoring?'), 'history delete uses centered modal');
     $waf = file_get_contents($root . '/app/waf.php');
     check(str_contains($waf, '<script src="/assets/confirm.js?v=2"></script>') && str_contains($waf, '<script src="/assets/app.js"></script>'), 'waf.php loads confirm.js (centered modal) and app.js (auto-dismiss alerts)');
+    check(str_contains($waf, "action === 'pm_delete_snapshot'") && str_contains($waf, 'pm_delete_snapshot('), 'waf.php handles single snapshot delete');
 }
 
 // 7. i18n parity for new keys across ID and EN.
 $id = include $root . '/app/lib/i18n-data.php';
-$keys = ['monitor.active_targets', 'monitor.add_title', 'monitor.btn_remove_permanent', 'monitor.saved_added', 'monitor.source_skyx'];
+$keys = ['monitor.active_targets', 'monitor.add_title', 'monitor.btn_remove_permanent', 'monitor.saved_added', 'monitor.source_skyx', 'monitor.btn_delete_snapshot', 'monitor.delete_snapshot_confirm', 'monitor.saved_snapshot_deleted'];
 foreach ($keys as $k) {
     check(isset($id['id'][$k]) && isset($id['en'][$k]), "i18n ID/EN key: $k");
 }

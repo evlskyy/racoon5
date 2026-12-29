@@ -343,6 +343,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             pm_clear_history($url === '' ? null : $url);
             wafc_redirect('monitor', 'pm_cleared');
         }
+        if ($action === 'pm_delete_snapshot') {
+            $deleted = pm_delete_snapshot((int) ($_POST['pm_id'] ?? 0), trim((string) ($_POST['pm_url'] ?? '')));
+            wafc_redirect('monitor', $deleted > 0 ? 'pm_snapshot_deleted' : 'error');
+        }
         if ($action === 'pm_prune') {
             pm_prune_history();
             wafc_redirect('monitor', 'pm_pruned');
@@ -565,7 +569,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
         </form>
       </div>
     </header>
-<?php $savedCode = (string) ($_GET['saved'] ?? ''); $savedMap = ['site_saved' => t('wafdash.saved_site'), 'list_saved' => t('wafdash.saved_list'), 'removed' => t('wafdash.saved_removed'), 'ip_blocked' => t('wafdash.saved_ip_blocked'), 'restarted' => t('wafdash.saved_restarted'), 'pm_added' => t('monitor.saved_added'), 'pm_removed' => t('monitor.saved_removed'), 'pm_cleared' => t('monitor.saved_cleared'), 'pm_pruned' => t('monitor.saved_pruned'), 'pm_saved' => t('monitor.saved_retention'), 'error' => t('wafdash.saved_error')]; if (isset($savedMap[$savedCode])): ?>
+<?php $savedCode = (string) ($_GET['saved'] ?? ''); $savedMap = ['site_saved' => t('wafdash.saved_site'), 'list_saved' => t('wafdash.saved_list'), 'removed' => t('wafdash.saved_removed'), 'ip_blocked' => t('wafdash.saved_ip_blocked'), 'restarted' => t('wafdash.saved_restarted'), 'pm_added' => t('monitor.saved_added'), 'pm_removed' => t('monitor.saved_removed'), 'pm_cleared' => t('monitor.saved_cleared'), 'pm_snapshot_deleted' => t('monitor.saved_snapshot_deleted'), 'pm_pruned' => t('monitor.saved_pruned'), 'pm_saved' => t('monitor.saved_retention'), 'error' => t('wafdash.saved_error')]; if (isset($savedMap[$savedCode])): ?>
     <div class="alert <?= $savedCode === 'error' ? 'err' : 'ok' ?>"><?= e($savedMap[$savedCode]) ?></div>
 <?php endif; ?>
 
@@ -944,7 +948,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
       <h2><?= e(t('monitor.recent')) ?> · <?= e(t('monitor.samples')) ?></h2>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Waktu</th><th>URL</th><th><?= e(t('monitor.status')) ?></th><th><?= e(t('monitor.similarity')) ?></th><th><?= e(t('monitor.changed')) ?></th></tr></thead>
+          <thead><tr><th>Waktu</th><th>URL</th><th><?= e(t('monitor.status')) ?></th><th><?= e(t('monitor.similarity')) ?></th><th><?= e(t('monitor.changed')) ?></th><th><?= e(t('monitor.col_actions')) ?></th></tr></thead>
           <tbody>
           <?php foreach ((array) ($pmStats['history_rows'] ?? []) as $row): ?>
             <?php $changed = (int) ($row['changed'] ?? 0) === 1 && (int) ($row['challenge'] ?? 0) !== 1; ?>
@@ -954,6 +958,15 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
               <td class="small"><?= e((string) ($row['status'] ?? '-')) ?></td>
               <td><?= e(monitor_similarity($row['similarity'] ?? null)) ?></td>
               <td class="small"><?= $changed ? '<span class="pill pill-warn">' . e(t('monitor.changed')) . '</span>' : e(monitor_state_label($row, $isEn)) ?></td>
+              <td class="small">
+                <form method="post" class="wafc-inline-form" style="margin:0" data-confirm="<?= e(t('monitor.delete_snapshot_confirm')) ?>">
+                  <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
+                  <input type="hidden" name="action" value="pm_delete_snapshot">
+                  <input type="hidden" name="pm_id" value="<?= (int) ($row['id'] ?? 0) ?>">
+                  <input type="hidden" name="pm_url" value="<?= e((string) ($row['url'] ?? '')) ?>">
+                  <button class="btn ghost small wafc-btn-danger" type="submit"><?= e(t('monitor.btn_delete_snapshot')) ?></button>
+                </form>
+              </td>
             </tr>
           <?php endforeach; ?>
           </tbody>

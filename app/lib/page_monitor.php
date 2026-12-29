@@ -298,6 +298,22 @@ function pm_clear_history(?string $raw): int
     return $stmt->rowCount();
 }
 
+/** Delete a single snapshot (history entry) belonging to a target. */
+function pm_delete_snapshot(int $id, string $rawUrl): int
+{
+    $pdo = pm_db();
+    if ($pdo === null || $id <= 0) {
+        return 0;
+    }
+    $url = pm_normalize_target($rawUrl);
+    if ($url === null) {
+        return 0;
+    }
+    $stmt = $pdo->prepare('DELETE FROM snapshots WHERE id = ? AND url = ?');
+    $stmt->execute([$id, $url]);
+    return $stmt->rowCount();
+}
+
 /** Enforce history_per_target retention for every configured target. */
 function pm_prune_history(?int $keep = null): int
 {
