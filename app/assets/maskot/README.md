@@ -16,3 +16,9 @@ Aset maskot **racun** (rakun) untuk racoon⁵.
 - README / dokumentasi
 
 Gunakan gambar statis (PNG) untuk UI produksi. Viewer HTML dipakai untuk preview/demo.
+
+## Lisensi / hak pakai
+
+Aset maskot **racun** (termasuk desain/karakter maskot, pose, render PNG, file 3D OBJ/MTL/ZIP, dan viewer maskot) adalah milik **evlskyy**. **All rights reserved.**
+
+Aset-aset ini **dikecualikan dari lisensi MIT** repositori ini. Kode racoon⁵ tetap mengikuti [LICENSE](../../../LICENSE) (MIT), tetapi aset maskot **tidak boleh** disalin, dimodifikasi, didistribusikan ulang, atau dipakai di proyek/produk lain tanpa izin tertulis dari pemilik.

@@ -368,6 +368,8 @@ Meet **racun** — the racoon⁵ mascot. The 3D viewer and pose source are inclu
 - Viewer: [docs/maskot-racun.html](./docs/maskot-racun.html)
 - Pose pack (OBJ/MTL): [app/assets/maskot/maskot-racun-semua-pose-v2.zip](./app/assets/maskot/maskot-racun-semua-pose-v2.zip)
 
+> **Mascot asset notice:** The `racun` mascot assets (character/design, poses, PNG renders, 3D OBJ/MTL/ZIP files, and mascot viewer) are © evlskyy. **All rights reserved.** They are excluded from the repository MIT license and may not be reused, modified, or redistributed without written permission. The racoon⁵ source code remains under [MIT](./LICENSE).
+
 ## Community
 
 - Contributor guide: [CONTRIBUTOR.md](./CONTRIBUTOR.md)
