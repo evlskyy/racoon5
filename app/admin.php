@@ -22,10 +22,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $on = racoon_killswitch_enabled();
-layout_header(t('admin.title'), $user);
+layout_header(t('admin.title'), $user, false, 'assets/racoon-icon.png', '', [], false);
 ?>
 <div class="page-head">
-  <div class="actions" style="margin-left:auto">
+  <h1><?= e(t('admin.title')) ?></h1>
+  <div class="actions">
     <a class="btn ghost small" href="audit.php"><?= e(t('audit.title')) ?></a>
     <a class="btn ghost small" href="alerts.php"><?= e(t('nav.alerts')) ?></a>
     <a class="btn ghost small" href="apikeys.php"><?= e(t('nav.api')) ?></a>

@@ -100,6 +100,7 @@ function layout_header(string $title, array $user, bool $compact = false, string
 <link rel="stylesheet" href="<?= e(str_starts_with($style, 'assets/') ? '/' . $style : $style) ?>">
 <?php endforeach; ?>
 <link rel="stylesheet" href="/assets/theme-v5.css?v=9">
+<link rel="stylesheet" href="/assets/app-polish.css?v=2">
 <script>
 (function () {
   try {
@@ -168,8 +169,8 @@ function layout_header(string $title, array $user, bool $compact = false, string
         <a href="alerts" class="<?= $active('alerts.php') ?>"><?= $icons['bell'] ?><?= e(t('nav.alerts')) ?></a>
         <a href="apikeys" class="<?= $active('apikeys.php') ?>"><?= $icons['code'] ?><?= e(t('nav.api')) ?></a>
         <?php if (is_admin($user)): ?>
-        <a href="admin" class="<?= $active('admin.php') ?>"><?= $icons['lock'] ?><?= e(t('nav.admin')) ?></a>
         <a href="audit" class="<?= $active('audit.php') ?>"><?= $icons['checkfile'] ?><?= e(t('audit.title')) ?></a>
+        <a href="admin" class="<?= $active('admin.php') ?>"><?= $icons['lock'] ?><?= e(t('nav.admin')) ?></a>
         <?php endif; ?>
         <div class="profile-section"><?= e(t('profile.personal_section')) ?></div>
         <a href="/profil" class="<?= $active('profil.php') ?>"><?= $icons['user'] ?><?= e(t('nav.profile')) ?></a>
@@ -334,10 +335,11 @@ function layout_footer(array $scripts = []): void
 <script src="/assets/app.js"></script>
 <div id="racoon-command-palette" hidden>
   <div class="cmdp-backdrop" data-cmdp-close></div>
-  <div class="cmdp-box" role="dialog" aria-modal="true" aria-label="Navigasi cepat">
-    <input id="cmdp-input" type="search" placeholder="Ketik halaman... (Ctrl+K)" autocomplete="off">
+  <div class="cmdp-box" role="dialog" aria-modal="true" aria-label="<?= e(t('cmdp.title')) ?>">
+    <div class="cmdp-title"><?= e(t('cmdp.title')) ?></div>
+    <input id="cmdp-input" type="search" placeholder="<?= e(t('cmdp.placeholder')) ?>" autocomplete="off">
     <div id="cmdp-list"></div>
-    <div class="cmdp-hint">↑↓ pilih · Enter buka · Esc tutup</div>
+    <div class="cmdp-hint"><?= e(t('cmdp.hint')) ?></div>
   </div>
 </div>
 <script>
@@ -364,7 +366,8 @@ function layout_footer(array $scripts = []): void
       b.addEventListener('click', function () { location.href = it.href; });
       list.appendChild(b);
     });
-    if (!current.length) list.innerHTML = '<div class="cmdp-hint">Tidak ada halaman yang cocok.</div>';
+    if (!current.length) list.innerHTML = '<div class="cmdp-hint"></div>';
+    if (!current.length) list.firstChild.textContent = <?= json_encode(t('cmdp.empty'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
   }
   function open() { box.hidden = false; input.value = ''; activeIndex = 0; render(); input.focus(); }
   var cmdpBtn = document.getElementById('cmdp-open'); if (cmdpBtn) cmdpBtn.addEventListener('click', function () { open(); });

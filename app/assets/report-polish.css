@@ -1,0 +1,89 @@
+/* Report/share page polish (presentation only).
+   Shared by report.php and public_share.php; theme, markup and actions stay untouched. */
+:root {
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --radius-md: 8px;
+  --text-sm: .8125rem;
+}
+.shareview {
+  background: var(--color-paper, var(--bg));
+  color: var(--color-text, var(--text));
+  min-height: 100vh;
+}
+.shareview__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--color-border-soft, var(--line));
+  background: var(--color-surface, var(--card));
+}
+.shareview__main {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 22px 64px;
+}
+.shareview__report { width: 100%; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--color-border-soft, var(--line));
+  border-radius: 999px;
+  background: var(--color-surface-2, var(--card-2));
+  color: var(--color-text-mute, var(--muted));
+  font-size: 11.5px;
+}
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; }
+.brand__bug { height: 34px; width: auto; }
+.brand__bug-sm { display: block; height: 20px; width: auto; }
+
+.share-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.share-table th,
+.share-table td {
+  text-align: left;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--color-border-soft, var(--line));
+  vertical-align: top;
+}
+.share-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--color-text-faint);
+}
+.share-table tbody tr:hover { background: rgba(255, 255, 255, .03); }
+.share-table tr:last-child td { border-bottom: 0; }
+.share-table .btn.small { min-height: 32px; }
+.share-url { overflow-wrap: anywhere; }
+
+.copyfield__btn,
+.frow__v--inline .copyfield__btn,
+.data-image-wrap > .copyfield__btn,
+.field--copy .copyfield__btn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+.field--copy .copyfield__btn { width: auto; height: 32px; padding: 0 10px; }
+
+@media (max-width: 560px) {
+  .shareview__top { padding: 12px 16px; }
+  .shareview__main { padding: 18px 16px 48px; }
+  .share-table th,
+  .share-table td { padding: 10px 8px; }
+  .share-table .btn.small { min-height: 44px; }
+  .copyfield__btn,
+  .frow__v--inline .copyfield__btn,
+  .data-image-wrap > .copyfield__btn,
+  .field--copy .copyfield__btn {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+  .field--copy .copyfield__btn { width: auto; height: 40px; }
+}

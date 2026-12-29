@@ -57,6 +57,7 @@ function public_share_head(string $title): string
         . '<link rel="stylesheet" href="/assets/style.css?v=2">'
         . '<link rel="stylesheet" href="/assets/theme.css?v=2">'
         . '<link rel="stylesheet" href="/assets/report.css?v=1">'
+        . '<link rel="stylesheet" href="/assets/report-polish.css?v=1">'
         . '<style>' . $mapping . '.brand__bug{height:34px;width:auto}</style>'
         . '</head>';
 }

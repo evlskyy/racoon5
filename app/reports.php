@@ -114,7 +114,7 @@ $rangeFrom = $total === 0 ? 0 : ($page - 1) * $perPage + 1;
 $rangeTo = min($total, $page * $perPage);
 $queryBase = array_filter(['q' => $q, 'payload' => $payloadFilter, 'archived' => $archivedTab ? '1' : ''], static fn ($v): bool => $v !== '');
 
-layout_header(t('reports.title'), $user, false, 'assets/racoon-icon.png', '', ['assets/dashboard-reports-v4.css']);
+layout_header(t('reports.title'), $user, false, 'assets/racoon-icon.png', '', ['assets/dashboard-reports-v4.css?v=2', 'assets/reports-polish.css?v=2']);
 if ($f = take_flash()) {
     echo '<div class="alert ' . e($f['type']) . '">' . e($f['msg']) . '</div>';
 }

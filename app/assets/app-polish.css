@@ -1,0 +1,84 @@
+/* Main-app visual polish (presentation only).
+   Theme palettes, PHP logic and actions stay untouched. */
+.card { background: var(--card); }
+.kpi { background: var(--card); }
+.kpi::before { content: none; }
+.kpi-row {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.kpi-row > .kpi:first-child { border-left: 2px solid var(--accent); }
+.kpi-label { font-size: 11px; }
+.kpi-num {
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.kpi-foot {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.card h2 {
+  font-size: 15px;
+  line-height: 1.3;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+.card-head { margin-bottom: 14px; }
+.tbl th { font-size: 11px; padding: 0 12px 9px; }
+.tbl td { padding: 11px 12px; font-variant-numeric: tabular-nums; }
+.tbl tbody tr:hover { background: rgba(255, 255, 255, .03); }
+.btn.small { min-height: 32px; }
+.icon-btn { width: 32px; height: 32px; }
+
+.pagetitle {
+  font-size: 20px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+.pagehead { margin-bottom: 18px; }
+html[data-theme] .topbar .topnav a.active,
+html[data-theme] .topbar .topnav .nav-group-btn.active { box-shadow: none; }
+
+.rac-stats {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.rac-stats > .card:first-child { border-left: 2px solid var(--accent); }
+.rac-common {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.rac-common > .card:first-child { border-top: 2px solid var(--accent); }
+.dash-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.statfig {
+  font-size: clamp(28px, 3vw, 40px);
+  font-variant-numeric: tabular-nums;
+}
+.statlab { font-size: 11px; }
+.mc-list li { padding: 10px 2px; }
+
+
+.empty, .empty-mascot { background: var(--card-2); }
+.empty-mascot { padding: 32px 20px 16px; }
+.nexus-empty, .flows-empty, .skyx-empty { padding: 28px 20px; }
+
+@media (max-width: 900px) {
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rac-stats, .rac-common, .dash-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .kpi-row { grid-template-columns: 1fr; }
+  .btn.small, .icon-btn { min-height: 44px; }
+  .icon-btn { width: 40px; }
+  .pagetitle { font-size: 18px; white-space: normal; }
+}
+.login-submit { min-height: 40px; }
+@media (max-width: 560px) {
+  .login-submit { min-height: 44px; }
+}

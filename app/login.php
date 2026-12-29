@@ -159,14 +159,42 @@ $show2fa = $pending !== null;
 
 layout_header(t('login.title'), [], true, 'assets/racoon-icon.png');
 ?>
+<style>
+.login-brand-toggle{display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:0 auto 8px;padding:0;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;transition:color .15s ease,border-color .15s ease,transform .15s ease}
+.login-brand-toggle:hover{color:var(--text);border-color:var(--line-strong,var(--muted))}
+.login-brand-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.login-brand-toggle__icon{width:16px;height:16px;transition:transform .18s ease}
+.login-brand-toggle[aria-expanded="true"] .login-brand-toggle__icon{transform:rotate(180deg)}
+.login-logo[hidden]{display:none!important}
+.login-logo.login-logo--compact{margin:4px 0 10px}
+.login-logo.login-logo--compact .login-logo-mark img.login-logo-img{width:96px;height:96px}
+.login-mascot-frame{display:flex;align-items:center;justify-content:center;width:180px;height:180px;margin:0 auto;text-decoration:none}
+.login-mascot-frame:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:16px}
+.login-mascot .racoon-mascot.racoon-mascot-dead{width:100%;height:100%;max-width:180px;object-fit:contain;animation:racoon-dead 2.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform;opacity:1}
+@keyframes racoon-dead{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  25%{transform:translateY(-2px) rotate(-1.2deg)}
+  75%{transform:translateY(-1px) rotate(1.2deg)}
+}
+@media (prefers-reduced-motion: reduce){
+  .login-mascot .racoon-mascot.racoon-mascot-dead{animation:none}
+}
+@media (max-width:560px){
+  .login-mascot-frame{width:160px;height:160px}
+  .login-logo.login-logo--compact .login-logo-mark img.login-logo-img{width:84px;height:84px}
+}
+</style>
 <div class="login-wrap">
   <div class="card login">
-    <div class="login-logo">
+    <button type="button" class="login-brand-toggle" id="login-brand-toggle" aria-expanded="false" aria-controls="login-brand" aria-label="Tampilkan logo racoon⁵">
+      <svg class="login-brand-toggle__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>
+    </button>
+    <div class="login-logo login-logo--compact" id="login-brand" hidden>
       <span class="login-logo-mark"><img class="login-logo-img" src="/assets/racoon⁵.png" alt="racoon⁵" width="1248" height="832"></span>
     </div>
     <div class="login-mascot">
-      <a href="/assets/maskot/viewer.html" title="racun" aria-label="<?= e(t('mascot.viewer_label')) ?>">
-        <img class="racoon-mascot sm" src="/assets/maskot/senyum.png" alt="Maskot racoon" width="700" height="700" loading="eager" decoding="async">
+      <a class="login-mascot-frame" href="/assets/maskot/viewer.html?pose=mati&action=diam" title="racun" aria-label="<?= e(t('mascot.viewer_label')) ?>">
+        <img class="racoon-mascot sm racoon-mascot-dead" src="/assets/maskot/pura-pura-mati.png" alt="Maskot racoon pura-pura mati" width="700" height="700" loading="eager" decoding="async">
       </a>
     </div>
 
@@ -216,6 +244,18 @@ layout_header(t('login.title'), [], true, 'assets/racoon-icon.png');
     <?php endif; ?>
   </div>
 </div>
+<script>
+(function () {
+  var btn = document.getElementById('login-brand-toggle');
+  var panel = document.getElementById('login-brand');
+  if (!btn || !panel) return;
+  btn.addEventListener('click', function () {
+    var open = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    panel.hidden = open;
+  });
+})();
+</script>
 <?php
 $loginStrings = [
     'requiredUsername' => t('login.required_username'),

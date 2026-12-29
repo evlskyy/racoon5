@@ -1,0 +1,31 @@
+/* API keys page polish (presentation only). */
+.page-head .actions { margin-left: auto; }
+.page-head ~ .card { padding: 18px; }
+.page-head ~ .card h2 { font-size: 15px; }
+.page-head ~ .card form.inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.page-head ~ .card form.inline-form label { min-width: 0; }
+.page-head ~ .card form.inline-form input[name="name"] { min-height: 38px; }
+.page-head ~ .card form.inline-form .btn { min-height: 38px; }
+.page-head ~ .card .tbl { font-size: 12px; }
+.page-head ~ .card .tbl th {
+  font-size: 11px;
+  padding: 0 12px 9px;
+}
+.page-head ~ .card .tbl td { padding: 11px 12px; }
+.page-head ~ .card .btn.small { min-height: 32px; }
+.page-head ~ .card pre.code { font-size: 12px; padding: 12px 14px; }
+.page-head ~ .card .muted { font-size: 13px; }
+.page-head ~ .card .muted.small { font-size: 11px; }
+@media (max-width: 560px) {
+  .page-head ~ .card { padding: 16px; }
+  .page-head ~ .card form.inline-form { grid-template-columns: 1fr; }
+  .page-head ~ .card form.inline-form .btn { min-height: 44px; }
+  .page-head ~ .card .btn.small { min-height: 44px; }
+  .page-head ~ .card .tbl th,
+  .page-head ~ .card .tbl td { padding: 10px 8px; }
+}

@@ -46,12 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $keys = api_keys_for_user($uid);
-layout_header(t('api.title'), $user);
+layout_header(t('api.title'), $user, false, 'assets/racoon-icon.png', '', ['assets/apikeys-polish.css?v=1'], false);
 ?>
 <div class="page-head">
-  <div>
-    <p class="muted small"><?= e(t('api.subtitle')) ?></p>
-  </div>
+  <h1><?= e(t('api.title')) ?></h1>
   <div class="actions">
     <?php if (is_admin($user)): ?><a class="btn ghost small" href="admin.php"><?= e(t('nav.admin')) ?></a><?php endif; ?>
   </div>

@@ -760,6 +760,7 @@ html[data-theme] .pagehead { margin-bottom: 12px; }
 #racoon-command-palette[hidden] { display: none; }
 .cmdp-backdrop { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 74%, transparent); }
 .cmdp-box { position: relative; width: min(640px, 92vw); margin: 10vh auto 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }
+.cmdp-title { font-size: 14px; font-weight: 700; color: var(--text); margin: 2px 0 12px; }
 #cmdp-input { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; font-size: 16px; }
 #cmdp-input:focus { border-color: var(--accent); outline: none; }
 #cmdp-list { max-height: 46vh; overflow: auto; margin-top: 10px; }

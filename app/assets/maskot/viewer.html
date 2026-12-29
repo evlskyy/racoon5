@@ -369,10 +369,13 @@ function render(t,w,h){
   const dist=Math.max(94,68/asp);
   const VP=M.chain(proj,M.t(0,0,-dist),M.rx(pitchCam),M.ry(-yaw),M.t(0,-17,0));
   gl.uniformMatrix4fv(U.VP,false,VP);
-  // lantai grid
-  for(let i=-5;i<=5;i++){draw(M.chain(M.t(i*5,-.1,0),M.s(.12,.05,50)),'#3b4a72',1,.6);draw(M.chain(M.t(0,-.1,i*5),M.s(50,.05,.12)),'#3b4a72',1,.6);}
+  const clean=document.body.classList.contains('racoon-clean');
+  if(!clean){
+    // lantai grid
+    for(let i=-5;i<=5;i++){draw(M.chain(M.t(i*5,-.1,0),M.s(.12,.05,50)),'#3b4a72',1,.6);draw(M.chain(M.t(0,-.1,i*5),M.s(50,.05,.12)),'#3b4a72',1,.6);}
+  }
   const boxes=buildRacun(st,t),k=Math.max(.5,1-boxes.lift*.04);
-  draw(M.chain(M.t(0,0,0),M.s(13*k,.05,10*k)),'#000000',1,.55);
+  if(!clean) draw(M.chain(M.t(0,0,0),M.s(13*k,.05,10*k)),'#000000',1,.55);
   for(const b of boxes)draw(b.m,b.color,b.glow);
 }
 function chips(id,items,get,set){
@@ -406,6 +409,15 @@ cv.addEventListener('keydown',e=>{
 window.racun={st,set(o,y){Object.assign(st,o);if(y!==undefined)yaw=y;},render,frozen:false};
 if(gl){init();let last=0;(function loop(ms){
   if(!window.racun.frozen){if(animPaused){ if(!pausedAt) pausedAt=ms/1000; } else { pausedAt=0; if(spin)yaw+=(ms-last)*.0007; } render(animPaused?pausedAt:ms/1000);}last=ms;requestAnimationFrame(loop);})(0);}
+const q=new URLSearchParams(location.search);
+if(q.get('pose')&&EXPR[q.get('pose')]) st.expr=q.get('pose');
+if(q.get('action')&&ACTIONS[q.get('action')]) st.action=q.get('action');
+if(q.get('hoodie')&&HOODIES[q.get('hoodie')]) st.hoodie=q.get('hoodie');
+if(q.get('hood')==='0') st.hoodUp=false;
+if(q.get('hood')==='1') st.hoodUp=true;
+if(q.get('spin')==='0') spin=false;
+if(q.get('spin')==='1') spin=true;
+if(q.get('clean')==='1'){document.body.classList.add('racoon-clean');document.querySelectorAll('h1,h2,p,.row').forEach(el=>el.style.display='none');document.querySelector('main').style.maxWidth='100%';document.querySelector('main').style.padding='0';document.querySelector('.stage').style.position='static';document.querySelector('.stage').style.padding='0';document.querySelector('canvas').style.height='100vh';document.querySelector('canvas').style.border='0';document.body.style.background='transparent';}
 sync();
 </script>
 </body></html>
