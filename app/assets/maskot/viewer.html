@@ -418,7 +418,7 @@ if(q.get('hood')==='0') st.hoodUp=false;
 if(q.get('hood')==='1') st.hoodUp=true;
 if(q.get('spin')==='0') spin=false;
 if(q.get('spin')==='1') spin=true;
-if(q.get('clean')==='1'){document.body.classList.add('racoon-clean');document.querySelectorAll('h1,h2,p,.row').forEach(el=>{if(el.id==='hint'&&el.textContent.indexOf('WebGL')!==-1)return;el.style.display='none';});document.querySelector('main').style.maxWidth='100%';document.querySelector('main').style.padding='0';document.querySelector('.stage').style.position='static';document.querySelector('.stage').style.padding='0';document.querySelector('canvas').style.height='100vh';document.querySelector('canvas').style.border='0';document.body.style.background='transparent';}
+if(q.get('clean')==='1'){document.body.classList.add('racoon-clean');document.querySelectorAll('h1,h2,p,.row').forEach(el=>{if(el.id==='hint'&&el.textContent.indexOf('WebGL')!==-1)return;el.style.display='none';});document.querySelector('main').style.maxWidth='100%';document.querySelector('main').style.padding='0';const stage=document.querySelector('.stage');stage.style.position='static';stage.style.padding='0';stage.style.background='transparent';const cEl=document.querySelector('canvas');cEl.style.height='100vh';cEl.style.border='0';cEl.style.background='transparent';document.body.style.background='transparent';}
 sync();
 </script>
 </body></html>
