@@ -9,6 +9,15 @@
   Dashboard tidak dipublikasikan lewat tunnel; data tetap lokal.
 </p>
 
+<p align="center">
+  <a href="https://github.com/evlskyy/racoon5/releases"><img src="https://img.shields.io/github/v/release/evlskyy/racoon5?style=flat-square" alt="Release"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/evlskyy/racoon5?style=flat-square" alt="License"></a>
+  <a href="https://github.com/evlskyy/racoon5/stargazers"><img src="https://img.shields.io/github/stars/evlskyy/racoon5?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/evlskyy/racoon5/issues"><img src="https://img.shields.io/github/issues/evlskyy/racoon5?style=flat-square" alt="Issues"></a>
+</p>
+
+**Untuk:** bug bounty hunter, pentester, dan lab keamanan yang menguji sistem milik sendiri atau yang memiliki izin tertulis eksplisit.
+
 racoon⁵ adalah ekosistem self-hosted untuk blind XSS dan rekon. Semua berjalan di mesin kamu: aplikasi, collector, proxy, dan dashboard. Laporan, sesi, dan screenshot disimpan di mesin itu. Kalau dipakai lewat Cloudflare Tunnel, tunnel hanya meneruskan request ke origin kamu; dashboard tidak ikut rute publik. Setiap instalasi milik penggunanya sendiri: lokalhost, tunnel Cloudflare, username, sandi, dan domain selalu milikmu, bukan milik racoon. Tunnel dan domain racoon bersifat privat dan tidak dipakai publik.
 
 ## Fitur utama
@@ -295,6 +304,8 @@ Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat perubahan publik. Perubahan ter
 
 - Panduan kontributor: [CONTRIBUTOR.md](./CONTRIBUTOR.md)
 - Panduan instalasi: [INSTALL.md](./INSTALL.md)
+- Panduan kontribusi: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- Kebijakan keamanan: [SECURITY.md](./SECURITY.md)
 - Dokumentasi plugin: [PLUGINS.md](./PLUGINS.md)
 - Ringkasan ekosistem: [docs/ekosistem-racoon.html](./docs/ekosistem-racoon.html)
 
