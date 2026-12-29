@@ -21,4 +21,4 @@ Gunakan gambar statis (PNG) untuk UI produksi. Viewer HTML dipakai untuk preview
 
 Aset maskot **racun** (termasuk desain/karakter maskot, pose, render PNG, file 3D OBJ/MTL/ZIP, dan viewer maskot) adalah milik **evlskyy**. **All rights reserved.**
 
-Aset-aset ini **dikecualikan dari lisensi MIT** repositori ini. Kode racoon⁵ tetap mengikuti [LICENSE](../../../LICENSE) (MIT), tetapi aset maskot **tidak boleh** disalin, dimodifikasi, didistribusikan ulang, atau dipakai di proyek/produk lain tanpa izin tertulis dari pemilik.
+Aset-aset ini **dikecualikan dari lisensi MIT** repositori ini. Kode racoon⁵ tetap mengikuti [LICENSE](../../../LICENSE) (MIT). Penyalinan/pemakaian aset maskot diizinkan seperlunya untuk instalasi, build, dan menjalankan racoon⁵ dari repo ini; selain itu aset maskot **tidak boleh** digunakan ulang, dimodifikasi, atau didistribusikan (terpisah maupun sebagai bagian proyek/produk lain) tanpa izin tertulis dari pemilik.

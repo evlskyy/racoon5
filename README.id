@@ -311,7 +311,7 @@ Kenalan dengan **racun** — maskot racoon⁵. Viewer 3D dan sumber pose-nya ada
 - Viewer: [docs/maskot-racun.html](./docs/maskot-racun.html)
 - Paket pose (OBJ/MTL): [app/assets/maskot/maskot-racun-semua-pose-v2.zip](./app/assets/maskot/maskot-racun-semua-pose-v2.zip)
 
-> **Catatan lisensi aset maskot:** Aset maskot `racun` (karakter/desain, pose, render PNG, file 3D OBJ/MTL/ZIP, dan viewer maskot) © evlskyy. **All rights reserved.** Aset ini dikecualikan dari lisensi MIT repositori dan tidak boleh dipakai ulang, dimodifikasi, atau didistribusikan tanpa izin tertulis. Kode sumber racoon⁵ tetap berlisensi [MIT](./LICENSE).
+> **Catatan lisensi aset maskot:** Aset maskot `racun` (karakter/desain, pose, render PNG, file 3D OBJ/MTL/ZIP, dan viewer maskot) © evlskyy. **All rights reserved.** Aset ini dikecualikan dari lisensi MIT repositori. Penyalinan/pemakaian diizinkan seperlunya untuk instalasi, build, dan menjalankan racoon⁵ dari repo ini; selain itu penggunaan ulang, modifikasi, atau distribusi ulang (terpisah maupun dalam proyek/produk lain) memerlukan izin tertulis. Kode sumber racoon⁵ tetap berlisensi [MIT](./LICENSE).
 
 ## Komunitas
 
