@@ -868,13 +868,13 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
               <td class="small"><?= e((string) ($row['ts'] ?? '—')) ?></td>
               <td class="small muted"><?= e((string) ($row['error'] ?? '')) ?></td>
               <td>
-                <form method="post" class="wafc-inline-form" style="margin:0" onsubmit="return confirm('<?= e(t('monitor.clear_confirm')) ?>')">
+                <form method="post" class="wafc-inline-form" style="margin:0" data-confirm="<?= e(t('monitor.clear_confirm')) ?>">
                   <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
                   <input type="hidden" name="action" value="pm_clear">
                   <input type="hidden" name="pm_url" value="<?= e($url) ?>">
                   <button class="btn ghost small" type="submit"><?= e(t('monitor.btn_clear_history')) ?></button>
                 </form>
-                <form method="post" class="wafc-inline-form" style="margin:0" onsubmit="return confirm('<?= e(t('monitor.remove_confirm')) ?>')">
+                <form method="post" class="wafc-inline-form" style="margin:0" data-confirm="<?= e(t('monitor.remove_confirm')) ?>">
                   <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
                   <input type="hidden" name="action" value="pm_remove">
                   <input type="hidden" name="pm_url" value="<?= e($url) ?>">
@@ -904,7 +904,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
           <input type="hidden" name="action" value="pm_prune">
           <button class="btn ghost small" type="submit"><?= e(t('monitor.btn_prune')) ?></button>
         </form>
-        <form method="post" class="wafc-inline-form" style="margin:0" onsubmit="return confirm('<?= e(t('monitor.clear_all_confirm')) ?>')">
+        <form method="post" class="wafc-inline-form" style="margin:0" data-confirm="<?= e(t('monitor.clear_all_confirm')) ?>">
           <input type="hidden" name="csrf" value="<?= $pmCsrf ?>">
           <input type="hidden" name="action" value="pm_clear">
           <input type="hidden" name="pm_url" value="all">
@@ -1462,5 +1462,8 @@ a.kpi-link:hover .kpi-go,a.kpi-link:focus-visible .kpi-go{color:var(--accent,#38
   }, true);
 })();
 </script>
+<script>window.RACOON_CONFIRM_I18N = <?= json_encode(['title' => t('confirm.title'), 'cancel' => t('common.cancel'), 'confirm' => t('confirm.yes')], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+<script src="/assets/confirm.js?v=2"></script>
+<script src="/assets/app.js"></script>
 </body>
 </html>

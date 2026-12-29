@@ -146,6 +146,10 @@ PHP;
     check(str_contains($out, 'Tambah target monitoring'), 'monitor template uses ID labels');
     check(str_contains($out, 'pm-candidate-list'), 'monitor template has history candidate datalist');
     check(!str_contains($out, 'Warning') && !str_contains($out, 'Fatal error'), 'monitor template has no PHP warnings/errors');
+    check(substr_count($out, 'data-confirm=') === 3, 'monitor confirmations use centered modal (data-confirm)');
+    check(!str_contains($out, 'onsubmit="return confirm'), 'no native confirm() left in monitor actions');
+    $waf = file_get_contents($root . '/app/waf.php');
+    check(str_contains($waf, '<script src="/assets/confirm.js?v=2"></script>') && str_contains($waf, '<script src="/assets/app.js"></script>'), 'waf.php loads confirm.js (centered modal) and app.js (auto-dismiss alerts)');
 }
 
 // 7. i18n parity for new keys across ID and EN.
