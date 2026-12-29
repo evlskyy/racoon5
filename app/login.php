@@ -167,7 +167,7 @@ layout_header(t('login.title'), [], true, 'assets/racoon-icon.png');
 .login-brand-toggle[aria-expanded="true"] .login-brand-toggle__icon{transform:rotate(180deg)}
 .login-logo[hidden]{display:none!important}
 .login-logo.login-logo--compact{margin:4px 0 10px}
-.login-logo.login-logo--compact .login-logo-mark img.login-logo-img{width:96px;height:96px}
+.login-logo.login-logo--compact .login-logo-mark img.login-logo-img{width:96px!important;height:96px!important}
 .login-mascot-frame{display:flex;align-items:center;justify-content:center;width:180px;height:180px;margin:0 auto;text-decoration:none}
 .login-mascot-frame:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:16px}
 .login-mascot .racoon-mascot.racoon-mascot-dead{width:100%;height:100%;max-width:180px;object-fit:contain;animation:racoon-dead 2.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform;opacity:1}
@@ -181,7 +181,7 @@ layout_header(t('login.title'), [], true, 'assets/racoon-icon.png');
 }
 @media (max-width:560px){
   .login-mascot-frame{width:160px;height:160px}
-  .login-logo.login-logo--compact .login-logo-mark img.login-logo-img{width:84px;height:84px}
+  .login-logo.login-logo--compact .login-logo-mark img.login-logo-img{width:84px!important;height:84px!important}
 }
 </style>
 <div class="login-wrap">
