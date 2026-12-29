@@ -316,3 +316,45 @@ Use racoon only on domains you own or have written permission for. Blind XSS exe
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for the public change history. Added the optional page monitor with scheduled checks, change history, and rate-limited alerts; the legacy `/monitor` route redirects to the admin monitor tab. Recent changes align the skyX data directory and worker fallback, load plugins from the data directory with a source fallback, include plugins in backups, fix health checks for the panel path, tunnel ingress, and systemd user units, enforce payload collection flags in beacon and probe reports, fall back to the admin role for ownerless reports, and send plain-text Telegram security alerts.
+
+## Technologies Used
+
+<p>
+  <a href="https://www.php.net/"><img src="https://cdn.simpleicons.org/php" alt="PHP" width="34" height="34" /></a>
+  <a href="https://www.python.org/"><img src="https://cdn.simpleicons.org/python" alt="Python" width="34" height="34" /></a>
+  <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript"><img src="https://cdn.simpleicons.org/javascript" alt="JavaScript" width="34" height="34" /></a>
+  <a href="https://www.docker.com/"><img src="https://cdn.simpleicons.org/docker" alt="Docker" width="34" height="34" /></a>
+  <a href="https://www.cloudflare.com/"><img src="https://cdn.simpleicons.org/cloudflare" alt="Cloudflare" width="34" height="34" /></a>
+  <a href="https://github.com/features/actions"><img src="https://cdn.simpleicons.org/githubactions" alt="GitHub Actions" width="34" height="34" /></a>
+</p>
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=evlskyy/racoon5&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=evlskyy/racoon5&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=evlskyy/racoon5&type=date&theme=light&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=evlskyy/racoon5&type=date&legend=top-left" />
+ </picture>
+</a>
+
+## Repo Activity
+
+![Alt](https://repobeats.axiom.co/api/embed/evlskyy/racoon5.svg "Repobeats analytics image")
+
+## Contributors
+
+<a href="https://github.com/evlskyy/racoon5/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=evlskyy/racoon5" alt="Contributors" />
+</a>
+
+## Community
+
+- Contributor guide: [CONTRIBUTOR.md](./CONTRIBUTOR.md)
+- Install guide: [INSTALL.md](./INSTALL.md)
+- Plugin docs: [PLUGINS.md](./PLUGINS.md)
+- Ecosystem overview: [docs/ekosistem-racoon.html](./docs/ekosistem-racoon.html)
+
+## License
+
+MIT License. See [LICENSE](./LICENSE).
