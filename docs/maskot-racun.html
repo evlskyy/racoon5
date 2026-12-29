@@ -1,0 +1,402 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style></head><body><title>Maskot racun 3D</title>
+<meta name="claude:search" content="Model 3D voxel maskot rakun biru bernama racun. Bisa diputar, ganti ekspresi, gerakan jalan, lari, lompat, dan warna hoodie. 3D mascot viewer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* satu kolom di HP: panggung di atas, tombol di bawah. Dunia malam seperti referensi. */
+:root{--bg:#07080d;--panel:#111522;--line:#2a3248;--fg:#eef3fa;--mute:#94a0b8;--lime:#d4f23a;--ink:#10140a;
+ --mono:ui-monospace,"JetBrains Mono",Menlo,monospace;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding-block:12px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 22px var(--mono);margin:0 0 8px}h1 span{color:var(--lime)}
+.stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);padding-bottom:8px}
+canvas{display:block;width:100%;height:min(56vh,520px);border:1px solid var(--line);touch-action:none;cursor:grab;
+ background:linear-gradient(#05060a 0,#111a2c 68%,#171c2a 68%,#0b0e16)}
+h2{font:700 12px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.12em;margin:18px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 13px var(--mono);color:var(--fg);background:var(--panel);border:1px solid var(--line);padding:9px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+p{color:var(--mute)}
+</style>
+<main>
+<h1>maskot <span>racun</span></h1>
+<div class="stage"><canvas id="c" aria-label="Model 3D maskot racun, geser untuk memutar"></canvas></div>
+<p id="hint">Geser gambar untuk memutar.</p>
+<h2>Ekspresi</h2><div class="row" id="expr"></div>
+<h2>Gerakan</h2><div class="row" id="action"></div>
+<h2>Warna hoodie</h2><div class="row" id="hoodie"></div>
+<h2>Tudung dan tampilan</h2><div class="row" id="view"></div>
+</main>
+<script>// Model maskot racun: semua bagian berupa balok voxel. Dipakai halaman 3D dan ekspor OBJ.
+const C = {
+  fur:'#86bfe0', furD:'#5b93bb', blue:'#55aef0', navy:'#1f3552', scr:'#0d1626', lime:'#d4f23a',
+  cyan:'#bfe8ff', white:'#f4f8fb', pants:'#172132', red:'#ff5a5f', pink:'#ff8fa8'
+};
+const HOODIES = {Navy:'#243450', Hitam:'#1c1d22', Merah:'#8e2f3c', Hijau:'#2c5c4a', Ungu:'#4c3a7a', Abu:'#626b7a'};
+
+// mata kiri (LED) 7x7, mata kanan (layar terminal) 13x8, mulut 11x5
+const EYE = {
+  scared:['..###..','.#...#.','#.....#','#..#..#','#.....#','.#...#.','..###..'],
+  creepy:['.......','##.....','#####..','.######','...###.','.......','.......'],
+  pain:['##.....','.###...','...###.','.###...','##.....','.......','.......'],
+  cross:['#.....#','.#...#.','..#.#..','...#...','..#.#..','.#...#.','#.....#'],
+  squint:['.......','..###..','.##.##.','##...##','.......','.......','.......'],
+  dot:['.......','..###..','..###..','..###..','.......','.#####.','.......'],
+  happy:['.......','.......','..###..','.#...#.','#.....#','.......','.......'],
+  star:['...#...','...#...','..###..','#######','..###..','...#...','...#...'],
+  wide:['..###..','.#####.','###.###','##...##','###.###','.#####.','..###..'],
+  angry:['#......','###....','#####..','.#####.','.#####.','..###..','.......'],
+  sad:['.......','....##.','..###..','###....','.###...','.###...','.......'],
+  half:['.......','.......','#######','.#####.','..###..','.......','.......'],
+  flat:['.......','.......','.......','#######','.......','.......','.......'],
+  xd:['.##....','...##..','.....##','...##..','.##....','.......','.......'],
+  smug:['.......','.......','#######','...###.','...###.','.......','.......'],
+  side:['.......','#######','....###','....###','.......','.......','.......'],
+  up:['....###','....###','#######','.......','.......','.......','.......'],
+  dead:['.......','#.....#','.#...#.','..###..','.......','.......','.......']
+};
+const TERM = {
+  scared:['.##.......##.','.##.......##.','.##.......##.','.##.......##.','.............','.##.......##.','.............','.............'],
+  creepy:['##.........##','.###.....###.','...###.###...','.............','#.#.#.#.#.#.#','.#.#.#.#.#.#.','.............','.............'],
+  pain:['.............','.....#.......','.....#.......','....#.#......','###.#.#..####','...#...#.#...','........#....','.............'],
+  cross:['.#...#.#...#.','..#.#...#.#..','...#.....#...','..#.#...#.#..','.#...#.#...#.','.............','.............','.............'],
+  lolbig:['.##.......##.','...##...##...','.....#.#.....','...##...##...','.##.......##.','..#########..','...#######...','.............'],
+  prompt:['.............','.##..........','..##.........','...##........','..##.........','.##...#####..','.............','.............'],
+  happy:['.............','...#.....#...','..#.#...#.#..','.#...#.#...#.','.............','.............','.............','.............'],
+  star:['...#.....#...','...#.....#...','.#####.#####.','...#.....#...','..#.#...#.#..','.............','.............','.............'],
+  xd:['.##.......##.','...##...##...','.....#.#.....','...##...##...','.##.......##.','.............','.............','.............'],
+  angry:['.##.......##.','..###...###..','....#...#....','.............','..#########..','.............','.............','.............'],
+  sad:['.............','.....###.....','...##...##...','..#.......#..','.............','.............','.............','.............'],
+  half:['.............','.............','.###########.','..###...###..','...#.....#...','.............','.............','.............'],
+  flat:['.............','.............','.............','..####.####..','.............','.............','.............','.............'],
+  dots:['.............','.............','.............','..##..##..##.','..##..##..##.','.............','.............','.............'],
+  smug:['.............','.............','.####...####.','...##.....##.','.............','.............','.............','.............'],
+  nose:['.............','..#########..','.............','..##.....##..','.##.......##.','.............','.............','.............'],
+  wink:['.............','.##...#####..','..##.........','...##........','..##.........','.##...#####..','.............','.............'],
+  lol:['.............','.#....##..#..','.#...#..#.#..','.#...#..#.#..','.#...#..#.#..','.###..##..###','.............','.............'],
+  low:['.###########.','.#.........#.','.###.......##','.###.......##','.#.........#.','.###########.','.............','.............']
+};
+const MOUTH = {
+  scared:['...........','..#######..','.#ddddddd#.','#d#d#d#d#d#','.#.#.#.#.#.'],
+  creepy:['##.......##','#W#W#W#W#W#','#ddddddddd#','#W#W#W#W#W#','.#########.'],
+  clench:['...........','.#########.','#WW#WW#WW##','#WW#WW#WW##','.#########.'],
+  huge:['###########','#WWWWWWWWW#','#ddddddddd#','#ddPPPPPdd#','.#PPPPPPP#.','..#######..'],
+  tongue:['...........','..#######..','.....#PPP#.','.....#PPP#.','......###..'],
+  ring:['....###....','...#...#...','...#.o.#...','....###....','...........'],
+  smile:['...........','.#.......#.','..#.....#..','...#####...','...........'],
+  grin:['.#########.','.#WWWWWWW#.','..#.....#..','...#####...','...........'],
+  open:['..#######..','..#ddddd#..','..#dPPPd#..','...#PPP#...','....###....'],
+  laugh:['###########','#WWWWWWWWW#','#ddddddddd#','.#dPPPPPd#.','..#######..'],
+  angry:['...........','..#######..','..#W#W#W#..','..#######..','...........'],
+  frown:['...........','...#####...','..#.....#..','.#.......#.','...........'],
+  pout:['...........','...........','...####....','..#....##..','...........'],
+  wavy:['...........','...........','..##...##..','....###....','...........'],
+  flat:['...........','...........','..#######..','...........','...........'],
+  smirk:['...........','........##.','.......#...','..#####....','...........'],
+  fake:['...........','###########','#W#W#W#W#W#','###########','...........'],
+  side:['...........','...........','.....#####.','..###......','...........']
+};
+
+// lengan: [buka samping, ayun, tekuk siku]
+const EXPR = {
+  netral:  {label:'Netral',   eye:'dot',  term:'prompt',mouth:'ring', brow:null},
+  senyum:  {label:'Senyum',   eye:'happy',term:'prompt',mouth:'smile',brow:null, roll:.07},
+  bahagia: {label:'Bahagia',  eye:'happy',term:'happy', mouth:'grin', brow:null, roll:.1, arm:[.55,0,-.2], bob:[.5,1], fx:'hati'},
+  ceria:   {label:'Ceria',    eye:'star', term:'star',  mouth:'open', brow:'up', arm:[2.4,0,0], armR:[.5,0,-.3], bob:[1.4,1.8], fx:'kilau'},
+  gembira: {label:'Gembira',  eye:'star', term:'happy', mouth:'open', brow:'up', arm:[2.6,0,.2], bob:[2.6,1.7], fx:'kilau'},
+  ngakak:  {label:'Ngakak',   eye:'xd',   term:'xd',    mouth:'laugh',brow:null, arm:[.5,-.55,-1.7], lean:-.22, pitch:-.2, shake:1, fx:'haha'},
+  marah:   {label:'Marah',    eye:'angry',term:'angry', mouth:'angry',brow:'angry', arm:[.5,0,-.9], lean:.14, pitch:.08, tremble:1, tint:C.red, fx:'urat'},
+  cemberut:{label:'Cemberut', eye:'half', term:'half',  mouth:'pout', brow:'angry', arm:[.15,-.9,-1.9], roll:-.12, turn:.22},
+  kecewa:  {label:'Kecewa',   eye:'sad',  term:'sad',   mouth:'frown',brow:'sad', arm:[.05,.1,0], lean:.12, pitch:.3, fx:'airmata'},
+  lemes:   {label:'Lemes',    eye:'dead', term:'low',   mouth:'wavy', brow:'sad', arm:[.05,-.35,0], lean:.4, pitch:.22, knee:.45, slow:1, fx:'keringat'},
+  sombong: {label:'Sombong',  eye:'smug', term:'smug',  mouth:'smirk',brow:'cocked', arm:[.85,0,0,1.55], pitch:-.17, lean:-.1, fx:'mahkota'},
+  angkuh:  {label:'Angkuh',   eye:'flat', term:'nose',  mouth:'pout', brow:'up', arm:[.1,-1.2,0,1.6], armR:[.1,-1.4,0,1.6], pitch:-.26, roll:.08, turn:-.38, fx:'hmph'},
+  nyindir: {label:'Nyindir',  eye:'side', term:'wink',  mouth:'smirk',brow:'cocked', arm:[.85,0,0,1.55], armR:[1.05,-.95,-.25], roll:.2, turn:.18, point:1},
+  sarkasme:{label:'Sarkasme', eye:'up',   term:'lol',   mouth:'fake', brow:'cocked', arm:[.12,-.95,-.35,.8], roll:-.14, clap:1, fx:'wow'},
+  takut:   {label:'Takut',    eye:'scared',term:'scared',mouth:'scared',brow:'sad', arm:[.45,-1.25,-2.1], lean:-.16, knee:.4, tremble:1, shiver:1, tint:'#a3b6c8', fx:'takut'},
+  serem:   {label:'Serem',    eye:'creepy',term:'creepy',mouth:'creepy',brow:'angry', arm:[.95,-1.35,-.55], lean:.2, pitch:.17, slow:1, tint:'#3f5a73', eyeColor:'#ff2f3f', fx:'serem'},
+  sakit:   {label:'Sakit',    eye:'pain', term:'pain',  mouth:'clench',brow:'sad', arm:[.25,-.75,-1.75], armR:[2.35,0,.9], lean:.26, pitch:.12, roll:-.17, knee:.32, slow:1, tint:'#a9aecd', fx:'sakit'},
+  terbahak:{label:'Terbahak-bahak', eye:'squint',term:'lolbig',mouth:'huge', brow:'up', arm:[.45,-.7,-1.85], armR:[1.5,-.9,-.4], lean:-.3, pitch:-.24, laugh:1, fx:'terbahak'},
+  mati:    {label:'Pura-pura mati', eye:'cross', term:'cross', mouth:'tongue', brow:null, arm:[.06,0,0], armR:[.55,-.5,-1.1], dead:1, fx:'arwah'},
+  males:   {label:'Males',    eye:'flat', term:'dots',  mouth:'side', brow:'flat', arm:[.1,.15,0], lean:-.08, roll:.2, slow:1, fx:'zzz'}
+};
+const ACTIONS = {diam:'Diam', jalan:'Jalan', lari:'Lari', lompat:'Lompat', dadah:'Dadah', joget:'Joget', duduk:'Duduk', tidur:'Tidur'};
+
+const M = {
+  id:()=>[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],
+  mul(a,b){const r=new Array(16);for(let c=0;c<4;c++)for(let w=0;w<4;w++){r[c*4+w]=a[w]*b[c*4]+a[4+w]*b[c*4+1]+a[8+w]*b[c*4+2]+a[12+w]*b[c*4+3];}return r;},
+  t:(x,y,z)=>[1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1],
+  s:(x,y,z)=>[x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1],
+  rx:a=>[1,0,0,0, 0,Math.cos(a),Math.sin(a),0, 0,-Math.sin(a),Math.cos(a),0, 0,0,0,1],
+  ry:a=>[Math.cos(a),0,-Math.sin(a),0, 0,1,0,0, Math.sin(a),0,Math.cos(a),0, 0,0,0,1],
+  rz:a=>[Math.cos(a),Math.sin(a),0,0, -Math.sin(a),Math.cos(a),0,0, 0,0,1,0, 0,0,0,1],
+  chain(...m){return m.reduce((a,b)=>M.mul(a,b));}
+};
+const FONT = {r:['...','#.#','##.','#..','#..'],a:['.#.','..#','.##','#.#','.##'],c:['...','.##','#..','#..','.##'],
+  u:['...','#.#','#.#','#.#','.##'],n:['...','##.','#.#','#.#','#.#'],
+  M:['#...#','##.##','#.#.#','#...#','#...#'],P:['##.','#.#','##.','#..','#..'],W:['#...#','#...#','#.#.#','##.##','#...#'],O:['###','#.#','#.#','#.#','###'],
+  H:['#.#','#.#','###','#.#','#.#'],D:['##.','#.#','#.#','#.#','##.'],U:['#.#','#.#','#.#','#.#','###'],K:['#.#','#.#','##.','#.#','#.#'],'!':['#','#','#','.','#'],A:['.#.','#.#','###','#.#','#.#'],Z:['###','..#','.#.','#..','###']};
+
+function buildRacun(st, t){
+  const E = EXPR[st.expr], act = st.action, out = [];
+  const sleep = act==='tidur';
+  const face = sleep ? {eye:'flat',term:'flat',mouth:'wavy',brow:null} : E;
+  const box=(m,x,y,z,w,h,d,color,glow=0,tag='')=>out.push({m:M.chain(m,M.t(x,y,z),M.s(w,h,d)),color,glow,tag});
+  const sin=Math.sin, PI=Math.PI, spd=E.slow?.6:1;
+
+  // ---- pose ----
+  let lift=0, lean=E.lean||0, pitch=E.pitch||0, roll=E.roll||0, twist=0, turn=E.turn||0, sq=0, sway=0;
+  let aL=(E.arm||[.22,0,-.1]).slice(), aR=(E.armR||E.arm||[.22,0,-.1]).slice();
+  let lL=[0,E.knee||0], lR=[0,E.knee||0];           // [pinggul, lutut]
+  if(E.knee){lL[0]=lR[0]=-E.knee*.55;}
+  const breathe=sin(t*2.4*spd)*.12;
+  if(act==='diam'){
+    if(E.clap){const g=.65+.5*Math.abs(sin(t*3.2)); aL[3]=aR[3]=g;}
+    if(E.point) aR[1]+=sin(t*5)*.14;
+    if(E.bob) lift=Math.abs(sin(t*PI*E.bob[1]))*E.bob[0];
+    if(E.shake){lift=Math.abs(sin(t*11))*.7; pitch+=sin(t*11)*.1; roll=sin(t*5)*.08; lean+=sin(t*5.5)*.08;}
+    if(E.tremble){sway=sin(t*38)*(E.shiver?.3:.18);}
+    if(E.laugh){const h=Math.abs(sin(t*13)); lift=h*.9; pitch+=sin(t*13)*.13; lean+=sin(t*6.5)*.1; roll=sin(t*4.2)*.16; aR[1]+=sin(t*13)*.45; sway=sin(t*4.2)*.7; lL=[-h*.25,h*.45]; lR=[-(1-h)*.25,(1-h)*.45];}
+  } else if(act==='jalan'||act==='lari'){
+    const run=act==='lari', p=t*PI*2*(run?2.3:1.25)*spd, A=run?.95:.5;
+    lL=[-sin(p)*A, Math.max(0,Math.cos(p))*(run?1.7:.8)+.05];
+    lR=[sin(p)*A, Math.max(0,-Math.cos(p))*(run?1.7:.8)+.05];
+    aL=[.18, sin(p)*(run?1.1:.55), run?-1.5:-.25]; aR=[.18,-sin(p)*(run?1.1:.55), run?-1.5:-.25];
+    lean=(run?.32:.06)+(E.lean||0)*.5; twist=sin(p)*(run?.14:.08);
+    lift=run?Math.abs(sin(p))*1.8:0;
+  } else if(act==='lompat'){
+    const u=(t*spd%1.7)/1.7; let crouch=0;
+    if(u<.22) crouch=sin(u/.22*PI/2);
+    else if(u<.75){const a=(u-.22)/.53; lift=4*a*(1-a)*7; crouch=0;}
+    else crouch=1-(u-.75)/.25;
+    const air=u>=.22&&u<.75;
+    lL=lR=air?[-.55,1.15]:[-crouch*.8,crouch*1.6];
+    aL=aR=air?[2.5,0,0]:[.3,crouch*.9,-.3];
+    lean=crouch*.3; sq=crouch;
+  } else if(act==='dadah'){
+    aR=[2.45+sin(t*9)*.28,0,sin(t*9)*.35]; roll=sin(t*3)*.08;
+  } else if(act==='joget'){
+    const p=t*PI*2*1.9;
+    sway=sin(p/2)*1.3; lift=Math.abs(sin(p/2))*.9; twist=sin(p/2)*.3; roll=sin(p/2)*.14;
+    aL=[1.4+sin(p/2)*1.1,0,-.6]; aR=[1.4-sin(p/2)*1.1,0,-.6];
+    lL=[-Math.max(0,sin(p/2))*.4,Math.max(0,sin(p/2))*.8]; lR=[-Math.max(0,-sin(p/2))*.4,Math.max(0,-sin(p/2))*.8];
+  } else if(act==='duduk'||sleep){
+    lL=[-1.55,.08]; lR=[-1.55,.08]; aL=[.3,-.35,-.3]; aR=[.3,-.35,-.3]; lean=sleep?.18:0;
+    if(sleep){pitch=.3; roll=.22+sin(t*1.3)*.03;}
+  }
+
+  const lie=E.dead&&act==='diam';
+  const root=lie ? M.chain(M.t(10.5,0,0), M.rz(1.5), M.ry(.12)) : M.chain(M.t(sway,0,0), M.ry(turn));
+  const hips=M.chain(root,M.t(0,6.6,0));
+  // ---- kaki ----
+  [[-2.4,lL],[2.4,lR]].forEach(([x,[h,k]])=>{
+    const th=M.chain(hips,M.t(x,0,0),M.rx(h));
+    box(th,0,-1.6,0, 2.6,3.4,2.8,C.pants);
+    const sh=M.chain(th,M.t(0,-3.2,0),M.rx(k));
+    box(sh,0,-1.3,0, 2.4,2.8,2.6,C.pants);
+    box(sh,0,-2.9,.6, 3.3,1.3,4.2,C.blue,.1,'foot');
+    box(sh,0,-3.45,.65, 3.4,.35,4.35,C.white,.3,'foot');
+  });
+  // ---- badan + hoodie ----
+  const H=HOODIES[st.hoodie];
+  const torso=M.chain(hips,M.ry(twist),M.rx(lean),M.t(0,breathe-sq*.4,0));
+  box(torso,0,4.8,0, 9,9.6,6.4,H,0,'body');
+  box(torso,0,4.5,0, 10.2,7.8,5.4,H);
+  box(torso,0,4.6,0, 8,8.6,7,H);
+  box(torso,0,.45,0, 9.5,.9,6.9,H);
+  box(torso,0,2.5,3.6, 7.6,3.2,.5,H,.12);                        // kantong
+  box(torso,0,4.2,3.75, 7.6,.22,.3,C.furD);
+  let lx=-9*.36;
+  for(const ch of 'racun'){FONT[ch].forEach((row,r)=>[...row].forEach((v,c)=>{
+    if(v==='#') box(torso,lx+c*.36,3.4-r*.36,3.95, .36,.36,.22,C.lime,.9);}));lx+=4*.36;}
+  [-1.5,1.5].forEach((x,i)=>{const s=sin(t*5+i)*(act==='lari'?.25:.04);
+    const d=M.chain(torso,M.t(x,9.2,3.55),M.rz(s));
+    box(d,0,-1.9,0, .34,3.8,.34,C.lime,.55); box(d,0,-4,0, .65,.65,.55,C.lime,.55);});
+  box(torso,0,4.7,3.52, .18,8,.1,C.scr);
+  if(!st.hoodUp){box(torso,0,8.3,-4.7, 10.4,3.4,3,H); box(torso,0,6.1,-4.6, 7.4,2,2.4,H); box(torso,0,4.7,-4.1, 4,1.4,1.4,H); box(torso,0,9.8,-6.25, 8.4,.45,.2,C.lime,.5);}
+  // ---- tangan ----
+  [[-1,aL],[1,aR]].forEach(([s,[o,f,e,g=0]])=>{
+    const up=M.chain(torso,M.t(s*5.3,8.1,0),M.rz(s*o),M.rx(f));
+    box(up,s*.15,-1.5,0, 2.4,3.6,2.6,H);
+    const fo=M.chain(up,M.t(s*.15,-3.1,0),M.rx(e),M.rz(-s*g));
+    box(fo,0,-1.3,0, 2.2,2.8,2.4,H);
+    box(fo,0,-2.8,0, 2.35,.6,2.55,C.blue);
+    box(fo,0,-3.9,0, 2.4,1.8,2.4,C.white,.25,'hand');
+    box(fo,0,-3.9,0, 1.8,2.3,1.8,C.white,.25,'hand');
+  });
+  // ---- ekor belang ----
+  const wag=act==='tidur'?.04:(E.slow?.08:.2);
+  let tail=M.chain(torso,M.t(1.5,1.4,-3.4),M.ry(-.95),M.rx(E.slow?-.45:.05));
+  for(let i=0;i<7;i++){
+    tail=M.chain(tail,M.t(0,0,-1.85),M.ry(sin(t*(E.slow?1.5:5)-i*.5)*wag*.45-.07),M.rx(E.slow?0:.17));
+    const s=[2.5,3.1,3.5,3.6,3.4,2.9,2.1][i], col=i%2?C.navy:C.blue;
+    box(tail,0,0,0, s,s*.78,2,col,.05); box(tail,0,0,0, s*.78,s,2,col,.05);
+  }
+  // ---- kepala ----
+  const head=M.chain(torso,M.t(0,10-sq*.5,0),M.ry(-twist*.6),M.rz(roll),M.rx(pitch));
+  const fur=E.tint&&!sleep?(E.tint===C.red?'#c79ab0':E.tint):C.fur;
+  box(head,0,5.5,0, 14,11,9,fur);
+  box(head,0,5.5,0, 16,8.6,8.4,fur);
+  box(head,0,.1,0, 9,.6,7,C.furD);
+  [-1,1].forEach(s=>{
+    const droop=(E.slow&&st.expr!=='serem'||st.expr==='kecewa'||st.expr==='takut'||E.dead||sleep)?s*-.38:0;
+    const ear=M.chain(head,M.t(s*4.8,10.8,0),M.rz(droop));
+    box(ear,0,.6,0, 5,1.4,4,fur); box(ear,s*.2,1.75,0, 3.6,1,3.4,fur); box(ear,s*.4,2.7,0, 2,1,2.8,fur);
+    box(ear,s*.1,.9,2.05, 2.2,1.3,.2,C.navy);
+  });
+  const Z=4.5;
+  const pix=(rows,cx,cy,px,z,colors,dz=.3)=>rows.forEach((row,r)=>[...row].forEach((v,c)=>{
+    const col=colors[v]; if(col) box(head,cx+(c-(row.length-1)/2)*px, cy-(r-(rows.length-1)/2)*px, z, px,px,dz,col,.9);}));
+  // layar mata kiri
+  box(head,-4.3,6.3,Z+.1, 4.6,4.8,.4,C.navy);
+  box(head,-4.3,6.3,Z+.22, 3.9,4.1,.3,C.scr,.6);
+  const blink=(t%3.6)>3.45 && ['dot','wide','star'].includes(face.eye);
+  const peek=E.dead&&!sleep&&(t%3.4)>2.5;
+  pix(EYE[peek?'dot':blink?'flat':face.eye],-4.3,6.3,.52,Z+.4,{'#':face.eye==='angry'?C.red:(!sleep&&E.eyeColor)||C.lime},.2);
+  // jendela terminal
+  box(head,3.35,6.4,Z+.1, 8.4,6.8,.4,C.furD);
+  box(head,3.35,6.4,Z+.22, 7.7,6.1,.3,C.navy);
+  box(head,3.35,8.85,Z+.42, 6.9,.55,.2,C.cyan,.5);
+  box(head,3.35,5.95,Z+.35, 6.9,4.7,.2,C.scr,.6);
+  pix(TERM[face.term],3.35,5.9,.52,Z+.5,{'#':face.term==='angry'||face.term==='creepy'?C.red:C.cyan},.16);
+  // alis
+  if(face.brow){
+    [[-4.3,1,9.45],[3.35,-1,10.2]].forEach(([x,s,y])=>{
+      if(face.brow==='cocked'){box(M.chain(head,M.t(x,y+(s<0?.85:-.15),Z+.45),M.rz(s<0?.2:0)),0,0,0, 4,.6,.5,C.scr);return;}
+      const a={angry:-.3,sad:.3,flat:0,up:.12}[face.brow]*s, up=face.brow==='up'?.35:0;
+      box(M.chain(head,M.t(x,y+up,Z+.45),M.rz(a)),0,0,0, 4,.6,.5,C.scr);
+    });
+  }
+  // mulut
+  const talk=(st.expr==='ngakak'&&sin(t*11)<-.3||st.expr==='terbahak'&&sin(t*13)<-.55)&&!sleep;
+  pix(MOUTH[talk?'open':face.mouth],-2,face.mouth==='huge'&&!talk?1.95:1.75,.56,Z+.18,
+    {'#':C.lime,o:C.blue,W:C.white,d:C.scr,P:C.pink},.35);
+  if(st.expr==='senyum'||st.expr==='bahagia'){box(head,-6.3,2.6,Z+.1,1.6,.8,.2,C.pink,.4); box(head,1.8,2.2,Z+.1,1.6,.8,.2,C.pink,.4);}
+  // tudung dipakai
+  if(st.hoodUp){
+    box(head,0,11.6,-.5, 17.4,1.2,9.2,H); box(head,0,5.6,-5, 17,11.6,1.2,H);
+    box(head,-8.6,5.5,-.6, 1.3,11,8.6,H); box(head,8.6,5.5,-.6, 1.3,11,8.6,H);
+  }
+  // ---- efek ----
+  const word=(txt,m,px,col)=>{let x=0;for(const ch of txt){FONT[ch].forEach((row,r)=>[...row].forEach((v,c)=>{
+    if(v==='#') box(m,x+c*px,-r*px,0,px,px,px,col,1,'fx');}));x+=(FONT[ch][0].length+1)*px;}};
+  if(sleep){for(let i=0;i<3;i++){const u=(t*.45+i/3)%1; word('Z',M.chain(root,M.t(6+u*4,20+u*9,3)),.4+u*.4,C.white);}}
+  else if(E.fx==='takut'){ for(const [s,i] of [[-1,0],[1,1],[1,2]]){const u=(t*1.1+i*.33)%1, m=M.chain(head,M.t(s*(8.6+u*1.5),9.5-u*4.5,3));
+      box(m,0,0,0,1,1.3,.8,C.cyan,.8,'fx'); box(m,0,.9,0,.5,.7,.5,C.cyan,.8,'fx');}
+    word('!!',M.chain(root,M.t(7.5,29+Math.abs(sin(t*8))*.6,4)),.75,'#ffd23f'); }
+  else if(E.fx==='serem'){ for(let i=0;i<9;i++){const u=(t*.55+i/9)%1, a=i*2.4, k=(1-u)*1.9+.2, m=M.chain(root,M.t(Math.cos(a)*(10+i%3*1.6),1+u*27,Math.sin(a)*6-2),M.ry(t*2+i),M.rz(.78));
+      box(m,0,0,0,k,k,k,i%2?'#8b2fd0':'#ff2f3f',.85,'fx');}
+    [[-13,26],[12.5,29]].forEach(([x,y],i)=>{const f=sin(t*9+i*2)*.6, m=M.chain(root,M.t(x+sin(t*1.7+i)*1.2,y+sin(t*2.3+i),0));
+      box(m,0,0,0,1.3,1.1,.9,'#2a1b3d',.6,'fx'); for(const s of[-1,1]) box(M.chain(m,M.rz(s*f),M.t(s*1.7,0,0)),0,0,0,2.4,.8,.4,'#2a1b3d',.6,'fx');
+      for(const s of[-1,1]) box(m,s*.35,.15,.5,.28,.28,.2,'#ff2f3f',1,'fx');}); }
+  else if(E.fx==='sakit'){ box(M.chain(head,M.t(4.6,10.4,4.75),M.rz(.75)),0,0,0,3.6,1.2,.3,'#f2d3a8',.3); box(M.chain(head,M.t(4.6,10.4,4.8),M.rz(-.75)),0,0,0,3.6,1.2,.3,'#f2d3a8',.3);
+    for(let i=0;i<4;i++){const a=t*3+i*1.57, m=M.chain(root,M.t(Math.cos(a)*8.5,29.5+sin(a*2)*.5,Math.sin(a)*6));
+      box(m,0,0,0,1.8,.55,.55,'#ffd23f',1,'fx'); box(m,0,0,0,.55,1.8,.55,'#ffd23f',1,'fx');}
+    word('ADUH',M.chain(root,M.t(9,21+sin(t*5)*.5,5)),.5,C.red); }
+  else if(E.fx==='terbahak'){ for(const s of[-1,1]) for(let i=0;i<4;i++){const u=(t*1.6+i/4)%1;
+      box(head,(s<0?-6.4:6.8)+s*u*6,6+sin(u*3.14)*3-u*4,Z+1,1.1*(1-u*.5),1.1*(1-u*.5),.8,C.cyan,1,'fx');}
+    for(let i=0;i<2;i++){const u=(t*.9+i*.5)%1, s=i?1:-1; word('WKWK',M.chain(root,M.t(s*(12+u*2)-4,21+u*8+i*2,3)),.55,C.lime);} }
+  else if(E.fx==='arwah'){ /* arwah kecil melayang */ const u=(t*.3)%1, G='#e8f4ff';
+    const m=M.chain(M.t(-5+sin(t*2)*1.6,24+u*8,0),M.s(1-u*.35,1-u*.35,1-u*.35));
+    box(m,0,0,0,6,4.6,3,G,.75,'fx'); box(m,0,-3,0,4.4,1.6,2.4,G,.75,'fx'); [-1.6,0,1.6].forEach((x,i)=>box(m,x,-4.3-sin(t*6+i)*.3,0,1,1.2,1.6,G,.75,'fx'));
+    [-1,1].forEach(s=>{box(m,s*2.3,2.8,0,1.4,1.4,1.6,G,.75,'fx'); box(m,s*1.3,.3,1.6,.9,.3,.2,C.scr,.6,'fx');}); box(m,0,-1,1.6,1.4,.4,.2,C.scr,.6,'fx');
+    box(m,0,4.6,0,4,.5,2.4,'#ffd23f',1,'fx'); }
+  else if(E.fx==='zzz'){const u=(t*.4)%1; word('Z',M.chain(root,M.t(8+u*3,23+u*5,2)),.55,C.white);}
+  else if(E.fx==='haha'){for(let i=0;i<2;i++){const u=(t*.9+i*.5)%1, s=i?1:-1; word('HA',M.chain(root,M.t(s*(10+u*2)-2,20+u*7+lift,2)),.55,C.lime);}}
+  else if(E.fx==='mahkota'){const m=M.chain(head,M.t(0,12.3+sin(t*3)*.15,1),M.rz(-.12)), Y='#ffd23f';
+    box(m,0,0,0,5.4,1.1,3,Y,.45,'fx'); [-2.2,0,2.2].forEach((x,i)=>{box(m,x,1.1,0,1,i===1?1.9:1.3,1,Y,.45,'fx');}); box(m,0,0,1.55,.8,.6,.2,C.red,.8,'fx');}
+  else if(E.fx==='hmph'){word('HMPH',M.chain(root,M.ry(-turn),M.t(-9,32.5+sin(t*2)*.4,9)),.55,C.white);}
+  else if(E.fx==='wow'){word('WOW',M.chain(root,M.t(2,31+sin(t*1.6)*.4,6)),.6,C.lime);}
+  else if(E.fx==='urat'){const k=1+sin(t*9)*.15, m=M.chain(head,M.t(8.5,12,3),M.s(k,k,k));
+    [[-1.3,.6,1.2,.5],[-.6,1.3,.5,1.2],[1.3,.6,1.2,.5],[.6,1.3,.5,1.2],[-1.3,-.6,1.2,.5],[-.6,-1.3,.5,1.2],[1.3,-.6,1.2,.5],[.6,-1.3,.5,1.2]]
+      .forEach(([x,y,w,h])=>box(m,x,y,0,w,h,.6,C.red,1,'fx'));}
+  else if(E.fx==='airmata'){[-6,-2.6].forEach((x,i)=>{const u=(t*.9+i*.4)%1; box(head,x,3.9-u*4,Z+.8,.8,1.2,.6,C.blue,1,'fx');});}
+  else if(E.fx==='keringat'){const u=(t*.6)%1; const m=M.chain(head,M.t(8.8,9-u*3,3));
+    box(m,0,0,0,1.3,1.5,1.1,C.cyan,.8,'fx'); box(m,0,1,0,.65,.8,.7,C.cyan,.8,'fx');}
+  else if(E.fx==='kilau'){[[-11,19],[11,23],[-9,27],[10,12]].forEach(([x,y],i)=>{const k=Math.max(.15,sin(t*5+i*1.7));
+    const m=M.chain(root,M.t(x,y+lift*.4,1)); box(m,0,0,0,2.4*k,.6*k,.6*k,C.lime,1,'fx'); box(m,0,0,0,.6*k,2.4*k,.6*k,C.lime,1,'fx');});}
+  else if(E.fx==='hati'){const u=(t*.55)%1, m=M.chain(root,M.t(10,17+u*9,2));
+    pix2(m,['.#.#.','#####','#####','.###.','..#..'],.6,C.pink);}
+  function pix2(m,rows,px,col){rows.forEach((row,r)=>[...row].forEach((v,c)=>{if(v==='#') box(m,(c-2)*px,(2-r)*px,0,px,px,px,col,.8,'fx');}));}
+
+  // tempelkan kaki / pantat ke lantai
+  let min=1e9;
+  const sit=act==='duduk'||sleep;
+  for(const b of out){ if(lie ? b.tag==='fx' : (b.tag!=='foot'&&!(sit&&b.tag==='body')))continue;
+    const m=b.m, y=m[13]-(Math.abs(m[1])+Math.abs(m[5])+Math.abs(m[9]))/2; if(y<min)min=y; }
+  const dy=-min+lift;
+  for(const b of out) if(!(lie&&b.tag==='fx')) b.m[13]+=dy;
+  out.lift=lift;
+  return out;
+}
+if(typeof module!=='undefined') module.exports={buildRacun,EXPR,ACTIONS,HOODIES};
+</script>
+<script>
+const st={expr:'netral',action:'diam',hoodie:'Navy',hoodUp:false};
+let yaw=.35,pitchCam=.12,spin=false;
+const cv=document.getElementById('c');
+const gl=cv.getContext('webgl',{preserveDrawingBuffer:true,antialias:true,premultipliedAlpha:false});
+if(!gl) document.getElementById('hint').textContent='Perangkat ini tidak mendukung WebGL, jadi model 3D tidak bisa ditampilkan.';
+let U,A;
+function init(){
+  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;};
+  const p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,`attribute vec3 p,n;attribute vec2 uv;uniform mat4 M,VP;varying vec3 N;varying vec2 V;
+    void main(){N=normalize((M*vec4(n,0.)).xyz);V=uv;gl_Position=VP*M*vec4(p,1.);}`));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 col;uniform float glow,alpha;varying vec3 N;varying vec2 V;
+    void main(){float d=max(dot(N,normalize(vec3(-.45,.75,.6))),0.);float rim=max(dot(N,normalize(vec3(.8,.2,-.5))),0.);
+    vec3 c=col*(.52+.55*d)+vec3(.12,.22,.4)*rim*.5;c=mix(c,col,glow);
+    float e=min(min(V.x,1.-V.x),min(V.y,1.-V.y));c*=mix(1.,.9+.1*smoothstep(0.,.07,e),1.-glow);gl_FragColor=vec4(c,alpha);}`));
+  gl.linkProgram(p);gl.useProgram(p);
+  const data=[];
+  const faces=[[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]],[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]]];
+  for(const[n,u,v]of faces)for(const[a,b]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])
+    data.push(...[0,1,2].map(i=>(n[i]+u[i]*(a*2-1)+v[i]*(b*2-1))/2),...n,a,b);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  [['p',3,0],['n',3,12],['uv',2,24]].forEach(([k,s,o])=>{const l=gl.getAttribLocation(p,k);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,32,o);});
+  U={};['M','VP','col','glow','alpha'].forEach(k=>U[k]=gl.getUniformLocation(p,k));
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
+const draw=(m,color,glow,alpha=1)=>{gl.uniformMatrix4fv(U.M,false,m);gl.uniform3fv(U.col,rgb(color));gl.uniform1f(U.glow,glow);gl.uniform1f(U.alpha,alpha);gl.drawArrays(gl.TRIANGLES,0,36);};
+function render(t,w,h){
+  if(!gl)return;
+  const d=Math.min(window.devicePixelRatio||1,2);
+  w=w||Math.round(cv.clientWidth*d);h=h||Math.round(cv.clientHeight*d);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const asp=w/h,f=1/Math.tan(.24),proj=[f/asp,0,0,0,0,f,0,0,0,0,-1.01,-1,0,0,-2,0];
+  const dist=Math.max(94,68/asp);
+  const VP=M.chain(proj,M.t(0,0,-dist),M.rx(pitchCam),M.ry(-yaw),M.t(0,-17,0));
+  gl.uniformMatrix4fv(U.VP,false,VP);
+  // lantai grid
+  for(let i=-5;i<=5;i++){draw(M.chain(M.t(i*5,-.1,0),M.s(.12,.05,50)),'#3b4a72',1,.6);draw(M.chain(M.t(0,-.1,i*5),M.s(50,.05,.12)),'#3b4a72',1,.6);}
+  const boxes=buildRacun(st,t),k=Math.max(.5,1-boxes.lift*.04);
+  draw(M.chain(M.t(0,0,0),M.s(13*k,.05,10*k)),'#000000',1,.55);
+  for(const b of boxes)draw(b.m,b.color,b.glow);
+}
+function chips(id,items,get,set){
+  const el=document.getElementById(id);
+  items.forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.k=key;
+    b.onclick=()=>{set(key);sync();};el.appendChild(b);});
+  return ()=>[...el.children].forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.k))));
+}
+const syncs=[
+  chips('expr',Object.entries(EXPR).map(([k,v])=>[k,v.label]),k=>st.expr===k,k=>st.expr=k),
+  chips('action',Object.entries(ACTIONS),k=>st.action===k,k=>st.action=k),
+  chips('hoodie',Object.keys(HOODIES).map(k=>[k,k]),k=>st.hoodie===k,k=>st.hoodie=k),
+  chips('view',[['hood','Pakai tudung'],['front','Depan'],['side','Samping'],['back','Belakang'],['spin','Putar otomatis']],
+    k=>k==='hood'?st.hoodUp:k==='spin'?spin:false,
+    k=>{if(k==='hood')st.hoodUp=!st.hoodUp;else if(k==='spin')spin=!spin;else{spin=false;yaw={front:0,side:Math.PI/2,back:Math.PI}[k];}})
+];
+function sync(){syncs.forEach(f=>f());}
+let drag=null;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];spin=false;sync();cv.setPointerCapture(e.pointerId);};
+cv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.011;pitchCam=Math.min(.6,Math.max(-.05,pitchCam+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+window.racun={st,set(o,y){Object.assign(st,o);if(y!==undefined)yaw=y;},render,frozen:false};
+if(gl){init();let last=0;(function loop(ms){
+  if(!window.racun.frozen){if(spin)yaw+=(ms-last)*.0007;render(ms/1000);}last=ms;requestAnimationFrame(loop);})(0);}
+sync();
+</script>
+</body></html>

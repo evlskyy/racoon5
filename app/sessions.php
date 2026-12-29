@@ -296,8 +296,8 @@ if ($f = take_flash()) {
   </div>
 
   <?php if (!$groups): ?>
-    <div class="empty">
-      <div class="empty-icon">🧾</div>
+    <div class="empty empty-mascot">
+      <img class="racoon-mascot sm" src="/assets/maskot/tidur.png" alt="Maskot racoon tidur" width="700" height="700" loading="lazy" decoding="async">
       <div class="strong"><?= e(t('sessions.empty')) ?></div>
       <p class="muted small"><?= e(t('sessions.empty_text')) ?></p>
       <a class="btn small" href="payloads.php"><?= e(t('sessions.create_payload')) ?></a>

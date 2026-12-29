@@ -153,7 +153,11 @@ if ($f = take_flash()) {
 
   <section class="card reports-card">
     <?php if ($visible === []): ?>
-      <p class="muted"><?= e(t('reports.empty')) ?></p>
+      <div class="empty-mascot">
+        <img class="racoon-mascot sm" src="/assets/maskot/tidur.png" alt="Maskot racoon tidur" width="700" height="700" loading="lazy" decoding="async">
+        <div class="strong"><?= e(t('reports.empty')) ?></div>
+        <p class="muted small"><?= e($archivedTab ? t('reports.empty_archived_hint') : t('reports.empty_hint')) ?></p>
+      </div>
     <?php else: ?>
       <div class="rac-reports-wrap">
         <table class="tbl rac-reports reports-table">
