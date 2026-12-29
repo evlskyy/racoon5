@@ -124,6 +124,13 @@ if ($f = take_flash()) {
     echo '<div class="alert ' . e($f['type']) . '">' . e($f['msg']) . '</div>';
 }
 ?>
+<?php if ($total === 0): ?>
+  <section class="card empty-mascot" style="margin-bottom:16px">
+    <img class="racoon-mascot sm" src="/assets/maskot/dadah.png" alt="Maskot racoon menyapa" width="700" height="700" loading="lazy" decoding="async">
+    <div class="strong"><?= e(t('dashboard.welcome_title')) ?></div>
+    <p class="muted small"><?= e(t('dashboard.welcome_text')) ?></p>
+  </section>
+<?php endif; ?>
 <div class="rac-stats">
   <section class="card statcard">
     <div class="card-head">

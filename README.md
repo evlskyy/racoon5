@@ -357,6 +357,17 @@ See [CHANGELOG.md](CHANGELOG.md) for the public change history. Added the option
   <img src="https://contrib.rocks/image?repo=evlskyy/racoon5" alt="Contributors" />
 </a>
 
+## Maskot
+
+<p align="center">
+  <img src="app/assets/maskot/senyum.png" alt="Maskot racun" width="220">
+</p>
+
+Meet **racun** — the racoon⁵ mascot. The 3D viewer and pose source are included in this repo:
+
+- Viewer: [docs/maskot-racun.html](./docs/maskot-racun.html)
+- Pose pack (OBJ/MTL): [app/assets/maskot/maskot-racun-semua-pose-v2.zip](./app/assets/maskot/maskot-racun-semua-pose-v2.zip)
+
 ## Community
 
 - Contributor guide: [CONTRIBUTOR.md](./CONTRIBUTOR.md)

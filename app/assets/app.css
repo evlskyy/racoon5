@@ -967,3 +967,43 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* ===== maskot racun ===== */
+.racoon-mascot {
+  display: block;
+  width: min(220px, 60vw);
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 10px 28px rgba(0,0,0,.35));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.racoon-mascot.sm { width: min(140px, 42vw); }
+.racoon-mascot.xs { width: 72px; }
+.empty-mascot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px 10px;
+  text-align: center;
+}
+.empty-mascot .racoon-mascot { margin-bottom: 4px; }
+.empty-mascot .strong { font-size: 15px; }
+.login-mascot {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 10px;
+}
+.login-mascot .racoon-mascot {
+  width: min(160px, 48vw);
+  opacity: .96;
+}
+.brand-mascot-dot {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-left: 8px;
+  border-radius: 6px;
+}

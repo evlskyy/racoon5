@@ -300,6 +300,17 @@ Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat perubahan publik. Perubahan ter
   <img src="https://contrib.rocks/image?repo=evlskyy/racoon5" alt="Kontributor" />
 </a>
 
+## Maskot
+
+<p align="center">
+  <img src="app/assets/maskot/senyum.png" alt="Maskot racun" width="220">
+</p>
+
+Kenalan dengan **racun** — maskot racoon⁵. Viewer 3D dan sumber pose-nya ada di repo ini:
+
+- Viewer: [docs/maskot-racun.html](./docs/maskot-racun.html)
+- Paket pose (OBJ/MTL): [app/assets/maskot/maskot-racun-semua-pose-v2.zip](./app/assets/maskot/maskot-racun-semua-pose-v2.zip)
+
 ## Komunitas
 
 - Panduan kontributor: [CONTRIBUTOR.md](./CONTRIBUTOR.md)
