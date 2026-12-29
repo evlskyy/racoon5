@@ -528,7 +528,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
 <link rel="stylesheet" href="/assets/style.css?v=32">
 <link rel="stylesheet" href="/assets/app.css?v=7">
 <link rel="stylesheet" href="/assets/theme-v5.css?v=8">
-<link rel="stylesheet" href="/assets/waf-console-v2.css?v=4">
+<link rel="stylesheet" href="/assets/waf-console-v2.css?v=6">
 <link rel="stylesheet" href="/assets/page-monitor.css?v=2">
 </head>
 <body>
@@ -609,14 +609,22 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
         </div>
         <p class="muted small"><?= e(t('waf.hourly_total', ['total' => (int) ($summary['total'] ?? 0)])) ?></p>
       <?php else: ?>
-        <p class="muted small"><?= e(t('wafdash.no_decisions')) ?></p>
+        <div class="empty">
+          <div class="empty-icon">◍</div>
+          <div class="strong"><?= e(t('wafdash.no_decisions')) ?></div>
+          <a class="btn ghost small" href="waf.php?tab=events"><?= e(t('wafdash.tab_events')) ?> →</a>
+        </div>
       <?php endif; ?>
     </div>
 
     <div class="card">
       <h2><?= e(t('wafdash.recent_short')) ?></h2>
       <?php if (!$recent): ?>
-        <p class="muted"><?= e(t('wafdash.no_decisions')) ?></p>
+        <div class="empty">
+          <div class="empty-icon">◍</div>
+          <div class="strong"><?= e(t('wafdash.no_decisions')) ?></div>
+          <a class="btn ghost small" href="waf.php?tab=events"><?= e(t('wafdash.tab_events')) ?> →</a>
+        </div>
       <?php else: ?>
         <table class="tbl">
           <thead><tr><th><?= e(t('waf.col_time')) ?></th><th><?= e(t('waf.col_host')) ?></th><th><?= e(t('waf.col_path')) ?></th><th><?= e(t('waf.col_decision')) ?></th><th><?= e(t('waf.col_reason')) ?></th></tr></thead>
@@ -847,6 +855,13 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
 
     <div class="card">
       <h2><?= e(t('monitor.target_list')) ?></h2>
+      <?php if (empty($pmActive)): ?>
+        <div class="empty">
+          <div class="empty-icon">◍</div>
+          <div class="strong"><?= e(t('monitor.active_targets')) ?></div>
+          <p class="muted small"><?= e(t('monitor.empty')) ?></p>
+        </div>
+      <?php else: ?>
       <div class="table-wrap">
         <table class="table">
           <thead><tr>
@@ -890,6 +905,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
           </tbody>
         </table>
       </div>
+      <?php endif; ?>
     </div>
 
     <div class="card">
@@ -920,7 +936,10 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
     <div class="card">
       <h2><?= e(t('monitor.recent_changes')) ?></h2>
       <?php if (empty($pmStats['changes_rows'])): ?>
-        <p class="muted small"><?= e(t('monitor.no_changes')) ?></p>
+        <div class="empty">
+          <div class="empty-icon">◍</div>
+          <div class="strong"><?= e(t('monitor.no_changes')) ?></div>
+        </div>
       <?php else: ?>
         <div class="changes-list">
           <?php foreach ($pmStats['changes_rows'] as $row): ?>
@@ -946,6 +965,13 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
 
     <div class="card">
       <h2><?= e(t('monitor.recent')) ?> · <?= e(t('monitor.samples')) ?></h2>
+      <?php if (empty($pmStats['history_rows'])): ?>
+        <div class="empty">
+          <div class="empty-icon">◍</div>
+          <div class="strong"><?= e(t('monitor.snapshots')) ?></div>
+          <p class="muted small"><?= e(t('monitor.empty')) ?></p>
+        </div>
+      <?php else: ?>
       <div class="table-wrap">
         <table class="table">
           <thead><tr><th>Waktu</th><th>URL</th><th><?= e(t('monitor.status')) ?></th><th><?= e(t('monitor.similarity')) ?></th><th><?= e(t('monitor.changed')) ?></th><th><?= e(t('monitor.col_actions')) ?></th></tr></thead>
@@ -972,6 +998,7 @@ $wafDotClass = $wafActive ? 'is-on' : ($wafDefinitelyOff ? 'is-off' : 'is-unknow
           </tbody>
         </table>
       </div>
+      <?php endif; ?>
     </div>
 
 <?php elseif ($tab === 'policies'): ?>

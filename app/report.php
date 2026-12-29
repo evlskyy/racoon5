@@ -242,6 +242,7 @@ $theme = dashboard_theme();
   .form-grid select { min-height: var(--control-h); }
   .msg--warn { color: #f0c36d; background: rgba(217, 137, 43, .12); border: 1px solid rgba(217, 137, 43, .3); padding: 10px 12px; border-radius: var(--radius-sm); font-size: var(--text-sm); }
 </style>
+<link rel="stylesheet" href="/assets/report-polish.css?v=1">
 </head>
 <body class="shareview">
 <main class="shareview__main" style="max-width:1100px">

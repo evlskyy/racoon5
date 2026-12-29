@@ -218,12 +218,6 @@ if ($errors) {
     echo '<div class="alert err" role="alert">' . e(implode(' ', $errors)) . '</div>';
 }
 ?>
-<div class="page-head">
-  <div>
-    <p class="muted small"><?= e(t('settings.subtitle')) ?></p>
-  </div>
-</div>
-
 <div class="settings-grid">
   <section class="settings-card">
     <h2><?= e(t('settings.photo')) ?></h2>
@@ -274,8 +268,7 @@ if ($errors) {
         <div class="num small"><?= $memberLabel ?></div>
       </div>
     </div>
-    <p class="muted small" style="margin-top:16px"><?= e(t('settings.name_help')) ?></p>
-  </section>
+    </section>
 
   <section class="settings-card" id="2fa">
     <h2><?= e(t('settings.two_factor')) ?></h2>

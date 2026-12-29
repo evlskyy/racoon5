@@ -581,20 +581,12 @@ if ($diffFile !== '' && is_file($diffFile)) {
 
 $csrf = e(csrf_token());
 ?>
-<?php layout_header(t('nav.nexus'), $user, false, 'assets/racoon-icon.png', '', ['assets/nexus.css?v=3']); ?>
+<?php layout_header(t('nav.nexus'), $user, false, 'assets/racoon-icon.png', '', ['assets/nexus.css?v=3'], false); ?>
 <div class="nexus-shell">
     <div class="nexus-hero">
         <div>
             <h1><?= nx('hero.title') ?></h1>
             <p><?= nx('hero.subtitle') ?></p>
-        </div>
-        <div class="nexus-actions">
-            <a class="nexus-btn" href="nexus.php?tab=surface"><?= nx('nav.surface') ?></a>
-            <a class="nexus-btn" href="nexus.php?tab=js"><?= nx('nav.js') ?></a>
-            <a class="nexus-btn" href="nexus.php?tab=report"><?= nx('nav.report') ?></a>
-            <a class="nexus-btn" href="nexus.php?tab=lab"><?= nx('nav.lab') ?></a>
-            <a class="nexus-btn" href="nexus.php?tab=telemetry"><?= nx('nav.telemetry') ?></a>
-            <a class="nexus-btn primary" href="nexus.php?tab=agent"><?= nx('nav.agent') ?></a>
         </div>
     </div>
 
