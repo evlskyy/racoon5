@@ -9,6 +9,15 @@
   The dashboard is not published through a tunnel; data stays local.
 </p>
 
+<p align="center">
+  <a href="https://github.com/evlskyy/racoon5/releases"><img src="https://img.shields.io/github/v/release/evlskyy/racoon5?style=flat-square" alt="Release"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/evlskyy/racoon5?style=flat-square" alt="License"></a>
+  <a href="https://github.com/evlskyy/racoon5/stargazers"><img src="https://img.shields.io/github/stars/evlskyy/racoon5?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/evlskyy/racoon5/issues"><img src="https://img.shields.io/github/issues/evlskyy/racoon5?style=flat-square" alt="Issues"></a>
+</p>
+
+**For:** bug bounty hunters, pentesters, and security labs testing systems they own or have explicit written permission to test.
+
 racoon⁵ is a self-hosted ecosystem for blind XSS and reconnaissance. Everything runs on your machine: the app, collector, proxy, and dashboard. Reports, sessions, and screenshots stay there. If you use a Cloudflare Tunnel, the tunnel only forwards requests to your origin; the dashboard is not part of the public route. Every installation belongs to its user: localhost, Cloudflare tunnel, username, password, and domain are yours, not racoon's. The tunnel and domain are private and not used publicly.
 
 ## Main features
@@ -352,6 +361,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the public change history. Added the option
 
 - Contributor guide: [CONTRIBUTOR.md](./CONTRIBUTOR.md)
 - Install guide: [INSTALL.md](./INSTALL.md)
+- Contributing guide: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- Security policy: [SECURITY.md](./SECURITY.md)
 - Plugin docs: [PLUGINS.md](./PLUGINS.md)
 - Ecosystem overview: [docs/ekosistem-racoon.html](./docs/ekosistem-racoon.html)
 
