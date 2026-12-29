@@ -20,8 +20,8 @@ p{color:var(--mute)}
 </style>
 <main>
 <h1>maskot <span>racun</span></h1>
-<div class="stage"><canvas id="c" aria-label="Model 3D maskot racun, geser untuk memutar"></canvas></div>
-<p id="hint">Geser gambar untuk memutar.</p>
+<div class="stage"><canvas id="c" tabindex="0" aria-label="Model 3D maskot racun, geser untuk memutar. Gunakan tombol panah untuk mengubah sudut pandang."></canvas></div>
+<p id="hint">Geser gambar untuk memutar. Fokuskan kanvas lalu pakai tombol panah untuk mengubah sudut.</p>
 <h2>Ekspresi</h2><div class="row" id="expr"></div>
 <h2>Gerakan</h2><div class="row" id="action"></div>
 <h2>Warna hoodie</h2><div class="row" id="hoodie"></div>
@@ -385,18 +385,27 @@ const syncs=[
   chips('expr',Object.entries(EXPR).map(([k,v])=>[k,v.label]),k=>st.expr===k,k=>st.expr=k),
   chips('action',Object.entries(ACTIONS),k=>st.action===k,k=>st.action=k),
   chips('hoodie',Object.keys(HOODIES).map(k=>[k,k]),k=>st.hoodie===k,k=>st.hoodie=k),
-  chips('view',[['hood','Pakai tudung'],['front','Depan'],['side','Samping'],['back','Belakang'],['spin','Putar otomatis']],
-    k=>k==='hood'?st.hoodUp:k==='spin'?spin:false,
-    k=>{if(k==='hood')st.hoodUp=!st.hoodUp;else if(k==='spin')spin=!spin;else{spin=false;yaw={front:0,side:Math.PI/2,back:Math.PI}[k];}})
+  chips('view',[['hood','Pakai tudung'],['front','Depan'],['side','Samping'],['back','Belakang'],['spin','Putar otomatis'],['pause','Jeda animasi']],
+    k=>k==='hood'?st.hoodUp:k==='spin'?spin:k==='pause'?animPaused:false,
+    k=>{if(k==='hood')st.hoodUp=!st.hoodUp;else if(k==='spin')spin=!spin;else if(k==='pause'){animPaused=!animPaused;if(animPaused)pausedAt=performance.now()/1000;else pausedAt=0;}else{spin=false;yaw={front:0,side:Math.PI/2,back:Math.PI}[k];}})
 ];
 function sync(){syncs.forEach(f=>f());}
-let drag=null;
+let drag=null,animPaused=false,pausedAt=0;
 cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];spin=false;sync();cv.setPointerCapture(e.pointerId);};
 cv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.011;pitchCam=Math.min(.6,Math.max(-.05,pitchCam+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.addEventListener('keydown',e=>{
+  const step=e.shiftKey?.18:.08;
+  if(e.key==='ArrowLeft'){yaw-=step;e.preventDefault();}
+  else if(e.key==='ArrowRight'){yaw+=step;e.preventDefault();}
+  else if(e.key==='ArrowUp'){pitchCam=Math.min(.8,pitchCam+step*.6);e.preventDefault();}
+  else if(e.key==='ArrowDown'){pitchCam=Math.max(-.2,pitchCam-step*.6);e.preventDefault();}
+  else return;
+  spin=false; sync(); render(animPaused?(pausedAt||performance.now()/1000):performance.now()/1000);
+});
 window.racun={st,set(o,y){Object.assign(st,o);if(y!==undefined)yaw=y;},render,frozen:false};
 if(gl){init();let last=0;(function loop(ms){
-  if(!window.racun.frozen){if(spin)yaw+=(ms-last)*.0007;render(ms/1000);}last=ms;requestAnimationFrame(loop);})(0);}
+  if(!window.racun.frozen){if(animPaused){ if(!pausedAt) pausedAt=ms/1000; } else { pausedAt=0; if(spin)yaw+=(ms-last)*.0007; } render(animPaused?pausedAt:ms/1000);}last=ms;requestAnimationFrame(loop);})(0);}
 sync();
 </script>
 </body></html>

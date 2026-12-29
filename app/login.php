@@ -165,7 +165,7 @@ layout_header(t('login.title'), [], true, 'assets/racoon-icon.png');
       <span class="login-logo-mark"><img class="login-logo-img" src="/assets/racoon⁵.png" alt="racoon⁵" width="1248" height="832"></span>
     </div>
     <div class="login-mascot">
-      <a href="/assets/maskot/viewer.html" title="racun" aria-label="Buka viewer maskot racun">
+      <a href="/assets/maskot/viewer.html" title="racun" aria-label="<?= e(t('mascot.viewer_label')) ?>">
         <img class="racoon-mascot sm" src="/assets/maskot/senyum.png" alt="Maskot racoon" width="700" height="700" loading="eager" decoding="async">
       </a>
     </div>
