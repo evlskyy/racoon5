@@ -8,18 +8,18 @@ All notable changes to racoon⁵ are documented here. This file is updated whene
 - **Nexus interactive bubble graph:** replaced the oversized static radial graph with a bounded interactive bubble diagram — drag to pan, scroll or use the buttons to zoom, reset the view, and click/focus a node for a detail panel. Ring layout and the SVG viewBox are computed from the real node bounds, so outer bubbles are never clipped.
 - **Recent attacks deletion:** admins can delete attack JSON files from the Nexus overview. The handler is admin-only, CSRF-protected, validates the filename, and resolves the target with `realpath` inside `racoon-data/nexus/attack/`.
 - **Centered delete confirmation modal:** the native browser `confirm()` on the Recent attacks table is replaced by an in-page modal centered in the viewport, with backdrop/Escape/cancel dismissal, focus restoration, and Indonesian/English labels.
-- **racun mascot pack:** transparent PNG expressions (`ngakak`, `pura-pura-mati`, `racun-duduk`, `sakit`, `senyum`, `takut`, `tidur`) plus the `racoon5` brand icon; a static login composition (brand icon + `pura-pura-mati` + `racun-duduk` in one non-wrapping row, linking to the viewer); mascot empty states on dashboard, reports, and sessions; and an interactive viewer at `app/assets/maskot/viewer.html` (mirrored at `docs/maskot-racun.html`).
+- **racun mascot pack:** twelve transparent PNG expressions/poses (`ceria`, `dadah`, `kecewa`, `lemes`, `netral`, `ngakak`, `pura-pura-mati`, `racun-duduk`, `sakit`, `senyum`, `takut`, `tidur`), the `racoon5` brand icon, and the pose source archive `maskot-racun-semua-pose-v2.zip`; a static, non-wrapping login composition of brand icon + `pura-pura-mati` + `racun-duduk` (only the middle mascot links to the viewer); mascot empty states on dashboard, reports, and sessions; and an interactive viewer at `app/assets/maskot/viewer.html` (mirrored at `docs/maskot-racun.html`).
 - **Community files:** `CONTRIBUTING.md`, `SECURITY.md` with private vulnerability reporting, GitHub issue templates, README badges, and a Community section.
 - Indonesian/English translations for the command palette and all new Nexus delete/modal strings.
 
 ### Changed
-- Polished spacing and control sizing across admin, API keys, dashboard, reports, sessions, WAF console, and login pages; the reports table columns (URL/PAYLOAD/IP/BROWSER/TIME) are no longer cramped (`reports-polish.css`).
+- Polished spacing and control sizing through the globally loaded `app-polish.css` plus page-specific styles for admin, API keys, settings, reports, report detail, WAF console, and login; the reports table columns (URL/PAYLOAD/IP/BROWSER/TIME) are no longer cramped (`reports-polish.css`).
 - Synced the WAF console stylesheets and shipped the missing polish assets; WAF overview and monitor show clearer empty states and hide empty tables.
-- The login title renders as `racoon⁵` only; the duplicate Nexus hero action row and the redundant visible "Nexus" heading above "Attack surface hub" were removed while keeping the tab bar (Overview/Surface/JS/API/Report/Lab/Telemetry/Agent).
+- The login `<title>` renders as `racoon⁵` only; in Nexus the duplicate hero action-button row (Surface / JS-API / Report / Lab / Telemetry / Agent shortcuts that repeated the tab bar) and the redundant layout page title above the "Attack surface hub" heading were removed. The seven-tab bar is unchanged: Overview, Surface, JS/API, Report, Lab, Telemetry, Agent.
 - Bumped cache-busting query versions for updated stylesheets (`reports-polish.css?v=2`, `nexus.css?v=4`).
 
 ### Fixed
-- Fixed the broken "Open" link markup in the Nexus Recent attacks table.
+- Fixed malformed "Open" link markup (a missing tag-closing `>` made the translated label parse as a bogus attribute) in the Nexus Recent attacks, JS/API recent-files, and Telemetry snapshots tables; the labels render again and the links open their detail views.
 - Fixed Nexus graph overlap, outer-node clipping, and drag/zoom coordinate handling across small and large node sets.
 - Fixed Nexus language detection to use `lang_current()`; the previously referenced `app_lang()` helper did not exist.
 - Localized delete handler flash/error messages and fixed the `:file` placeholder mismatch.
