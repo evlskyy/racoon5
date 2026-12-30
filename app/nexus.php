@@ -797,7 +797,7 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
                                 <td class="nexus-small"><?= e((string) ($data['generated_at'] ?? '—')) ?></td>
                                 <td><a class="nexus-btn tiny" href="nexus.php?tab=surface&domain=<?= e(rawurlencode((string) ($data['domain'] ?? $name))) ?>"><?= e(nx('overview.open')) ?></a></td>
                                 <td>
-                                    <form method="post" action="nexus.php" style="display:inline" class="nexus-delete-form" data-confirm="<?= $deleteConfirm ?>">
+                                    <form method="post" action="nexus.php" style="display:inline" class="nexus-delete-form" data-nexus-confirm="<?= $deleteConfirm ?>">
                                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                         <input type="hidden" name="action" value="delete_attack">
                                         <input type="hidden" name="file" value="<?= e(basename($attackFile)) ?>">
@@ -1421,11 +1421,11 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
       modal.setAttribute('aria-hidden','true');
       document.body.style.overflow='';
     }
-    document.querySelectorAll('form.nexus-delete-form[data-confirm]').forEach(function(form){
+    document.querySelectorAll('form.nexus-delete-form[data-nexus-confirm]').forEach(function(form){
       form.addEventListener('submit', function(e){
-        if(form.dataset.confirmed==='1'){ form.dataset.confirmed=''; return; }
+        if(form.dataset.nexusConfirmed==='1'){ form.dataset.nexusConfirmed=''; return; }
         e.preventDefault();
-        openModal(form, form.getAttribute('data-confirm') || '');
+        openModal(form, form.getAttribute('data-nexus-confirm') || '');
       });
     });
     modal.querySelectorAll('[data-modal-close]').forEach(function(el){
@@ -1435,7 +1435,7 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
       if(!pendingForm) return closeModal();
       var f=pendingForm;
       closeModal();
-      f.dataset.confirmed='1';
+      f.dataset.nexusConfirmed='1';
       if(f.requestSubmit) f.requestSubmit(); else f.submit();
     });
     document.addEventListener('keydown', function(e){
