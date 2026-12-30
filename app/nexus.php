@@ -1020,7 +1020,7 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
                                 <td class="nexus-mono nexus-small"><?= e(basename($jsFile)) ?></td>
                                 <td><?= (int) ($data['stats']['endpoints'] ?? count($data['endpoints'] ?? [])) ?></td>
                                 <td class="nexus-small"><?= e((string) ($data['generated_at'] ?? '—')) ?></td>
-                                <td><a class="nexus-btn tiny" href="nexus.php?tab=js&file=<?= e(rawurlencode($jsFile)) ?>"<?= nx('overview.open') ?></a></td>
+                                <td><a class="nexus-btn tiny" href="nexus.php?tab=js&file=<?= e(rawurlencode($jsFile)) ?>"><?= e(nx('overview.open')) ?></a></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -1278,7 +1278,7 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
                             <tr>
                                 <td class="nexus-mono nexus-small"><?= e(basename($snapshot)) ?></td>
                                 <td class="nexus-small"><?= e(date('Y-m-d H:i:s', filemtime($snapshot))) ?></td>
-                                <td><a class="nexus-btn tiny" href="nexus.php?tab=telemetry&snapshot=<?= e(rawurlencode($snapshot)) ?>"<?= nx('overview.open') ?></a></td>
+                                <td><a class="nexus-btn tiny" href="nexus.php?tab=telemetry&snapshot=<?= e(rawurlencode($snapshot)) ?>"><?= e(nx('overview.open')) ?></a></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
