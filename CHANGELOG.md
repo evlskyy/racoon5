@@ -2,6 +2,31 @@
 
 All notable changes to racoon⁵ are documented here. This file is updated whenever behavior, configuration, or documentation changes.
 
+## [0.2.0] - 2026-12-31
+
+### Added
+- **Nexus interactive bubble graph:** replaced the oversized static radial graph with a bounded interactive bubble diagram — drag to pan, scroll or use the buttons to zoom, reset the view, and click/focus a node for a detail panel. Ring layout and the SVG viewBox are computed from the real node bounds, so outer bubbles are never clipped.
+- **Recent attacks deletion:** admins can delete attack JSON files from the Nexus overview. The handler is admin-only, CSRF-protected, validates the filename, and resolves the target with `realpath` inside `racoon-data/nexus/attack/`.
+- **Centered delete confirmation modal:** the native browser `confirm()` on the Recent attacks table is replaced by an in-page modal centered in the viewport, with backdrop/Escape/cancel dismissal, focus restoration, and Indonesian/English labels.
+- **racun mascot pack:** transparent PNG expressions (`ngakak`, `pura-pura-mati`, `racun-duduk`, `sakit`, `senyum`, `takut`, `tidur`) plus the `racoon5` brand icon; a static login composition (brand icon + `pura-pura-mati` + `racun-duduk` in one non-wrapping row, linking to the viewer); mascot empty states on dashboard, reports, and sessions; and an interactive viewer at `app/assets/maskot/viewer.html` (mirrored at `docs/maskot-racun.html`).
+- **Community files:** `CONTRIBUTING.md`, `SECURITY.md` with private vulnerability reporting, GitHub issue templates, README badges, and a Community section.
+- Indonesian/English translations for the command palette and all new Nexus delete/modal strings.
+
+### Changed
+- Polished spacing and control sizing across admin, API keys, dashboard, reports, sessions, WAF console, and login pages; the reports table columns (URL/PAYLOAD/IP/BROWSER/TIME) are no longer cramped (`reports-polish.css`).
+- Synced the WAF console stylesheets and shipped the missing polish assets; WAF overview and monitor show clearer empty states and hide empty tables.
+- The login title renders as `racoon⁵` only; the duplicate Nexus hero action row and the redundant visible "Nexus" heading above "Attack surface hub" were removed while keeping the tab bar (Overview/Surface/JS/API/Report/Lab/Telemetry/Agent).
+- Bumped cache-busting query versions for updated stylesheets (`reports-polish.css?v=2`, `nexus.css?v=4`).
+
+### Fixed
+- Fixed the broken "Open" link markup in the Nexus Recent attacks table.
+- Fixed Nexus graph overlap, outer-node clipping, and drag/zoom coordinate handling across small and large node sets.
+- Fixed Nexus language detection to use `lang_current()`; the previously referenced `app_lang()` helper did not exist.
+- Localized delete handler flash/error messages and fixed the `:file` placeholder mismatch.
+
+### Documentation
+- Added the mascot asset license/attribution notice and a Mascot section to `README.md` and `README.id`; the original README structure and install instructions are unchanged.
+
 ## 2026-12-25
 
 ### Added
