@@ -684,7 +684,7 @@ if ($diffFile !== '' && is_file($diffFile)) {
 $csrf = e(csrf_token());
 $deleteConfirm = e(nx('overview.delete_confirm'));
 ?>
-<?php layout_header(t('nav.nexus'), $user, false, 'assets/racoon-icon.png', '', ['assets/nexus.css?v=3'], false); ?>
+<?php layout_header(t('nav.nexus'), $user, false, 'assets/racoon-icon.png', '', ['assets/nexus.css?v=4'], false); ?>
 <div class="nexus-shell">
     <div class="nexus-hero">
         <div>
