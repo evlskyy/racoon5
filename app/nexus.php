@@ -173,19 +173,50 @@ function nexus_graph_svg(array $attack): string
     $h = 420;
     $cx = $w / 2;
     $cy = $h / 2;
-    $radius = min(260, max(120, 70 + ($count * 18)));
+    $ringSize = 10;
+    $rings = (int) max(1, (int) ceil($count / $ringSize));
+    $radiusX = min(360, max(140, 90 + ($count * 10)));
+    $radiusY = min(150, max(90, 60 + ($count * 4)));
+    if ($rings > 1) {
+        $h = 420 + (($rings - 1) * 90);
+        $cy = $h / 2;
+        $radiusY = min(220, max(110, 70 + ($count * 2)));
+    }
     $positions = [];
     foreach ($nodes as $index => $node) {
-        $angle = (2 * M_PI * $index / max(1, $count)) - (M_PI / 2);
-        $x = $cx + ($count === 1 ? 0 : $radius * cos($angle));
-        $y = $cy + ($count === 1 ? 0 : ($radius * 0.55) * sin($angle));
+        $ring = (int) floor($index / $ringSize);
+        $inRing = $index % $ringSize;
+        $ringCount = min($ringSize, $count - ($ring * $ringSize));
+        $ringFactor = 1 + ($ring * 0.38);
+        $angle = (2 * M_PI * $inRing / max(1, $ringCount)) - (M_PI / 2);
+        if ($count === 1) {
+            $x = $cx + 150;
+            $y = $cy;
+        } else {
+            $x = $cx + ($radiusX * $ringFactor) * cos($angle);
+            $y = $cy + ($radiusY * $ringFactor) * sin($angle);
+        }
         $positions[(string) $node['subdomain']] = [$x, $y];
     }
 
     $id = 'nexus-bubble-' . substr(sha1((string) ($attack['domain'] ?? '') . '|' . $count), 0, 8);
-    $svg = '<div class="nexus-bubble" id="' . e($id) . '" data-nexus-bubble>'
+    $isEn = function_exists('app_lang') ? (app_lang() === 'en') : false;
+    $hint = $isEn ? 'Drag / scroll to explore' : 'Drag / scroll untuk jelajah';
+    $clickHint = $isEn ? 'Click a bubble to see node details.' : 'Klik bubble untuk lihat detail node.';
+    $labels = [
+        'host' => $isEn ? 'Host' : 'Host',
+        'ip' => 'IP',
+        'status' => $isEn ? 'Status' : 'Status',
+        'sources' => $isEn ? 'Sources' : 'Sumber',
+        'new' => $isEn ? 'New' : 'Baru',
+        'last_seen' => $isEn ? 'Last seen' : 'Terakhir dilihat',
+        'yes' => $isEn ? 'Yes' : 'Ya',
+        'no' => $isEn ? 'No' : 'Tidak',
+        'empty' => $clickHint,
+    ];
+    $svg = '<div class="nexus-bubble" id="' . e($id) . '" data-nexus-bubble data-labels="' . htmlspecialchars(json_encode($labels, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}', ENT_QUOTES, 'UTF-8') . '">'
         . '<div class="nexus-bubble-toolbar">'
-        . '<span class="nexus-muted nexus-small">Drag / scroll untuk jelajah</span>'
+        . '<span class="nexus-muted nexus-small">' . e($hint) . '</span>'
         . '<div class="nexus-bubble-actions">'
         . '<button type="button" class="nexus-btn tiny" data-bubble-zoom="in">+</button>'
         . '<button type="button" class="nexus-btn tiny" data-bubble-zoom="out">−</button>'
@@ -236,7 +267,7 @@ function nexus_graph_svg(array $attack): string
 
     $svg .= '</g></svg></div>'
         . '<div class="nexus-bubble-detail" data-bubble-detail>'
-        . '<div class="nexus-muted nexus-small">Klik bubble untuk lihat detail node.</div>'
+        . '<div class="nexus-muted nexus-small">' . e($clickHint) . '</div>'
         . '</div></div>';
     return $svg;
 }
@@ -299,9 +330,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($file === '' || !preg_match('/^[A-Za-z0-9._-]+\.json$/', $file)) {
                 throw new RuntimeException('Invalid attack file.');
             }
-            $path = NEXUS_ROOT . '/data/attack/' . $file;
+            $baseDir = NEXUS_ROOT . '/attack';
+            $path = $baseDir . '/' . $file;
             $real = realpath($path);
-            $base = realpath(NEXUS_ROOT . '/data/attack');
+            $base = realpath($baseDir);
             if ($real === false || $base === false || strpos($real, $base . DIRECTORY_SEPARATOR) !== 0 || !is_file($real)) {
                 throw new RuntimeException('Attack file not found.');
             }
@@ -1326,8 +1358,25 @@ $csrf = e(csrf_token());
     var detail=root.querySelector('[data-bubble-detail]');
     var wrap=root.querySelector('.nexus-bubble-wrap');
     if(!svg||!stage||!detail||!wrap) return;
+    var labels={}; try{ labels=JSON.parse(root.getAttribute('data-labels')||'{}'); }catch(e){}
     var scale=1, tx=0, ty=0, dragging=false, start=null;
     function apply(){ stage.setAttribute('transform','translate('+tx+' '+ty+') scale('+scale+')'); }
+    function svgPoint(clientX, clientY){
+      var pt=svg.createSVGPoint(); pt.x=clientX; pt.y=clientY;
+      var ctm=svg.getScreenCTM();
+      if(!ctm) return {x:0,y:0};
+      var p=pt.matrixTransform(ctm.inverse());
+      return {x:p.x,y:p.y};
+    }
+    function zoomAt(factor, clientX, clientY){
+      var next=Math.min(4, Math.max(0.4, scale*factor));
+      if(next===scale) return;
+      var p = (clientX!=null && clientY!=null) ? svgPoint(clientX,clientY) : {x:480,y:210};
+      tx = p.x - ((p.x - tx) * (next/scale));
+      ty = p.y - ((p.y - ty) * (next/scale));
+      scale=next;
+      apply();
+    }
     function setActive(node){
       root.querySelectorAll('.nexus-bubble-node.active').forEach(function(n){n.classList.remove('active');});
       if(node) node.classList.add('active');
@@ -1337,12 +1386,12 @@ $csrf = e(csrf_token());
       var d={}; try{ d=JSON.parse(raw); }catch(e){}
       setActive(node);
       detail.innerHTML='<div class="nexus-bubble-detail-grid">'
-        +'<div><span class="k">Host</span><div class="v nexus-mono">'+esc(d.host||'-')+'</div></div>'
-        +'<div><span class="k">IP</span><div class="v nexus-mono">'+esc(d.ip||'-')+'</div></div>'
-        +'<div><span class="k">Status</span><div class="v">'+esc(d.status||'-')+'</div></div>'
-        +'<div><span class="k">Sources</span><div class="v">'+esc(d.sources||'-')+'</div></div>'
-        +'<div><span class="k">New</span><div class="v">'+(d.new?'Yes':'No')+'</div></div>'
-        +'<div><span class="k">Last seen</span><div class="v">'+esc(d.last_seen||'-')+'</div></div>'
+        +'<div><span class="k">'+esc(labels.host||'Host')+'</span><div class="v nexus-mono">'+esc(d.host||'-')+'</div></div>'
+        +'<div><span class="k">'+esc(labels.ip||'IP')+'</span><div class="v nexus-mono">'+esc(d.ip||'-')+'</div></div>'
+        +'<div><span class="k">'+esc(labels.status||'Status')+'</span><div class="v">'+esc(d.status||'-')+'</div></div>'
+        +'<div><span class="k">'+esc(labels.sources||'Sources')+'</span><div class="v">'+esc(d.sources||'-')+'</div></div>'
+        +'<div><span class="k">'+esc(labels.new||'New')+'</span><div class="v">'+esc(d.new?(labels.yes||'Yes'):(labels.no||'No'))+'</div></div>'
+        +'<div><span class="k">'+esc(labels.last_seen||'Last seen')+'</span><div class="v">'+esc(d.last_seen||'-')+'</div></div>'
         +'</div>';
     }
     root.querySelectorAll('.nexus-bubble-node').forEach(function(node){
@@ -1352,27 +1401,27 @@ $csrf = e(csrf_token());
     root.querySelectorAll('[data-bubble-zoom]').forEach(function(btn){
       btn.addEventListener('click',function(){
         var dir=btn.getAttribute('data-bubble-zoom');
-        var factor=dir==='in'?1.18:0.85;
-        scale=Math.min(4, Math.max(0.4, scale*factor));
-        apply();
+        var rect=svg.getBoundingClientRect();
+        zoomAt(dir==='in'?1.18:0.85, rect.left + rect.width/2, rect.top + rect.height/2);
       });
     });
     var reset=root.querySelector('[data-bubble-reset]');
-    if(reset) reset.addEventListener('click',function(){ scale=1; tx=0; ty=0; apply(); setActive(null); detail.innerHTML='<div class="nexus-muted nexus-small">Klik bubble untuk lihat detail node.</div>'; });
+    if(reset) reset.addEventListener('click',function(){ scale=1; tx=0; ty=0; apply(); setActive(null); detail.innerHTML='<div class="nexus-muted nexus-small">'+esc(labels.empty||'Click a bubble to see node details.')+'</div>'; });
     wrap.addEventListener('wheel',function(e){
       e.preventDefault();
-      var factor=e.deltaY < 0 ? 1.12 : 0.9;
-      scale=Math.min(4, Math.max(0.4, scale*factor));
-      apply();
+      zoomAt(e.deltaY < 0 ? 1.12 : 0.9, e.clientX, e.clientY);
     }, {passive:false});
     wrap.addEventListener('pointerdown',function(e){
       if(e.target.closest('.nexus-bubble-node')) return;
-      dragging=true; wrap.classList.add('dragging'); start={x:e.clientX,y:e.clientY,tx:tx,ty:ty}; wrap.setPointerCapture(e.pointerId);
+      dragging=true; wrap.classList.add('dragging');
+      var p=svgPoint(e.clientX,e.clientY);
+      start={x:p.x,y:p.y,tx:tx,ty:ty}; wrap.setPointerCapture(e.pointerId);
     });
     wrap.addEventListener('pointermove',function(e){
       if(!dragging||!start) return;
-      tx=start.tx + (e.clientX-start.x);
-      ty=start.ty + (e.clientY-start.y);
+      var p=svgPoint(e.clientX,e.clientY);
+      tx=start.tx + (p.x-start.x);
+      ty=start.ty + (p.y-start.y);
       apply();
     });
     function endDrag(e){ dragging=false; start=null; wrap.classList.remove('dragging'); }
