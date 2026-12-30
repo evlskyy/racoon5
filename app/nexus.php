@@ -199,6 +199,42 @@ function nexus_graph_svg(array $attack): string
         $positions[(string) $node['subdomain']] = [$x, $y];
     }
 
+    // Compute layout bounds including node radii and the hub.
+    $maxRadius = 34;
+    foreach ($nodes as $node) {
+        $r = !empty($node['new']) ? 28 : 24;
+        $maxRadius = max($maxRadius, $r);
+    }
+    $margin = (int) ($maxRadius + 24);
+    $minX = $cx - $maxRadius - $margin;
+    $maxX = $cx + $maxRadius + $margin;
+    foreach ($positions as $pos) {
+        $minX = min($minX, $pos[0] - $maxRadius);
+        $maxX = max($maxX, $pos[0] + $maxRadius);
+    }
+    $minY = $cy - $maxRadius - $margin;
+    $maxY = $cy + $maxRadius + $margin;
+    foreach ($positions as $pos) {
+        $minY = min($minY, $pos[1] - $maxRadius);
+        $maxY = max($maxY, $pos[1] + $maxRadius);
+    }
+    $minX = (int) floor($minX);
+    $minY = (int) floor($minY);
+    $maxX = (int) ceil($maxX);
+    $maxY = (int) ceil($maxY);
+    $w = max(960, $maxX - $minX + 1);
+    $h = max(420, $maxY - $minY + 1);
+    // shift so bounds start at 0
+    $shiftX = $minX;
+    $shiftY = $minY;
+    foreach ($positions as $key => $pos) {
+        $positions[$key][0] -= $shiftX;
+        $positions[$key][1] -= $shiftY;
+    }
+    // hub moves with the same shift
+    $hubX = $cx - $shiftX;
+    $hubY = $cy - $shiftY;
+
     $id = 'nexus-bubble-' . substr(sha1((string) ($attack['domain'] ?? '') . '|' . $count), 0, 8);
     $isEn = function_exists('app_lang') ? (app_lang() === 'en') : false;
     $hint = $isEn ? 'Drag / scroll to explore' : 'Drag / scroll untuk jelajah';
@@ -228,14 +264,14 @@ function nexus_graph_svg(array $attack): string
 
     // center hub
     $domain = (string) ($attack['domain'] ?? 'target');
-    $svg .= '<circle class="nexus-node hub" cx="' . round($cx) . '" cy="' . round($cy) . '" r="34" fill="rgba(88,166,255,.18)" stroke="#58a6ff"></circle>';
-    $svg .= '<text class="nexus-node-label hub" x="' . round($cx) . '" y="' . round($cy + 4) . '" text-anchor="middle">' . e(mb_substr($domain, 0, 18)) . '</text>';
+    $svg .= '<circle class="nexus-node hub" cx="' . round($hubX) . '" cy="' . round($hubY) . '" r="34" fill="rgba(88,166,255,.18)" stroke="#58a6ff"></circle>';
+    $svg .= '<text class="nexus-node-label hub" x="' . round($hubX) . '" y="' . round($hubY + 4) . '" text-anchor="middle">' . e(mb_substr($domain, 0, 18)) . '</text>';
 
     // edges
     foreach ($nodes as $node) {
         $host = (string) $node['subdomain'];
         [$x, $y] = $positions[$host];
-        $svg .= '<line class="nexus-edge" x1="' . round($cx) . '" y1="' . round($cy) . '" x2="' . round($x) . '" y2="' . round($y) . '" />';
+        $svg .= '<line class="nexus-edge" x1="' . round($hubX) . '" y1="' . round($hubY) . '" x2="' . round($x) . '" y2="' . round($y) . '" />';
     }
 
     // bubbles
@@ -326,6 +362,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     try {
         if ($action === 'delete_attack') {
+            if (!is_admin($user)) {
+                throw new RuntimeException('Admin access required.');
+            }
             $file = basename(trim((string) ($_POST['file'] ?? '')));
             if ($file === '' || !preg_match('/^[A-Za-z0-9._-]+\.json$/', $file)) {
                 throw new RuntimeException('Invalid attack file.');
@@ -1372,9 +1411,10 @@ $csrf = e(csrf_token());
       var next=Math.min(4, Math.max(0.4, scale*factor));
       if(next===scale) return;
       var p = (clientX!=null && clientY!=null) ? svgPoint(clientX,clientY) : {x:480,y:210};
-      tx = p.x - ((p.x - tx) * (next/scale));
-      ty = p.y - ((p.y - ty) * (next/scale));
-      scale=next;
+      var nextTx = p.x - ((p.x - tx) * (next/scale));
+      var nextTy = p.y - ((p.y - ty) * (next/scale));
+      tx = nextTx; ty = nextTy; scale=next;
+      if(dragging && start){ start.tx=tx; start.ty=ty; }
       apply();
     }
     function setActive(node){
