@@ -168,63 +168,76 @@ function nexus_graph_svg(array $attack): string
         return '<div class="nexus-empty">' . e(nx('graph.empty')) . '</div>';
     }
 
-    $edges = $attack['edges'] ?? [];
-    if (!is_array($edges)) {
-        $edges = [];
-    }
     $count = count($nodes);
-    $cx = 480;
-    $cy = 310;
-    $radius = 220;
+    $w = 960;
+    $h = 420;
+    $cx = $w / 2;
+    $cy = $h / 2;
+    $radius = min(260, max(120, 70 + ($count * 18)));
     $positions = [];
     foreach ($nodes as $index => $node) {
-        if ($count === 1) {
-            $x = $cx;
-            $y = $cy;
-        } else {
-            $angle = (2 * M_PI * $index / $count) - (M_PI / 2);
-            $x = $cx + $radius * cos($angle);
-            $y = $cy + $radius * 0.78 * sin($angle);
-        }
+        $angle = (2 * M_PI * $index / max(1, $count)) - (M_PI / 2);
+        $x = $cx + ($count === 1 ? 0 : $radius * cos($angle));
+        $y = $cy + ($count === 1 ? 0 : ($radius * 0.55) * sin($angle));
         $positions[(string) $node['subdomain']] = [$x, $y];
     }
 
-    $svg = '<svg viewBox="0 0 960 620" role="img" aria-label="' . e(nx('graph.aria_label')) . '">';
-    foreach ($edges as $edge) {
-        if (!is_array($edge)) {
-            continue;
-        }
-        $to = (string) ($edge['to'] ?? '');
-        if (!isset($positions[$to])) {
-            continue;
-        }
-        [$tx, $ty] = $positions[$to];
-        $from = (string) ($edge['from'] ?? '');
-        if (isset($positions[$from])) {
-            [$sx, $sy] = $positions[$from];
-        } else {
-            $sx = 40;
-            $sy = $ty;
-        }
-        $svg .= '<line class="nexus-edge" x1="' . round($sx) . '" y1="' . round($sy) . '" x2="' . round($tx) . '" y2="' . round($ty) . '" />';
-    }
+    $id = 'nexus-bubble-' . substr(sha1((string) ($attack['domain'] ?? '') . '|' . $count), 0, 8);
+    $svg = '<div class="nexus-bubble" id="' . e($id) . '" data-nexus-bubble>'
+        . '<div class="nexus-bubble-toolbar">'
+        . '<span class="nexus-muted nexus-small">Drag / scroll untuk jelajah</span>'
+        . '<div class="nexus-bubble-actions">'
+        . '<button type="button" class="nexus-btn tiny" data-bubble-zoom="in">+</button>'
+        . '<button type="button" class="nexus-btn tiny" data-bubble-zoom="out">−</button>'
+        . '<button type="button" class="nexus-btn tiny" data-bubble-reset>Reset</button>'
+        . '</div></div>'
+        . '<div class="nexus-bubble-wrap">'
+        . '<svg viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="' . e(nx('graph.aria_label')) . '" data-bubble-svg>'
+        . '<g data-bubble-stage>';
+
+    // center hub
+    $domain = (string) ($attack['domain'] ?? 'target');
+    $svg .= '<circle class="nexus-node hub" cx="' . round($cx) . '" cy="' . round($cy) . '" r="34" fill="rgba(88,166,255,.18)" stroke="#58a6ff"></circle>';
+    $svg .= '<text class="nexus-node-label hub" x="' . round($cx) . '" y="' . round($cy + 4) . '" text-anchor="middle">' . e(mb_substr($domain, 0, 18)) . '</text>';
+
+    // edges
     foreach ($nodes as $node) {
         $host = (string) $node['subdomain'];
         [$x, $y] = $positions[$host];
-        $color = !empty($node['new']) ? '#7ee787' : ((string) ($node['status'] ?? '') === '200' ? '#58a6ff' : '#8b949e');
-        $sources = is_array($node['sources'] ?? null) ? implode(', ', $node['sources']) : (string) ($node['sources'] ?? '—');
-        $title = e($host)
-            . ' · ' . e(nx('graph.node_title', [
-                'ip' => (string) ($node['ip'] ?? '—'),
-                'status' => (string) ($node['status'] ?? '—'),
-                'sources' => $sources,
-            ]))
-            . (!empty($node['new']) ? ' · ' . e(nx('legend.new')) : '');
-        $label = mb_substr($host, 0, 36);
-        $svg .= '<circle class="nexus-node" cx="' . round($x) . '" cy="' . round($y) . '" r="16" fill="' . $color . '"><title>' . $title . '</title></circle>';
-        $svg .= '<text class="nexus-node-label" x="' . round($x) . '" y="' . round($y + 34) . '" text-anchor="middle">' . e($label) . '</text>';
+        $svg .= '<line class="nexus-edge" x1="' . round($cx) . '" y1="' . round($cy) . '" x2="' . round($x) . '" y2="' . round($y) . '" />';
     }
-    $svg .= '</svg>';
+
+    // bubbles
+    foreach ($nodes as $node) {
+        $host = (string) $node['subdomain'];
+        [$x, $y] = $positions[$host];
+        $isNew = !empty($node['new']);
+        $status = (string) ($node['status'] ?? '');
+        $color = $isNew ? '#7ee787' : ($status === '200' ? '#58a6ff' : '#8b949e');
+        $sources = is_array($node['sources'] ?? null) ? implode(', ', $node['sources']) : (string) ($node['sources'] ?? '—');
+        $ip = (string) ($node['ip'] ?? '—');
+        $seen = (string) ($node['last_seen'] ?? $node['first_seen'] ?? '—');
+        $r = $isNew ? 28 : 24;
+        $label = mb_substr($host, 0, 28);
+        $payload = htmlspecialchars(json_encode([
+            'host' => $host,
+            'ip' => $ip,
+            'status' => $status !== '' ? $status : '—',
+            'sources' => $sources,
+            'new' => $isNew,
+            'last_seen' => $seen,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}', ENT_QUOTES, 'UTF-8');
+        $svg .= '<g class="nexus-bubble-node" tabindex="0" data-node="' . $payload . '">'
+            . '<circle class="nexus-node" cx="' . round($x) . '" cy="' . round($y) . '" r="' . $r . '" fill="' . $color . '" fill-opacity="0.22" stroke="' . $color . '" stroke-width="2"></circle>'
+            . '<circle cx="' . round($x) . '" cy="' . round($y) . '" r="' . max(6, (int) round($r / 3)) . '" fill="' . $color . '"></circle>'
+            . '<text class="nexus-node-label" x="' . round($x) . '" y="' . round($y + $r + 16) . '" text-anchor="middle">' . e($label) . '</text>'
+            . '</g>';
+    }
+
+    $svg .= '</g></svg></div>'
+        . '<div class="nexus-bubble-detail" data-bubble-detail>'
+        . '<div class="nexus-muted nexus-small">Klik bubble untuk lihat detail node.</div>'
+        . '</div></div>';
     return $svg;
 }
 
@@ -281,6 +294,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string) ($_POST['action'] ?? '');
     try {
+        if ($action === 'delete_attack') {
+            $file = basename(trim((string) ($_POST['file'] ?? '')));
+            if ($file === '' || !preg_match('/^[A-Za-z0-9._-]+\.json$/', $file)) {
+                throw new RuntimeException('Invalid attack file.');
+            }
+            $path = NEXUS_ROOT . '/data/attack/' . $file;
+            $real = realpath($path);
+            $base = realpath(NEXUS_ROOT . '/data/attack');
+            if ($real === false || $base === false || strpos($real, $base . DIRECTORY_SEPARATOR) !== 0 || !is_file($real)) {
+                throw new RuntimeException('Attack file not found.');
+            }
+            if (!unlink($real)) {
+                throw new RuntimeException('Failed to delete attack file.');
+            }
+            flash('Attack file deleted: ' . $file, 'ok');
+            nexus_redirect(['tab' => 'overview']);
+        }
+
         if ($action === 'pipeline') {
             $domain = trim((string) ($_POST['domain'] ?? ''));
             if (!nexus_domain_valid($domain)) {
@@ -677,7 +708,7 @@ $csrf = e(csrf_token());
             <?php else: ?>
                 <div class="nexus-table-wrap">
                     <table class="nexus-table">
-                        <thead><tr><th><?= nx('overview.col_domain') ?></th><th><?= nx('overview.col_file') ?></th><th><?= nx('overview.col_nodes') ?></th><th><?= nx('overview.col_generated') ?></th><th><?= nx('overview.open') ?></th></tr></thead>
+                        <thead><tr><th><?= nx('overview.col_domain') ?></th><th><?= nx('overview.col_file') ?></th><th><?= nx('overview.col_nodes') ?></th><th><?= nx('overview.col_generated') ?></th><th><?= nx('overview.open') ?></th><th>Delete</th></tr></thead>
                         <tbody>
                         <?php foreach (array_slice($attackFiles, 0, 10) as $attackFile): ?>
                             <?php
@@ -692,7 +723,15 @@ $csrf = e(csrf_token());
                                 <td class="nexus-mono nexus-small"><?= e(basename($attackFile)) ?></td>
                                 <td><?= count($data['nodes'] ?? []) ?></td>
                                 <td class="nexus-small"><?= e((string) ($data['generated_at'] ?? '—')) ?></td>
-                                <td><a class="nexus-btn tiny" href="nexus.php?tab=surface&domain=<?= e(rawurlencode((string) ($data['domain'] ?? $name))) ?>"<?= nx('overview.open') ?></a></td>
+                                <td><a class="nexus-btn tiny" href="nexus.php?tab=surface&domain=<?= e(rawurlencode((string) ($data['domain'] ?? $name))) ?>"><?= e(nx('overview.open')) ?></a></td>
+                                <td>
+                                    <form method="post" action="nexus.php" style="display:inline" onsubmit="return confirm('Delete this attack file?');">
+                                        <input type="hidden" name="csrf" value="<?= $csrf ?>">
+                                        <input type="hidden" name="action" value="delete_attack">
+                                        <input type="hidden" name="file" value="<?= e(basename($attackFile)) ?>">
+                                        <button type="submit" class="nexus-btn tiny danger">Delete</button>
+                                    </form>
+                                </td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -1278,4 +1317,69 @@ $csrf = e(csrf_token());
         <?php endif; ?>
     <?php endif; ?>
 </div>
+<script>
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  document.querySelectorAll('[data-nexus-bubble]').forEach(function(root){
+    var svg=root.querySelector('[data-bubble-svg]');
+    var stage=root.querySelector('[data-bubble-stage]');
+    var detail=root.querySelector('[data-bubble-detail]');
+    var wrap=root.querySelector('.nexus-bubble-wrap');
+    if(!svg||!stage||!detail||!wrap) return;
+    var scale=1, tx=0, ty=0, dragging=false, start=null;
+    function apply(){ stage.setAttribute('transform','translate('+tx+' '+ty+') scale('+scale+')'); }
+    function setActive(node){
+      root.querySelectorAll('.nexus-bubble-node.active').forEach(function(n){n.classList.remove('active');});
+      if(node) node.classList.add('active');
+    }
+    function show(node){
+      var raw=node.getAttribute('data-node')||'{}';
+      var d={}; try{ d=JSON.parse(raw); }catch(e){}
+      setActive(node);
+      detail.innerHTML='<div class="nexus-bubble-detail-grid">'
+        +'<div><span class="k">Host</span><div class="v nexus-mono">'+esc(d.host||'-')+'</div></div>'
+        +'<div><span class="k">IP</span><div class="v nexus-mono">'+esc(d.ip||'-')+'</div></div>'
+        +'<div><span class="k">Status</span><div class="v">'+esc(d.status||'-')+'</div></div>'
+        +'<div><span class="k">Sources</span><div class="v">'+esc(d.sources||'-')+'</div></div>'
+        +'<div><span class="k">New</span><div class="v">'+(d.new?'Yes':'No')+'</div></div>'
+        +'<div><span class="k">Last seen</span><div class="v">'+esc(d.last_seen||'-')+'</div></div>'
+        +'</div>';
+    }
+    root.querySelectorAll('.nexus-bubble-node').forEach(function(node){
+      node.addEventListener('click',function(){ show(node); });
+      node.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); show(node); } });
+    });
+    root.querySelectorAll('[data-bubble-zoom]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var dir=btn.getAttribute('data-bubble-zoom');
+        var factor=dir==='in'?1.18:0.85;
+        scale=Math.min(4, Math.max(0.4, scale*factor));
+        apply();
+      });
+    });
+    var reset=root.querySelector('[data-bubble-reset]');
+    if(reset) reset.addEventListener('click',function(){ scale=1; tx=0; ty=0; apply(); setActive(null); detail.innerHTML='<div class="nexus-muted nexus-small">Klik bubble untuk lihat detail node.</div>'; });
+    wrap.addEventListener('wheel',function(e){
+      e.preventDefault();
+      var factor=e.deltaY < 0 ? 1.12 : 0.9;
+      scale=Math.min(4, Math.max(0.4, scale*factor));
+      apply();
+    }, {passive:false});
+    wrap.addEventListener('pointerdown',function(e){
+      if(e.target.closest('.nexus-bubble-node')) return;
+      dragging=true; wrap.classList.add('dragging'); start={x:e.clientX,y:e.clientY,tx:tx,ty:ty}; wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove',function(e){
+      if(!dragging||!start) return;
+      tx=start.tx + (e.clientX-start.x);
+      ty=start.ty + (e.clientY-start.y);
+      apply();
+    });
+    function endDrag(e){ dragging=false; start=null; wrap.classList.remove('dragging'); }
+    wrap.addEventListener('pointerup',endDrag);
+    wrap.addEventListener('pointerleave',endDrag);
+    wrap.addEventListener('pointercancel',endDrag);
+  });
+})();
+</script>
 <?php layout_footer(); ?>

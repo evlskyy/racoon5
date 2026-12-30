@@ -339,6 +339,7 @@ html[data-theme="racoon"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
   border-radius: 14px;
   padding: 10px;
   overflow: hidden;
+  max-width: 100%;
 }
 
 .nexus-graph svg {
@@ -347,9 +348,23 @@ html[data-theme="racoon"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
   height: auto;
 }
 
+.nexus-bubble{max-width:100%}
+.nexus-bubble-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.nexus-bubble-actions{display:flex;gap:6px;align-items:center}
+.nexus-bubble-wrap{border:1px solid var(--border,rgba(255,255,255,.10));border-radius:12px;background:rgba(0,0,0,.12);overflow:hidden;max-height:420px;position:relative;touch-action:none;cursor:grab}
+.nexus-bubble-wrap.dragging{cursor:grabbing}
+.nexus-bubble-wrap svg{display:block;width:100%;height:420px;max-height:420px}
+.nexus-bubble-detail{margin-top:10px;padding:10px 12px;border:1px solid var(--border,rgba(255,255,255,.10));border-radius:10px;background:rgba(255,255,255,.03);min-height:42px}
+.nexus-bubble-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px 14px}
+.nexus-bubble-detail .k{display:block;font-size:11px;color:var(--muted,#8b949e);margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+.nexus-bubble-detail .v{font-size:13px;word-break:break-word}
+.nexus-bubble-node{cursor:pointer}
+.nexus-bubble-node:hover .nexus-node,.nexus-bubble-node:focus .nexus-node,.nexus-bubble-node.active .nexus-node{stroke-width:3;filter:drop-shadow(0 0 8px rgba(88,166,255,.35))}
+.nexus-bubble-node:focus{outline:none}
+
 .nexus-edge {
-  stroke: rgba(139, 148, 158, .45);
-  stroke-width: 1;
+  stroke: rgba(139, 148, 158, .35);
+  stroke-width: 1.2;
 }
 
 .nexus-node {
@@ -357,13 +372,16 @@ html[data-theme="racoon"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
   stroke-width: 1;
 }
 
+.nexus-node.hub{stroke-width:1.5}
 .nexus-node-label {
   fill: var(--text, #e6edf3);
   font-size: 11px;
   paint-order: stroke;
   stroke: rgba(0, 0, 0, .65);
   stroke-width: 3px;
+  pointer-events:none;
 }
+.nexus-node-label.hub{font-size:10px;fill:#c9d1d9}
 
 .nexus-legend {
   display: flex;
