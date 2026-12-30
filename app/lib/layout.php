@@ -86,7 +86,7 @@ function layout_header(string $title, array $user, bool $compact = false, string
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> · <?= e(APP_NAME) ?></title>
+<title><?= ($title === '' || $title === APP_NAME) ? e(APP_NAME) : e($title) . ' · ' . e(APP_NAME) ?></title>
 <link rel="icon" href="/assets/favicon.ico?v=5" sizes="32x32">
 <link rel="icon" href="/assets/favicon.svg?v=5" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32x32.png?v=5" sizes="32x32" type="image/png">
