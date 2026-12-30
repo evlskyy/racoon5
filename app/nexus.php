@@ -236,7 +236,7 @@ function nexus_graph_svg(array $attack): string
     $hubY = $cy - $shiftY;
 
     $id = 'nexus-bubble-' . substr(sha1((string) ($attack['domain'] ?? '') . '|' . $count), 0, 8);
-    $isEn = function_exists('app_lang') ? (app_lang() === 'en') : false;
+    $isEn = function_exists('lang_current') ? (lang_current() === 'en') : false;
     $hint = $isEn ? 'Drag / scroll to explore' : 'Drag / scroll untuk jelajah';
     $clickHint = $isEn ? 'Click a bubble to see node details.' : 'Klik bubble untuk lihat detail node.';
     $labels = [
@@ -363,23 +363,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'delete_attack') {
             if (!is_admin($user)) {
-                throw new RuntimeException('Admin access required.');
+                throw new RuntimeException(nx('auth.admin_required'));
             }
             $file = basename(trim((string) ($_POST['file'] ?? '')));
             if ($file === '' || !preg_match('/^[A-Za-z0-9._-]+\.json$/', $file)) {
-                throw new RuntimeException('Invalid attack file.');
+                throw new RuntimeException(nx('error.invalid_file'));
             }
             $baseDir = NEXUS_ROOT . '/attack';
             $path = $baseDir . '/' . $file;
             $real = realpath($path);
             $base = realpath($baseDir);
             if ($real === false || $base === false || strpos($real, $base . DIRECTORY_SEPARATOR) !== 0 || !is_file($real)) {
-                throw new RuntimeException('Attack file not found.');
+                throw new RuntimeException(nx('error.file_not_found'));
             }
             if (!unlink($real)) {
-                throw new RuntimeException('Failed to delete attack file.');
+                throw new RuntimeException(nx('error.delete_failed'));
             }
-            flash('Attack file deleted: ' . $file, 'ok');
+            flash(nx('overview.delete_ok', ['file' => $file]), 'ok');
             nexus_redirect(['tab' => 'overview']);
         }
 
@@ -682,6 +682,7 @@ if ($diffFile !== '' && is_file($diffFile)) {
 }
 
 $csrf = e(csrf_token());
+$deleteConfirm = e(nx('overview.delete_confirm'));
 ?>
 <?php layout_header(t('nav.nexus'), $user, false, 'assets/racoon-icon.png', '', ['assets/nexus.css?v=3'], false); ?>
 <div class="nexus-shell">
@@ -779,7 +780,7 @@ $csrf = e(csrf_token());
             <?php else: ?>
                 <div class="nexus-table-wrap">
                     <table class="nexus-table">
-                        <thead><tr><th><?= nx('overview.col_domain') ?></th><th><?= nx('overview.col_file') ?></th><th><?= nx('overview.col_nodes') ?></th><th><?= nx('overview.col_generated') ?></th><th><?= nx('overview.open') ?></th><th>Delete</th></tr></thead>
+                        <thead><tr><th><?= nx('overview.col_domain') ?></th><th><?= nx('overview.col_file') ?></th><th><?= nx('overview.col_nodes') ?></th><th><?= nx('overview.col_generated') ?></th><th><?= nx('overview.open') ?></th><th><?= nx('overview.col_delete') ?></th></tr></thead>
                         <tbody>
                         <?php foreach (array_slice($attackFiles, 0, 10) as $attackFile): ?>
                             <?php
@@ -796,11 +797,11 @@ $csrf = e(csrf_token());
                                 <td class="nexus-small"><?= e((string) ($data['generated_at'] ?? '—')) ?></td>
                                 <td><a class="nexus-btn tiny" href="nexus.php?tab=surface&domain=<?= e(rawurlencode((string) ($data['domain'] ?? $name))) ?>"><?= e(nx('overview.open')) ?></a></td>
                                 <td>
-                                    <form method="post" action="nexus.php" style="display:inline" onsubmit="return confirm('Delete this attack file?');">
+                                    <form method="post" action="nexus.php" style="display:inline" onsubmit="return confirm('<?= $deleteConfirm ?>');">
                                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                         <input type="hidden" name="action" value="delete_attack">
                                         <input type="hidden" name="file" value="<?= e(basename($attackFile)) ?>">
-                                        <button type="submit" class="nexus-btn tiny danger">Delete</button>
+                                        <button type="submit" class="nexus-btn tiny danger"><?= nx('overview.col_delete') ?></button>
                                     </form>
                                 </td>
                             </tr>
