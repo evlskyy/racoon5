@@ -1407,8 +1407,10 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
     var msg=document.getElementById('nexus-confirm-message');
     var yes=document.getElementById('nexus-confirm-yes');
     var pendingForm=null;
+    var lastFocus=null;
     function openModal(form, text){
       pendingForm=form;
+      lastFocus=document.activeElement;
       if(msg) msg.textContent=text || '';
       modal.hidden=false;
       modal.setAttribute('aria-hidden','false');
@@ -1420,6 +1422,8 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
       modal.hidden=true;
       modal.setAttribute('aria-hidden','true');
       document.body.style.overflow='';
+      if(lastFocus && lastFocus.focus) lastFocus.focus();
+      lastFocus=null;
     }
     document.querySelectorAll('form.nexus-delete-form[data-nexus-confirm]').forEach(function(form){
       form.addEventListener('submit', function(e){
