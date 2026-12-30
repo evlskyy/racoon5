@@ -444,3 +444,12 @@ html[data-theme="racoon"] .nexus-brandcard img { filter: hue-rotate(-5deg); }
     grid-template-columns: 1fr;
   }
 }
+/* Delete confirm modal */
+.nexus-modal[hidden]{display:none!important}
+.nexus-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px}
+.nexus-modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(2px)}
+.nexus-modal-dialog{position:relative;width:min(100%,420px);background:var(--panel,#151a22);border:1px solid var(--border,rgba(255,255,255,.14));border-radius:14px;padding:20px 20px 18px;box-shadow:0 20px 48px rgba(0,0,0,.45)}
+.nexus-modal-title{margin:0 0 8px;font-size:18px;line-height:1.2;color:var(--text,#e6edf3)}
+.nexus-modal-body{margin:0;color:var(--muted,#8b949e);font-size:14px;line-height:1.6}
+.nexus-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+@media (max-width:480px){.nexus-modal-dialog{padding:18px 16px}.nexus-modal-actions{justify-content:stretch}.nexus-modal-actions .nexus-btn{flex:1}}

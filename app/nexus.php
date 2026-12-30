@@ -797,7 +797,7 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
                                 <td class="nexus-small"><?= e((string) ($data['generated_at'] ?? '—')) ?></td>
                                 <td><a class="nexus-btn tiny" href="nexus.php?tab=surface&domain=<?= e(rawurlencode((string) ($data['domain'] ?? $name))) ?>"><?= e(nx('overview.open')) ?></a></td>
                                 <td>
-                                    <form method="post" action="nexus.php" style="display:inline" onsubmit="return confirm('<?= $deleteConfirm ?>');">
+                                    <form method="post" action="nexus.php" style="display:inline" class="nexus-delete-form" data-nexus-confirm="<?= $deleteConfirm ?>">
                                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                         <input type="hidden" name="action" value="delete_attack">
                                         <input type="hidden" name="file" value="<?= e(basename($attackFile)) ?>">
@@ -1389,8 +1389,64 @@ $deleteConfirm = e(nx('overview.delete_confirm'));
         <?php endif; ?>
     <?php endif; ?>
 </div>
+<div class="nexus-modal" id="nexus-confirm-modal" hidden aria-hidden="true">
+  <div class="nexus-modal-backdrop" data-modal-close></div>
+  <div class="nexus-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="nexus-confirm-title">
+    <h3 id="nexus-confirm-title" class="nexus-modal-title"><?= nx('overview.col_delete') ?></h3>
+    <p class="nexus-modal-body" id="nexus-confirm-message"></p>
+    <div class="nexus-modal-actions">
+      <button type="button" class="nexus-btn" data-modal-close><?= nx('overview.cancel') ?></button>
+      <button type="button" class="nexus-btn danger" id="nexus-confirm-yes"><?= nx('overview.col_delete') ?></button>
+    </div>
+  </div>
+</div>
 <script>
 (function(){
+  var modal=document.getElementById('nexus-confirm-modal');
+  if(modal){
+    var msg=document.getElementById('nexus-confirm-message');
+    var yes=document.getElementById('nexus-confirm-yes');
+    var pendingForm=null;
+    var lastFocus=null;
+    function openModal(form, text){
+      pendingForm=form;
+      lastFocus=document.activeElement;
+      if(msg) msg.textContent=text || '';
+      modal.hidden=false;
+      modal.setAttribute('aria-hidden','false');
+      document.body.style.overflow='hidden';
+      if(yes) yes.focus();
+    }
+    function closeModal(){
+      pendingForm=null;
+      modal.hidden=true;
+      modal.setAttribute('aria-hidden','true');
+      document.body.style.overflow='';
+      if(lastFocus && lastFocus.focus) lastFocus.focus();
+      lastFocus=null;
+    }
+    document.querySelectorAll('form.nexus-delete-form[data-nexus-confirm]').forEach(function(form){
+      form.addEventListener('submit', function(e){
+        if(form.dataset.nexusConfirmed==='1'){ form.dataset.nexusConfirmed=''; return; }
+        e.preventDefault();
+        openModal(form, form.getAttribute('data-nexus-confirm') || '');
+      });
+    });
+    modal.querySelectorAll('[data-modal-close]').forEach(function(el){
+      el.addEventListener('click', closeModal);
+    });
+    if(yes) yes.addEventListener('click', function(){
+      if(!pendingForm) return closeModal();
+      var f=pendingForm;
+      closeModal();
+      f.dataset.nexusConfirmed='1';
+      if(f.requestSubmit) f.requestSubmit(); else f.submit();
+    });
+    document.addEventListener('keydown', function(e){
+      if(!modal.hidden && e.key==='Escape') closeModal();
+    });
+  }
+
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   document.querySelectorAll('[data-nexus-bubble]').forEach(function(root){
     var svg=root.querySelector('[data-bubble-svg]');
